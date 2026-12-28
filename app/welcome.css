@@ -4,7 +4,7 @@
   width:100%;aspect-ratio:2.4;display:flex;align-items:center;background:#ddf4ff;
   border:1px solid #d3e6f5;container-type:inline-size
 }
-.cover:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 18% 65% at 38% 41%,#d6f2ff 4%,#d6f2ffef 45%,transparent 92%),url('/portada-juntos.webp') center/cover no-repeat}
+.cover:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 18% 65% at 38% 41%,#d6f2ff 4%,#d6f2ffef 45%,transparent 92%),url('/portada-ilustrada.webp') center/cover no-repeat}
 .cover-copy{padding:0 0 2.3% 5%;width:51%}
 .cover-copy .brand{display:flex;align-items:center;font-size:clamp(1.45rem,2.6cqw,1.95rem);margin-bottom:2.3cqw}
 .cover h1{font-size:4.24cqw;font-weight:800;line-height:1.18;letter-spacing:-.206cqw;color:#102541}
@@ -32,7 +32,7 @@
 .guest-back{margin:22px 0 0;display:flex;align-items:center;justify-content:space-between}
 .guest-back+.annual-header,.guest-back+.goals-gallery .intro{margin-top:15px}
 .picture.on-road{background-image:url('/ruta.webp');background-position:85% center;background-size:cover}
-.picture.coast{background-image:url('/portada-juntos.webp');background-position:center;background-size:cover}
+.picture.coast{background-image:url('/portada-ilustrada.webp');background-position:center;background-size:cover}
 @media(min-width:1050px){.home-bar .help span{display:inline}.home-bar .tools{gap:24px}}
 @media(max-width:1140px){
  .cover-links button{font-size:.93rem;min-height:45px;padding:0 17px}
@@ -51,7 +51,7 @@
 @media(max-width:840px){
  .welcome{padding-top:22px}
  .cover{aspect-ratio:auto;min-height:370px}
- .cover:before{background-size:cover;background-position:64%;background-image:linear-gradient(90deg,#dff5ffed 0%,#dff5ffed 44%,#dff5ffef 53%,transparent 66%),url('/portada-juntos.webp')}
+ .cover:before{background-size:cover;background-position:64%;background-image:linear-gradient(90deg,#dff5ffed 0%,#dff5ffed 44%,#dff5ffef 53%,transparent 66%),url('/portada-ilustrada.webp')}
  .public-welcome .cover-copy{padding:5% 0 7% 5%}
  .cover-copy{padding:5% 0 7% 5%;width:62%}
  .cover h1{font-size:5.1cqw;letter-spacing:-.225cqw}
@@ -67,8 +67,8 @@
 @media(max-width:610px){
  .welcome{padding:16px 0 30px}
  .cover{display:block;border-radius:18px;min-height:0}
- .cover:before{inset:auto 0 0;height:67cqw;background:linear-gradient(180deg,#ddf4ff 0%,transparent 22%),url('/portada-juntos.webp') 96% 82%/172% auto no-repeat}
- .cover-copy,.public-welcome .cover-copy{padding:24px 5.5% 65cqw;width:100%}
+ .cover:before{inset:auto 0 0;height:71cqw;background:linear-gradient(180deg,#ddf4ff 0%,transparent 14%),url('/portada-ilustrada.webp') 97% 100%/172% auto no-repeat}
+ .cover-copy,.public-welcome .cover-copy{padding:24px 5.5% 70cqw;width:100%}
  .cover-copy .brand{margin-bottom:5cqw}
  .cover h1{font-size:clamp(1.64rem,8.3cqw,2.5rem);letter-spacing:-.39cqw}
  .cover-copy p{max-width:420px;font-size:clamp(.94rem,4.12cqw,1.07rem);line-height:1.48;margin:15px 0 20px}
