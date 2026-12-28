@@ -31,3 +31,14 @@
 @media(max-width:375px) {
   .top-inner:has(.account-menu,.account-guest,.account-login) .tools {gap:8px}
 }
+@media(max-width:840px){
+  .account-login{width:auto;min-width:62px;padding:0 10px}
+  .account-login span{display:inline;font-size:.81rem}
+}
+@media(max-width:410px){
+  .account-login svg,.tools .currency svg:first-child{display:none}
+  .account-login{height:34px}
+}
+@media(max-width:355px){
+  .tools .help{display:none}
+}
