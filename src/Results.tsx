@@ -2,6 +2,7 @@ import { useState, type CSSProperties } from 'react'
 import { CalendarDays, ChartNoAxesCombined, Clock3, Download, PiggyBank, Wallet } from 'lucide-react'
 import type { Result } from './finance'
 import { Heading } from './controls'
+import { GoalArt } from './GoalArt'
 import { dateAt, money, num, span, symbol, type Draft } from './model'
 
 type Props = {plan:Draft,r:Result, now:Date}
@@ -10,8 +11,10 @@ export function Summary({plan,r,now}:Props) {
   const ready=plan.price>0
   const label=!ready?'Indica el monto':span(months)
   const cash=(n:number)=>money(n,plan.currency)
+  const graphic=['Departamento','Terreno','Otra meta'].includes(plan.kind)
   return <section className="panel summary" aria-label="Resumen de ahorro">
-    <div className={'picture'+(plan.kind==='Auto'?' on-road':['Viaje','Otra meta'].includes(plan.kind)?' coast':'')}>
+    <div className={'picture'+(graphic?' illustrated':plan.kind==='Auto'?' on-road':plan.kind==='Viaje'?' coast':'')}>
+      {graphic&&<GoalArt kind={plan.kind}/>}
       <div className="summary-copy" aria-live="polite" aria-atomic="true">
         <span className="kicker"><Clock3 size={18}/> Tiempo estimado</span>
         <div className={'duration'+(label.length>15?' long':'')}>{label}</div>

@@ -6,8 +6,9 @@ Nido organiza los ingresos y gastos de una o varias personas por año. Permite d
 
 ## Uso
 
-- Desde **Inicio** puedes crear un presupuesto o elegir una meta de vivienda, auto, viaje u otro tipo. Los gráficos del presupuesto aparecen al registrar el primer ingreso o gasto.
-- **Metas de ahorro** reúne todas las metas guardadas. Puedes abrir sus tarjetas, cambiar de meta desde el editor y crear copias para comparar escenarios. Al cambiar de pantalla, la aplicación avisa si quedan cambios sin guardar. Cada cálculo es independiente.
+- La portada permite iniciar sesión con Google o probar la web guardando los datos en este navegador. La barra de navegación aparece al iniciar sesión. Los gráficos del presupuesto aparecen al registrar el primer ingreso o gasto.
+- **Nueva meta** guía el proceso en cinco pasos. Elige una tarjeta de casa, departamento, terreno, auto, viaje u otra meta. Indica el monto, los aportes de cada persona y el plazo deseado. Revisa el resumen y guarda la meta. Puedes volver a los pasos completados sin perder datos.
+- **Metas de ahorro** reúne todas las metas guardadas. Al abrir una tarjeta puedes revisar el resumen, editar cada paso o crear una copia para comparar escenarios. Usa las flechas para pasar de una meta a otra. Al salir, la aplicación avisa si quedan cambios sin guardar. Cada cálculo es independiente.
 - El acceso con Google en Clerk abre un espacio propio, separado de los datos de invitado del navegador. La API de Neon asocia los registros a la identidad verificada. Cada cuenta administra sus personas y sus metas. Una persona en el presupuesto es una partida que puedes editar, sin acceso automático a la cuenta.
 - **Usar en meta de ahorro** lleva a la proyección el ahorro previo y el saldo mensual medio del año o persona seleccionada. Si el grupo tiene déficits, se descuentan antes de distribuir los aportes positivos. El presupuesto puede actualizarse sin cambiar las simulaciones guardadas.
 - La aplicación interpreta los enlaces de venta públicos y, cuando corresponde, envía la URL al importador. Verifica siempre el precio y su moneda. Si el portal bloquea la lectura, puedes pegar el texto del anuncio para procesarlo en el navegador.

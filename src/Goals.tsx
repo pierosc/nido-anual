@@ -1,4 +1,5 @@
 import { Building2, CarFront, CircleCheck, Clock3, House, MapPinned, Plane, Plus, Sparkles, Target, Trash2 } from 'lucide-react'
+import { GoalArt } from './GoalArt'
 import { calculate } from './finance'
 import { money, num, span, type Saved } from './model'
 import '../app/goals.css'
@@ -13,10 +14,10 @@ type Props = {
 
 const categories = {
   Casa: {icon: House, picture: './casa.webp'},
-  Departamento: {icon: Building2, picture: './casa.webp'},
-  Terreno: {icon: MapPinned, picture: './casa.webp'},
+  Departamento: {icon: Building2, picture: ''},
+  Terreno: {icon: MapPinned, picture: ''},
   Auto: {icon: CarFront, picture: './ruta.webp'},
-  Viaje: {icon: Plane, picture: './portada.webp'},
+  Viaje: {icon: Plane, picture: './portada-pareja.webp'},
   'Otra meta': {icon: Target, picture: ''},
 }
 
@@ -31,7 +32,7 @@ function GoalCard({item, open, remove}: Pick<Props, 'open' | 'remove'> & {item: 
   return <article className={'goal-card'+(reached?' goal-reached':'')}>
     <div className="goal-panorama" data-kind={plan.kind}>
       {picture ? <img src={picture} alt="" loading="lazy"/> :
-        <span className="goal-watermark" aria-hidden="true"><Target size={114}/></span>}
+        <GoalArt kind={plan.kind}/>}
       <span className="goal-kind"><Icon size={16}/>{plan.kind}</span>
     </div>
     <div className="goal-details">

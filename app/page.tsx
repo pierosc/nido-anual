@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Bookmark, ChartColumn, Check, ChevronLeft, CircleHelp, Copy, Globe2, House, Plus, Target, X } from 'lucide-react'
+import { ChartColumn, Check, ChevronLeft, CircleHelp, Globe2, House, Target, X } from 'lucide-react'
 import { Accounts, AccountMenu, useAccount } from '../src/Account'
 import { Dashboard } from '../src/Dashboard'
 import { Goals } from '../src/Goals'
@@ -9,8 +9,7 @@ import { convertBudget } from '../src/budget'
 import { calculate } from '../src/finance'
 import { asCurrency, currencyList, empty, goalFor, money, type Draft, type Goal, type Listing, type Saved } from '../src/model'
 import { Choice, Dialog } from '../src/controls'
-import { GoalInputs, Horizon, People } from '../src/Inputs'
-import { Projection, Summary } from '../src/Results'
+import { GoalWizard } from '../src/GoalWizard'
 import './welcome.css'
 
 const storageKey='nido.savings.v1'
@@ -41,6 +40,7 @@ function Workspace(){
   const [destination,setDestination]=useState<Destination>({page:'goals'})
   const [toDelete,setToDelete]=useState<Saved|null>(null)
   const [version,refresh]=useState(0)
+  const [preselected,chooseKind]=useState(false)
   const [modal,show]=useState<Modal>(null)
   const [status,report]=useState('')
   const [error,fail]=useState('')
@@ -53,7 +53,7 @@ function Workspace(){
   const canSave=Number.isFinite(p.price)&&p.price>0
   const currencyOptions=Array.from(new Set([...currencyList,cur]))
   const r=calculate(p)
-  const now=new Date()
+
   useEffect(()=>{
     if(!status)return
     const timer=setTimeout(()=>report(''),3700)
@@ -77,6 +77,7 @@ function Workspace(){
     if(to.page==='editor'){
       const initial={...empty(book.budget.currency),kind:to.kind||'Casa' as Goal}
       const plan=to.item?.plan??(to.withBudget?budgetGoal(book.budget,book.selected,initial):initial)
+      chooseKind(!!to.kind)
       replace(plan);choose(to.item?.id??'');rename(to.item?.title??'')
       refresh(n=>n+1)
     }
@@ -87,7 +88,7 @@ function Workspace(){
     if(dirty){setDestination(to);show('leave')}
     else go(to)
   }
-  const create=(kind:Goal='Casa')=>visit({page:'editor',kind})
+  const create=(kind?:Goal)=>visit({page:'editor',kind})
   const open=(item:Saved)=>visit({page:'editor',item})
   const goals=()=>visit({page:'goals'})
   const budget=()=>visit({page:'budget'})
@@ -146,8 +147,10 @@ function Workspace(){
     return <button className={selected?'active':''} aria-current={selected?'page':undefined} onClick={()=>visit({page})}>{icon}{label}</button>
   }
 
+  const currencyControl=<Choice label="Moneda" className="currency" options={currencyOptions.map(c=>[c,c+' · '+(c==='CLF'?'Unidad de fomento':new Intl.DisplayNames(['es'],{type:'currency'}).of(c))])}
+    value={cur} onSelect={next=>changeCurrency(next)}><Globe2 size={18}/>{cur}</Choice>
   return <>
-    <header className={'topbar '+(screen==='home'?'home-bar':'')}>
+    {account.signedIn&&<header className={'topbar '+(screen==='home'?'home-bar':'')}>
       <div className="wrap top-inner">
         <button className="brand" onClick={()=>visit({page:'home'})} aria-label="Nido, volver al inicio"><img src="./favicon.svg" width="38" height="38" alt=""/>Nido</button>
         <nav aria-label="Principal">
@@ -157,54 +160,25 @@ function Workspace(){
         </nav>
         <div className="tools">
           <button className="help" aria-label="Cómo funciona" onClick={()=>show('help')}><CircleHelp size={19}/><span>Cómo funciona</span></button>
-          {(screen==='budget'||screen==='editor')&&<Choice label="Moneda" className="currency" options={currencyOptions.map(c=>[c,c+' · '+(c==='CLF'?'Unidad de fomento':new Intl.DisplayNames(['es'],{type:'currency'}).of(c))])}
-            value={cur} onSelect={next=>changeCurrency(next)}><Globe2 size={18}/>{cur}</Choice>}
+          {screen==='budget'&&currencyControl}
           <AccountMenu/>
         </div>
       </div>
-    </header>
+    </header>}
     <main className="wrap">
-      {screen==='home'&&<Welcome hasBudget={book.budget.people.some(m=>m.entries.length>0)} hasGoals={!!plans.length} budget={budget} goals={goals} create={create}/>}
+      {!account.signedIn&&(screen==='goals'||screen==='budget')&&<div className="guest-back">
+        <button className="text-button" onClick={()=>visit({page:'home'})}><ChevronLeft size={17}/>Volver al inicio</button>
+        {screen==='budget'&&currencyControl}
+      </div>}
+      {screen==='home'&&<Welcome signedIn={account.signedIn} help={()=>show('help')} hasBudget={book.budget.people.some(m=>m.entries.length>0)} hasGoals={!!plans.length} budget={budget} goals={goals} create={create}/>}
       {screen==='budget'&&<Dashboard book={book} startGoal={()=>visit({page:'editor',withBudget:true})} cloud={account.signedIn}/>}
       {screen==='goals'&&<Goals plans={plans} open={open} create={()=>create()} cloud={account.signedIn}
         remove={item=>{setToDelete(item);show('remove')}}/>}
-      {screen==='editor'&&<>
-        <div className="goal-path">
-          <button className="text-button" onClick={goals}><ChevronLeft size={17}/>Todas las metas</button>
-          {plans.length>0&&<Choice className="goal-switch" label="Cambiar de meta"
-            options={[...(!active?[['','Nueva meta'] as [string,string]]:[]),...plans.map(item=>[item.id,item.title] as [string,string])]}
-            value={active?.id||''} onSelect={key=>{const item=plans.find(v=>v.id===key);if(item)open(item)}}>Cambiar de meta</Choice>}
-        </div>
-        <div className="intro editor-intro">
-          <div><h1>{active?.title??'Nueva meta'}</h1>
-            <p>{active?'Actualiza los importes para revisar tu fecha estimada.':'Elige qué quieres conseguir y cuánto puedes aportar.'}</p>
-          </div>
-          <div className="actions">
-            {active&&<button className="btn ghost" onClick={()=>create()}><Plus size={17}/>Nueva meta</button>}
-            <button className="btn primary" disabled={!canSave} onClick={()=>save()}><Bookmark size={18}/>{active?'Guardar cambios':'Guardar meta'}</button>
-          </div>
-        </div>
-        {error&&!modal&&<p className="error" role="alert">{error}</p>}
-        <div className="layout">
-          <div className="stack inputs" key={version}>
-            <GoalInputs plan={p} patch={patch} onListing={listing=>changeCurrency(listing.currency,listing)}
-              title={title} rename={v=>{rename(v);markDirty(true)}}/>
-            <div className={hasBudget?'with-budget':'people-block'}><People plan={p} patch={patch}/>
-              {hasBudget&&<button className="text-button" onClick={()=>show('sync')}><ChartColumn size={17}/>Usar presupuesto de {book.budget.year}</button>}
-            </div>
-            <Horizon plan={p} patch={patch} r={r}/>
-          </div>
-          <div className="stack results" id="resultados">
-            <Summary plan={p} r={r} now={now}/>
-            {canSave&&<Projection plan={p} r={r} now={now}/>}
-          </div>
-        </div>
-        <div className="end-actions">
-          {active&&<button className="btn ghost" disabled={!canSave} onClick={()=>save(true)}><Copy size={17}/>Guardar una copia</button>}
-          <button className="btn primary" disabled={!canSave} onClick={()=>save()}><Bookmark size={18}/>{active?'Guardar cambios':'Guardar meta'}</button>
-        </div>
-        <footer>Las proyecciones son estimaciones en {cur}. <button className="text-button" onClick={()=>show('help')}>Ver cómo se calcula</button></footer>
-      </>}
+      {screen==='editor'&&<GoalWizard key={version} plan={p} active={active} preselected={preselected}
+        title={title} rename={v=>{rename(v);markDirty(true)}} patch={patch} result={r} canSave={canSave}
+        plans={plans} open={open} goals={goals} create={()=>create()} save={save} error={error}
+        currency={currencyControl} onListing={listing=>changeCurrency(listing.currency,listing)}
+        help={()=>show('help')} budgetYear={hasBudget?book.budget.year:undefined} sync={()=>show('sync')}/>}
     </main>
     {modal==='sync'&&<Dialog title="Usar el presupuesto anual" close={close}>
       {p.currency!==book.budget.currency?<p>El presupuesto está en {book.budget.currency}. Cambia la moneda de la meta a {book.budget.currency} para aplicar estos aportes.</p>:<>
@@ -217,7 +191,7 @@ function Workspace(){
       <h3>Organiza tu año</h3>
       <p>En Presupuesto, registra los ingresos y gastos de cada persona. Los movimientos mensuales se repiten doce veces. Los puntuales cuentan solo en el mes elegido. La diferencia es lo que queda para ahorrar.</p>
       <h3>Crea tus metas</h3>
-      <p>En Metas de ahorro, pulsa «Nueva meta». Dale un nombre e indica el monto o pega el enlace público de un anuncio. Comprueba el precio y la moneda. Al guardar, cada meta tendrá su propia tarjeta.</p>
+      <p>Pulsa «Nueva meta» y selecciona una tarjeta. Dale un nombre e indica el monto o pega el enlace público de un anuncio. Comprueba el precio y la moneda. Añade los aportes, elige un plazo y revisa el resumen antes de guardar. Puedes volver a cualquier paso completado.</p>
       <p>Al contado se ahorra el precio completo. Con cuota inicial se ahorra el porcentaje elegido y los gastos sobre el precio total. La simulación no incluye pagos de un crédito.</p>
       <h3>Reparte los aportes</h3>
       <p>Puedes ahorrar con otras personas. Introduce sus ahorros actuales y sus aportes de fin de mes o usa el saldo mensual medio de tu presupuesto. Cada meta se calcula por separado. Si ahorras para varias, reparte tu dinero entre ellas.</p>
@@ -242,7 +216,7 @@ function Workspace(){
       <div className="actions"><button className="btn ghost" onClick={close}>Cancelar</button>
         <button className="btn danger" onClick={()=>store(plans.filter(item=>item.id!==toDelete.id))}>Eliminar</button></div>
     </Dialog>}
-    {modal==='currency'&&<Dialog title={'Cambiar de '+cur+' a '+pending.cur} close={()=>{close();refresh(v=>v+1)}}>
+    {modal==='currency'&&<Dialog title={'Cambiar de '+cur+' a '+pending.cur} close={close}>
       {pending.listing&&<p>El precio del anuncio es {money(pending.listing.price,pending.cur)} {pending.cur}.</p>}
       <p>Si {pending.listing?'tus ahorros y aportes':'las cifras'} ya están en {pending.cur}, conserva los importes. Para convertirlos desde {cur}, indica el tipo de cambio.</p>
       <label>Valor de 1 {cur} en {pending.cur}

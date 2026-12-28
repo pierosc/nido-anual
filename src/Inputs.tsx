@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { CalendarDays, Check, ChevronDown, CircleHelp, Minus, Pencil, Plus, SlidersHorizontal, Target, Trash2, Users } from 'lucide-react'
-import { Amount, Choice, Heading } from './controls'
+import { Banknote, CalendarDays, Check, ChevronDown, CircleHelp, Minus, Pencil, Percent, Plus, SlidersHorizontal, Trash2, Users } from 'lucide-react'
+import { Amount, Heading } from './controls'
 import { ListingInput } from './ListingInput'
-import { ceilCent, money, span, symbol, types, type Draft, type Goal, type Listing } from './model'
+import { ceilCent, money, span, symbol, type Draft, type Listing } from './model'
 import type { Person, Result } from './finance'
 
 interface Props { plan: Draft, patch: (change: Partial<Draft>)=>void }
@@ -12,26 +12,22 @@ export function GoalInputs({plan:p,patch,onListing,title,rename}:Props & {onList
   const priceLabel=other?'Monto de la meta':p.kind==='Auto'?'Precio del auto':'Precio de la propiedad'
   const placeholder={Casa:'Mi primera casa',Departamento:'Mi depa',Terreno:'Mi terreno',Auto:'Mi primer auto',Viaje:'Viaje a Cusco','Otra meta':'Fondo de emergencia'}[p.kind]
   return <section className="panel goal">
-    <Heading icon={Target}>Tu objetivo</Heading>
     <div className="field-grid goal-description">
       <label>Nombre de la meta<input className="control" placeholder={'Ej. '+placeholder} value={title} maxLength={65} onChange={e=>rename(e.target.value)}/></label>
-      <div><label>Tipo de meta</label>
-        <Choice label="Tipo de meta" className="control" options={types.map(t=>[t,t])}
-          value={p.kind} onSelect={v=>patch({kind:v as Goal,...(v==='Otra meta'||v==='Viaje'?{mode:'cash'}:{})})}/>
-      </div>
-    </div>
-    <ListingInput other={other||p.kind==='Auto'} listing={p.listing} detach={()=>patch({listing:undefined})} onResult={onListing}/>
-    <div className={'field-grid'+(other?' simple-price':'')}>
       <div>
         <label htmlFor="price">{priceLabel}</label>
         <Amount id="price" label={priceLabel} value={p.price} prefix={symbol(p.currency)} suffix={p.currency}
           onValue={price=>patch({price})}/>
       </div>
-      {!other&&
-      <div><label>Tipo de compra</label>
-        <Choice className="control" value={p.mode} label="Tipo de compra" options={[['cash','Al contado'],['down','Cuota inicial']]} onSelect={value=>patch({mode:value==='down'?'down':'cash'})}/>
-      </div>}
     </div>
+    <ListingInput other={other||p.kind==='Auto'} listing={p.listing} detach={()=>patch({listing:undefined})} onResult={onListing}/>
+    {!other&&<fieldset className="purchase">
+      <legend>Tipo de compra</legend>
+      <div>
+        <button aria-pressed={p.mode==='cash'} onClick={()=>patch({mode:'cash'})}><Banknote size={18}/>Al contado</button>
+        <button aria-pressed={p.mode==='down'} onClick={()=>patch({mode:'down'})}><Percent size={17}/>Cuota inicial</button>
+      </div>
+    </fieldset>}
     {p.mode==='down' && <div className="inline-setting down">
       <div><label htmlFor="down">Cuota inicial</label><small>{money(p.price*p.downPercent/100,p.currency)} antes de gastos</small></div>
       <Amount id="down" label="Porcentaje de cuota inicial" value={p.downPercent} minimum={1} limit={100} suffix="%" onValue={downPercent=>patch({downPercent})}/>
