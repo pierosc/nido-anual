@@ -1,0 +1,270 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import {
+  ChevronLeft, ChevronRight, ListFilter, Pencil, Plus, ReceiptText, Search, Target,
+  Trash2, Users, X,
+} from 'lucide-react'
+import { summarize, type Budget, type Entry, type Member } from './budget'
+import { Amount, Choice, Dialog, Heading } from './controls'
+import { money, symbol } from './model'
+import '../app/ledger.css'
+
+type Action = 'addEntry' | 'addMember' | null
+type Props = {
+  budget: Budget
+  selected: string
+  select: (id: string) => void
+  commit: (budget: Budget) => void
+  startGoal: () => void
+  action: Action
+  setAction: (v: Action) => void
+}
+type Row = { person: Member, entry?: Entry }
+type Editor = Row & { remove: boolean }
+const months = ['Cada mes', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+const categories = {
+  expense: ['Vivienda', 'Alimentación', 'Transporte', 'Salud', 'Educación', 'Ocio', 'Deudas', 'Otros'],
+  income: ['Sueldo', 'Bonificaciones', 'Trabajo independiente', 'Inversiones', 'Otros'],
+}
+const pageSize = 6
+const normalize = (text:string) => text.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+function MemberForm({ person, budget, close, save }: {
+  person?: Member, budget: Budget, close: () => void, save: (person: Member) => void
+}) {
+  const [name, setName] = useState(person?.name ?? '')
+  const [saved, setSaved] = useState(person?.saved ?? 0)
+  const duplicate = budget.people.some(p => p.id !== person?.id && p.name.toLocaleLowerCase('es') === name.trim().toLocaleLowerCase('es'))
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (name.trim() && !duplicate) save({
+      name: name.trim(), saved, id: person?.id ?? crypto.randomUUID(), entries: person?.entries ?? [],
+    })
+  }
+  return <Dialog title={person ? 'Editar persona' : 'Agregar persona'} close={close}>
+    <form onSubmit={submit}>
+      <div className="ledger-form">
+        <label>Nombre<input className="control" autoFocus required maxLength={32} placeholder="Nombre de la persona"
+          value={name} onChange={e => setName(e.target.value)} /></label>
+        {duplicate && <small role="alert" className="error">Ya existe una persona con este nombre.</small>}
+        <div>
+          <label htmlFor="ledger-saved">Ahorro previo</label>
+          <Amount id="ledger-saved" prefix={symbol(budget.currency)} suffix={budget.currency}
+            value={saved} onValue={setSaved} label="Ahorro previo"/>
+          <small>Se suma al iniciar una meta. No cuenta como ingreso del año.</small>
+        </div>
+      </div>
+      <div className="actions">
+        <button type="button" className="btn ghost" onClick={close}>Cancelar</button>
+        <button className="btn primary" disabled={!name.trim() || duplicate}>{person ? 'Guardar cambios' : 'Agregar persona'}</button>
+      </div>
+    </form>
+  </Dialog>
+}
+
+function EntryForm({ budget, owner, entry, close, save }: {
+  budget: Budget, owner: string, entry?: Entry, close: () => void, save: (id: string, entry: Entry) => void
+}) {
+  const [person, setPerson] = useState(owner || budget.people[0]?.id || '')
+  const [draft, setDraft] = useState<Entry>(entry || { id: '', name: '', amount: 0, month: 0, kind: 'expense', category: 'Otros' })
+  const patch = (part: Partial<Entry>) => setDraft(previous => ({ ...previous, ...part }))
+  const valid = Boolean(person && draft.name.trim() && draft.amount > 0 && draft.category.trim())
+  const names = Array.from(new Set([...categories[draft.kind], ...budget.people.flatMap(p =>
+    p.entries.filter(item => item.kind === draft.kind).map(item => item.category))]))
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (valid) save(person, { ...draft, id: entry?.id ?? crypto.randomUUID(), name: draft.name.trim() })
+  }
+  return <Dialog title={entry ? 'Editar movimiento' : 'Agregar movimiento'} close={close}>
+    <form onSubmit={submit}>
+      <div className="ledger-form">
+        <div className="ledger-switch" role="group" aria-label="Tipo de movimiento">
+          {(['income','expense'] as const).map(kind => <button key={kind} type="button"
+            aria-pressed={draft.kind === kind} onClick={() => {if (draft.kind !== kind) patch({kind, category: kind === 'income' ? 'Sueldo' : 'Otros'})}}>
+            {kind === 'income' ? 'Ingreso' : 'Gasto'}
+          </button>)}
+        </div>
+        <label>Concepto<input className="control" autoFocus required maxLength={70}
+          value={draft.name} placeholder={draft.kind === 'income' ? 'Ej. Sueldo neto' : 'Ej. Alquiler'}
+          onChange={e => patch({ name: e.target.value })}/></label>
+        <div className="ledger-form-pair">
+          <div><label>Persona</label>
+            <Choice className="control" label="Persona del movimiento" value={person} onSelect={setPerson}
+              options={budget.people.map(p => [p.id, p.name])}>
+              <span>{budget.people.find(p => p.id === person)?.name}</span>
+            </Choice>
+          </div>
+          <div><label>Categoría</label>
+            <Choice className="control" label="Categoría" value={draft.category} options={names.map(name => [name,name])}
+              onSelect={category => patch({category})}><span>{draft.category}</span></Choice>
+          </div>
+          <div><label htmlFor="ledger-amount">Monto</label>
+            <Amount id="ledger-amount" label="Monto" value={draft.amount} prefix={symbol(budget.currency)}
+              onValue={amount => patch({amount})}/>
+          </div>
+          <div><label>Frecuencia</label>
+            <Choice className="control" label="Frecuencia" value={String(draft.month)}
+              options={months.map((name,index) => [String(index), name])} onSelect={m => patch({month:Number(m)})}/>
+          </div>
+        </div>
+        <small>{draft.month ? 'Una vez en ' + months[draft.month]?.toLowerCase() : 'Cada mes de enero a diciembre'} de {budget.year}.</small>
+      </div>
+      <div className="actions">
+        <button type="button" className="btn ghost" onClick={close}>Cancelar</button>
+        <button className="btn primary" disabled={!valid}>{entry ? 'Guardar cambios' : 'Guardar movimiento'}</button>
+      </div>
+    </form>
+  </Dialog>
+}
+
+export function Ledger({ budget, selected, select, commit, startGoal, action, setAction }: Props) {
+  const [editor, edit] = useState<Editor | null>(null)
+  const [search, setSearch] = useState('')
+  const [kind, setKind] = useState('')
+  const [period, setPeriod] = useState('')
+  const [page, setPage] = useState(0)
+  const { people, currency } = budget
+  const amount = (value:number) => (value < 0 ? '−' : '') + money(Math.abs(value), currency)
+  const included = people.filter(person => !selected || person.id === selected)
+  const summary = summarize(included)
+  const query = normalize(search)
+  const entries = included.flatMap(person => person.entries.map(entry => ({person, entry}))).filter(({entry, person}) =>
+    (!kind || kind === entry.kind) &&
+    (!period || !entry.month || entry.month === +period) &&
+    (!query || normalize([entry.name, entry.category, person.name].join(' ')).includes(query)))
+  const pages = Math.ceil(entries.length / pageSize)
+  const current = Math.max(0, Math.min(page, pages - 1))
+  const start = current * pageSize
+  useEffect(() => setPage(0), [selected, budget.year])
+
+  function close() { edit(null); setAction(null) }
+  function resetFilters() { setPeriod(''); setKind(''); setSearch(''); setPage(0) }
+  function saveMember(person: Member) {
+    const next = editor ? people.map(p => p.id === person.id ? person : p) : [...people, person]
+    commit({ ...budget, people: next })
+    if (selected && !editor) select(person.id)
+    close()
+  }
+  function saveEntry(owner: string, entry: Entry) {
+    const next = people.map(person => {
+      const source = editor?.person.id === person.id
+      if (source && person.id === owner) {
+        return { ...person, entries: person.entries.map(item => item.id === entry.id ? entry : item) }
+      }
+      if (source) return { ...person, entries: person.entries.filter(item => item.id !== entry.id) }
+      if (person.id === owner) return { ...person, entries: [entry, ...person.entries] }
+      return person
+    })
+    commit({ ...budget, people: next })
+    if (selected && owner !== selected) select(owner)
+    if (!editor || editor.person.id !== owner) {
+      resetFilters()
+      // En la vista conjunta, mostrar la página en la que quedó el movimiento.
+      if (!selected) {
+        const first = next.slice(0, next.findIndex(person => person.id === owner))
+          .reduce((count, person) => count + person.entries.length, 0)
+        setPage(Math.floor(first / pageSize))
+      }
+    }
+    close()
+  }
+  function remove() {
+    if (!editor) return
+    const { person, entry } = editor
+    if (entry) {
+      commit({ ...budget, people: people.map(p => p.id !== person.id ? p :
+        { ...p, entries: p.entries.filter(item => item.id !== entry.id) }) })
+    } else if (people.length > 1) {
+      commit({ ...budget, people: people.filter(p => p.id !== person.id) })
+      if (selected === person.id) select('')
+    }
+    close()
+  }
+  function buttons({person, entry}:Row) {
+    const name = entry ? entry.name + ' de ' + person.name : person.name
+    return <div className="ledger-buttons">
+      <button className="icon-button" aria-label={'Editar ' + name} title="Editar"
+        onClick={() => edit({person, entry, remove: false})}><Pencil size={16}/></button>
+      {(entry || people.length > 1) && <button className="icon-button remove" aria-label={'Eliminar ' + name} title="Eliminar"
+        onClick={() => edit({person, entry, remove: true})}><Trash2 size={16}/></button>}
+    </div>
+  }
+  return <>
+    <section className="panel ledger-panel" aria-label="Presupuesto por persona">
+      <Heading icon={Users} tool={<button className="text-button ledger-add" onClick={() => setAction('addMember')}>
+        <Plus size={17}/>Agregar persona</button>}>Presupuesto por persona</Heading>
+      <table className="ledger-table ledger-people">
+        <thead><tr><th>Persona</th><th>Ingresos</th><th>Gastos</th><th>Disponible anual</th><th>Promedio mensual</th><th aria-label="Acciones"/></tr></thead>
+        <tbody>{included.map(person => {
+          const s = summarize([person])
+          return <tr key={person.id}>
+            <th scope="row"><button className="ledger-person" onClick={() => select(selected === person.id ? '' : person.id)}
+              aria-pressed={person.id === selected} title={selected ? 'Ver a todos' : 'Ver solo a ' + person.name}>
+              <span className={'avatar av' + people.indexOf(person) % 4} aria-hidden="true">{Array.from(person.name)[0]?.toUpperCase()}</span>
+              <span>{person.name}</span></button></th>
+            <td data-field="Ingresos">{amount(s.income)}</td>
+            <td data-field="Gastos">{amount(s.expenses)}</td>
+            <td data-field="Disponible anual" className={s.balance < 0 ? 'ledger-negative' : 'ledger-positive'}>{amount(s.balance)}</td>
+            <td data-field="Promedio mensual">{amount(s.monthly)}</td>
+            <td>{buttons({person})}</td>
+          </tr>
+        })}</tbody>
+      </table>
+      <div className="ledger-foot">
+        {selected ? <button className="text-button" onClick={() => select('')}>Ver a todos</button> :
+          <span>Disponible al mes <b>{amount(summary.monthly)}</b></span>}
+        <button className="btn subtle" onClick={startGoal}><Target size={17}/>Usar en meta de ahorro</button>
+      </div>
+    </section>
+    <section className="panel ledger-panel" aria-label="Movimientos">
+      <Heading icon={ReceiptText} tool={<button className="text-button ledger-add" onClick={() => setAction('addEntry')}>
+        <Plus size={17}/>Agregar movimiento</button>}>Movimientos</Heading>
+      <div className="ledger-filters">
+        <div className="control"><Search size={17}/><input aria-label="Buscar movimientos" placeholder="Buscar concepto, categoría o persona"
+          value={search} onChange={e => { setSearch(e.target.value); setPage(0) }}/>
+          {search && <button className="clear" aria-label="Borrar búsqueda" onClick={() => { setSearch(''); setPage(0) }}><X size={16}/></button>}
+        </div>
+        <Choice label="Filtrar por tipo" className="control" value={kind}
+          options={[['','Todos los tipos'],['income','Ingresos'],['expense','Gastos']]} onSelect={v => { setKind(v); setPage(0) }}/>
+        <Choice label="Filtrar por mes" className="control" value={period}
+          options={months.map((name, i) => i ? [String(i),name] : ['','Todo el año'])} onSelect={v => { setPeriod(v); setPage(0) }}/>
+      </div>
+      {entries.length ? <>
+        <table className="ledger-table ledger-entries">
+          <thead><tr><th>Concepto</th><th>Persona</th><th>Categoría</th><th>Frecuencia</th><th>Monto</th><th aria-label="Acciones"/></tr></thead>
+          <tbody>{entries.slice(start, start + pageSize).map(({ person, entry }) =>
+            <tr key={person.id + '/' + entry.id}>
+              <th scope="row">{entry.name}</th>
+              <td>{person.name}</td>
+              <td>{entry.category}</td>
+              <td>{months[entry.month]}</td>
+              <td className={entry.kind === 'income' ? 'ledger-positive' : 'ledger-expense'}>
+                {entry.kind === 'income' ? '+' : '−'}{money(entry.amount,currency)}</td>
+              <td>{buttons({person, entry})}</td>
+            </tr>)}</tbody>
+        </table>
+        <div className="ledger-foot">
+          <span aria-live="polite">{start + 1}–{Math.min(entries.length, start + pageSize)} de {entries.length} {entries.length === 1 ? 'movimiento' : 'movimientos'}</span>
+          {pages > 1 && <div className="ledger-buttons">
+            <button className="icon-button" aria-label="Página anterior" disabled={!current} onClick={() => setPage(current - 1)}><ChevronLeft size={19}/></button>
+            {current + 1} / {pages}
+            <button className="icon-button" aria-label="Página siguiente" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}><ChevronRight size={19}/></button>
+          </div>}
+        </div>
+      </> : <div className="ledger-empty">
+        {kind || search || period ? <>Sin resultados <button className="text-button" onClick={resetFilters}><ListFilter size={16}/>Quitar filtros</button></> :
+          'Agrega tus ingresos y gastos para completar el presupuesto.'}
+      </div>}
+    </section>
+    {editor?.remove ? <Dialog title={editor.entry ? 'Eliminar movimiento' : 'Eliminar persona'} close={close}>
+      <p>{editor.entry ? 'Se eliminará «' + editor.entry.name + '» de ' + editor.person.name + '.' :
+        'Se eliminará a ' + editor.person.name + ' y todos sus movimientos de ' + budget.year + '.'} No se puede deshacer.</p>
+      <div className="actions">
+        <button className="btn ghost" onClick={close}>Cancelar</button>
+        <button className="btn danger" onClick={remove}>Eliminar</button>
+      </div>
+    </Dialog> : action === 'addEntry' || editor?.entry ?
+      <EntryForm budget={budget} owner={editor?.person.id || selected} entry={editor?.entry} save={saveEntry} close={close}/> :
+      action === 'addMember' || editor ? <MemberForm budget={budget} person={editor?.person} save={saveMember} close={close}/> : null}
+  </>
+}

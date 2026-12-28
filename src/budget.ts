@@ -1,0 +1,148 @@
+export type Entry = {
+  id: string
+  name: string
+  kind: 'income' | 'expense'
+  category: string
+  amount: number
+  /** 0 para todos los meses, 1 para enero y 12 para diciembre. */
+  month: number
+}
+
+export type Member = {
+  id: string
+  name: string
+  saved: number
+  entries: Entry[]
+}
+
+export type Budget = { year: number, currency: string, people: Member[] }
+type Flow = { income: number, expenses: number, balance: number }
+export type Summary = Flow & {
+  monthly: number
+  rate: number
+  months: Flow[]
+  categories: { name: string, value: number }[]
+}
+
+// Acumular en centavos evita diferencias de redondeo entre personas y meses.
+function cents(value: number) {
+  if (!Number.isFinite(value) || value <= 0) return 0
+  const scaled = value * 100
+  // Corregir el error binario en valores de medio centavo al convertir divisas.
+  return Math.round(scaled + Math.min(1e-7, scaled * Number.EPSILON))
+}
+
+function flow(income: number, expenses: number): Flow {
+  return { income: income / 100, expenses: expenses / 100, balance: (income - expenses) / 100 }
+}
+
+/** El ahorro previo es patrimonio inicial y no forma parte de los ingresos del año. */
+export function summarize(people: Member[]): Summary {
+  const monthly = Array.from({ length: 12 }, () => ({ income: 0, expenses: 0 }))
+  const costs = new Map<string, number>()
+  for (const person of people) {
+    for (const entry of person.entries) {
+      const { month, kind } = entry
+      const amount = cents(entry.amount)
+      if (!amount || !Number.isInteger(month) || month < 0 || month > 12) continue
+      const from = month ? month - 1 : 0
+      const to = month || 12
+      if (kind === 'expense') {
+        const category = entry.category.trim() || 'Otros'
+        costs.set(category, (costs.get(category) ?? 0) + amount * (to - from))
+      } else if (kind !== 'income') continue
+      for (let i = from; i < to; i++) {
+        monthly[i]![kind === 'income' ? 'income' : 'expenses'] += amount
+      }
+    }
+  }
+  const income = monthly.reduce((sum, item) => sum + item.income, 0)
+  const expenses = monthly.reduce((sum, item) => sum + item.expenses, 0)
+  const annual = flow(income, expenses)
+  return {
+    ...annual,
+    monthly: annual.balance / 12,
+    rate: income ? 100 * (income - expenses) / income : 0,
+    months: monthly.map(item => flow(item.income, item.expenses)),
+    categories: Array.from(costs, ([name, value]) => ({ name, value: value / 100 }))
+      .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'es')),
+  }
+}
+
+export function convertBudget(budget: Budget, currency: string, rate: number): Budget {
+  if (!Number.isFinite(rate) || rate <= 0) throw new RangeError('El tipo de cambio debe ser positivo.')
+  const convert = (amount: number) => cents(amount * rate) / 100
+  return {
+    ...budget, currency,
+    people: budget.people.map(person => ({
+      ...person,
+      saved: convert(person.saved),
+      entries: person.entries.map(entry => ({ ...entry, amount: convert(entry.amount) })),
+    })),
+  }
+}
+
+const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+
+function textCell(text: string) {
+  // Evitar fórmulas al abrir texto de usuario en una hoja de cálculo.
+  const clean = text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim()
+  const prefix = /^[=+@-]/.test(clean.normalize('NFKC')) ? "'" : ''
+  return '"' + prefix + clean.replace(/"/g, '""') + '"'
+}
+
+/** Una fila anual y doce filas mensuales por persona y para el conjunto. */
+export function exportCSV(budget: Budget): string {
+  const rows = ['Año;Persona;Periodo;Moneda;Ingresos;Gastos;Saldo;Ahorro previo;Saldo mensual medio']
+  function append(name: string, people: Member[]) {
+    const summary = summarize(people)
+    const saved = people.reduce((sum, person) => sum + cents(person.saved), 0) / 100
+    function row(period: string, item: Flow, annual: boolean) {
+      rows.push([budget.year, textCell(name), period, textCell(budget.currency),
+        item.income.toFixed(2), item.expenses.toFixed(2), item.balance.toFixed(2),
+        annual ? saved.toFixed(2) : '', annual ? summary.monthly.toFixed(2) : ''].join(';'))
+    }
+    row('Anual', summary, true)
+    summary.months.forEach((item, i) => row(monthNames[i]!, item, false))
+  }
+  append('Total', budget.people)
+  budget.people.forEach(person => append(person.name, [person]))
+  return '\uFEFF' + rows.join('\r\n') + '\r\n'
+}
+
+export function exampleBudget(year: number): Budget {
+  function member(id: string, name: string, saved: number, salary: number,
+    monthly: number[], extras: [number, string, number, string?][]): Member {
+    const entries: Entry[] = []
+    function add(label: string, amount: number, month: number, category?: string) {
+      entries.push({
+        id: id + '-' + entries.length, name: label, month, amount,
+        kind: category ? 'expense' : 'income',
+        category: category || (month ? 'Bonificaciones' : 'Sueldo'),
+      })
+    }
+    add('Sueldo neto', salary, 0)
+    const categories = ['Vivienda', 'Alimentación', 'Transporte', 'Ocio', 'Otros']
+    const labels = ['Alquiler y servicios', 'Compras de alimentos', 'Transporte diario', 'Salidas', 'Gastos personales']
+    monthly.forEach((amount, index) => add(labels[index]!, amount, 0, categories[index]!))
+    extras.forEach(([month, label, amount, category]) => add(label, amount, month, category))
+    return { id, name, saved, entries }
+  }
+  return { year, currency: 'USD', people: [
+    member('tu', 'Tú', 14000, 3000, [850, 380, 230, 210, 330], [
+      [2, 'Seguro anual', 420, 'Otros'],
+      [4, 'Mantenimiento', 280, 'Vivienda'],
+      [7, 'Bono de julio', 600],
+      [8, 'Vacaciones', 500, 'Ocio'],
+      [12, 'Bono de diciembre', 600],
+    ]),
+    member('alex', 'Alex', 10000, 2700, [800, 370, 230, 220, 280], [
+      [1, 'Matrícula de curso', 280, 'Otros'],
+      [3, 'Bono de desempeño', 480],
+      [6, 'Vacaciones', 540, 'Ocio'],
+      [10, 'Reparaciones', 380, 'Vivienda'],
+      [12, 'Bono de diciembre', 720],
+    ]),
+  ] }
+}

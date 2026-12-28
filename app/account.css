@@ -1,0 +1,33 @@
+.account-loading {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 18px;min-height:78dvh;text-align:center;color:var(--muted)}
+.account-loading h2 {color:var(--ink)}
+.account-loading>svg {color:var(--blue)}
+.account-guest,.account-login {border-radius:10px;height:39px;padding:0 13px;white-space:nowrap;gap:7px;font-size:.88rem}
+.account-guest {color:var(--base);background:var(--bg)}
+.account-login {color:#fff;background:var(--blue)}
+.account-login:hover {background:var(--deep);color:#fff}
+.account-menu,.account-state,.account-warning {display:flex;align-items:center}
+.account-menu {gap:13px;flex:none}
+.account-state,.account-warning {gap:5px;white-space:nowrap;font-size:.82rem;font-weight:580}
+.account-state {color:var(--muted)}
+.account-state>svg {color:#18795c}
+.account-state>.spin {color:var(--blue)}
+.account-warning {color:#b44124;min-height:36px}
+.account-warning:hover {color:#972912}
+.top-inner:has(.account-menu,.account-guest,.account-login) .tools {gap:14px}
+@media(max-width:1140px) {
+  .account-state span,.account-warning span {display:none}
+  .top-inner:has(.account-menu,.account-guest,.account-login) .help span {display:none}
+}
+@media(max-width:945px) {
+  .account-guest,.account-login {width:36px;height:36px;padding:0}
+  .account-guest span,.account-login span {display:none}
+  .top-inner:has(.account-menu,.account-guest,.account-login) .tools {gap:11px}
+  .account-menu {gap:8px}
+}
+@media(max-width:610px) and (min-width:440px) {
+  .account-guest,.account-login {width:auto;padding:0 12px}
+  .account-guest span,.account-login span {display:inline}
+}
+@media(max-width:375px) {
+  .top-inner:has(.account-menu,.account-guest,.account-login) .tools {gap:8px}
+}
