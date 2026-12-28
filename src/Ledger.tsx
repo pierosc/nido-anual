@@ -1,15 +1,17 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
   ChevronLeft, ChevronRight, ListFilter, Pencil, Plus, ReceiptText, Search, Target,
   Trash2, Users, X,
 } from 'lucide-react'
-import { summarize, type Budget, type Entry, type Member } from './budget'
-import { Amount, Choice, Dialog, Heading } from './controls'
+import { MonthlyExpenses, monthOptions, periodLabel, type Template } from './MonthlyExpenses'
+import { appliesIn, monthNames, summarize, type Budget, type Entry, type Member } from './budget'
+import { focusInvalid, Amount, Choice, Dialog, Heading } from './controls'
 import { money, symbol } from './model'
 import '../app/ledger.css'
 
 export type LedgerAction = 'addEntry' | 'addIncome' | 'addMember' | null
 type Props = {
+  children?: ReactNode
   budget: Budget
   selected: string
   select: (id: string) => void
@@ -20,10 +22,9 @@ type Props = {
 }
 type Row = { person: Member, entry?: Entry }
 type Editor = Row & { remove: boolean }
-const months = ['Cada mes', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+const months = ['Cada mes', ...monthNames]
 const categories = {
-  expense: ['Vivienda', 'Alimentación', 'Transporte', 'Salud', 'Educación', 'Ocio', 'Deudas', 'Otros'],
+  expense: ['Vivienda', 'Alimentación', 'Transporte', 'Salud', 'Educación', 'Ocio', 'Suscripciones', 'Servicios', 'Deudas', 'Otros'],
   income: ['Sueldo', 'Bonificaciones', 'Trabajo independiente', 'Inversiones', 'Otros'],
 }
 const pageSize = 6
@@ -62,32 +63,49 @@ function MemberForm({ person, budget, close, save }: {
   </Dialog>
 }
 
-function EntryForm({ budget, owner, entry, income, close, save }: {
+function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
+  monthly: Template | null,
   budget: Budget, owner: string, entry?: Entry, income: boolean, close: () => void, save: (id: string, entry: Entry) => void
 }) {
   const [person, setPerson] = useState(owner || budget.people[0]?.id || '')
-  const [draft, setDraft] = useState<Entry>(entry || { id: '', name: '', amount: 0, month: 0,
-    kind: income ? 'income' : 'expense', category: income ? 'Sueldo' : 'Otros' })
+  const [draft, setDraft] = useState<Entry>(entry || { id: '', name: monthly?.name ?? '', amount: 0, month: 0,
+    kind: income ? 'income' : 'expense', category: income ? 'Sueldo' : monthly?.category ?? 'Otros' })
   const patch = (part: Partial<Entry>) => setDraft(previous => ({ ...previous, ...part }))
-  const valid = Boolean(person && draft.name.trim() && draft.amount > 0 && draft.category.trim())
+  const [attempted, setAttempted] = useState(false)
+  const recurring = draft.month === 0 && draft.kind === 'expense'
+  const { firstMonth = 1, lastMonth = 12 } = draft
+  const count = lastMonth - firstMonth + 1
+  const title = monthly ? (entry ? 'Editar gasto mensual' : 'Agregar gasto mensual') :
+    (entry ? 'Editar movimiento' : 'Agregar movimiento')
   const names = Array.from(new Set([...categories[draft.kind], ...budget.people.flatMap(p =>
     p.entries.filter(item => item.kind === draft.kind).map(item => item.category))]))
   function submit(e: FormEvent) {
     e.preventDefault()
-    if (valid) save(person, { ...draft, id: entry?.id ?? crypto.randomUUID(), name: draft.name.trim() })
+    setAttempted(true)
+    if (!draft.name.trim()) return focusInvalid('ledger-name')
+    if (draft.amount <= 0) return focusInvalid('ledger-amount')
+    if (recurring && count < 1) return
+    const next = { ...draft, id: entry?.id ?? crypto.randomUUID(), name: draft.name.trim() }
+    if (!recurring) {
+      delete next.firstMonth
+      delete next.lastMonth
+    }
+    save(person, next)
   }
-  return <Dialog title={entry ? 'Editar movimiento' : 'Agregar movimiento'} close={close}>
+  return <Dialog title={title} close={close}>
     <form onSubmit={submit}>
       <div className="ledger-form">
-        <div className="ledger-switch" role="group" aria-label="Tipo de movimiento">
+        {!monthly && <div className="ledger-switch" role="group" aria-label="Tipo de movimiento">
           {(['income','expense'] as const).map(kind => <button key={kind} type="button"
             aria-pressed={draft.kind === kind} onClick={() => {if (draft.kind !== kind) patch({kind, category: kind === 'income' ? 'Sueldo' : 'Otros'})}}>
             {kind === 'income' ? 'Ingreso' : 'Gasto'}
           </button>)}
-        </div>
-        <label>Concepto<input className="control" autoFocus required maxLength={70}
+        </div>}
+        <label>Concepto<input id="ledger-name" className="control" autoFocus required maxLength={70}
+          aria-invalid={attempted && !draft.name.trim()}
           value={draft.name} placeholder={draft.kind === 'income' ? 'Ej. Sueldo neto' : 'Ej. Alquiler'}
           onChange={e => patch({ name: e.target.value })}/></label>
+        {attempted && !draft.name.trim() && <small role="alert" className="error">Escribe el concepto del pago.</small>}
         <div className="ledger-form-pair">
           <div><label>Persona</label>
             <Choice className="control" label="Persona del movimiento" value={person} onSelect={setPerson}
@@ -99,26 +117,44 @@ function EntryForm({ budget, owner, entry, income, close, save }: {
             <Choice className="control" label="Categoría" value={draft.category} options={names.map(name => [name,name])}
               onSelect={category => patch({category})}><span>{draft.category}</span></Choice>
           </div>
-          <div><label htmlFor="ledger-amount">Monto</label>
+          <div className={monthly ? "cost-amount" : undefined}><label htmlFor="ledger-amount">{monthly ? "Monto mensual" : "Monto"}</label>
             <Amount id="ledger-amount" label="Monto" value={draft.amount} prefix={symbol(budget.currency)}
-              onValue={amount => patch({amount})}/>
+              required error={attempted && draft.amount <= 0 ? 'Indica un monto mayor que cero.' : undefined}
+              suffix={monthly ? budget.currency : undefined} onValue={amount => patch({amount})}/>
           </div>
-          <div><label>Frecuencia</label>
+          {!monthly && <div><label>Frecuencia</label>
             <Choice className="control" label="Frecuencia" value={String(draft.month)}
               options={months.map((name,index) => [String(index), name])} onSelect={m => patch({month:Number(m)})}/>
-          </div>
+          </div>}
+          {recurring && <>
+            <div><label>Desde</label>
+              <Choice label="Desde" className="control" value={String(firstMonth)} options={monthOptions}
+                onSelect={m => patch({ firstMonth: +m })}/>
+            </div>
+            <div><label>Hasta</label>
+              <Choice label="Hasta" className="control" value={String(lastMonth)} options={monthOptions}
+                onSelect={m => patch({ lastMonth: +m })}/>
+            </div>
+          </>}
         </div>
-        <small>{draft.month ? 'Una vez en ' + months[draft.month]?.toLowerCase() : 'Cada mes de enero a diciembre'} de {budget.year}.</small>
+        {recurring ? count < 1 ?
+          <small role="alert" className="error">El mes final debe ser igual o posterior al mes de inicio.</small> :
+          <div className="cost-preview" aria-live="polite">
+            <span>{count} {count === 1 ? 'pago' : 'pagos'} en {budget.year}</span>
+            <strong>{money(count * draft.amount, budget.currency)} en total</strong>
+          </div> :
+          <small>{draft.month ? 'Una vez en ' + months[draft.month]?.toLowerCase() : 'Cada mes de enero a diciembre'} de {budget.year}.</small>}
       </div>
       <div className="actions">
         <button type="button" className="btn ghost" onClick={close}>Cancelar</button>
-        <button className="btn primary" disabled={!valid}>{entry ? 'Guardar cambios' : 'Guardar movimiento'}</button>
+        <button className="btn primary">{entry ? 'Guardar cambios' : monthly ? 'Guardar gasto mensual' : 'Guardar movimiento'}</button>
       </div>
     </form>
   </Dialog>
 }
 
-export function Ledger({ budget, selected, select, commit, startGoal, action, setAction }: Props) {
+export function Ledger({ children, budget, selected, select, commit, startGoal, action, setAction }: Props) {
+  const [monthly, setMonthly] = useState<Template | null>(null)
   const [editor, edit] = useState<Editor | null>(null)
   const [search, setSearch] = useState('')
   const [kind, setKind] = useState('')
@@ -132,14 +168,14 @@ export function Ledger({ budget, selected, select, commit, startGoal, action, se
   const query = normalize(search)
   const entries = included.flatMap(person => person.entries.map(entry => ({person, entry}))).filter(({entry, person}) =>
     (!kind || kind === entry.kind) &&
-    (!period || !entry.month || entry.month === +period) &&
+    (!period || appliesIn(entry, +period)) &&
     (!query || normalize([entry.name, entry.category, person.name].join(' ')).includes(query)))
   const pages = Math.ceil(entries.length / pageSize)
   const current = Math.max(0, Math.min(page, pages - 1))
   const start = current * pageSize
   useEffect(() => resetFilters(), [selected, budget.year])
 
-  function close() { edit(null); setAction(null) }
+  function close() { setMonthly(null); edit(null); setAction(null) }
   function resetFilters() { setPeriod(''); setKind(''); setSearch(''); setPage(0) }
   function saveMember(person: Member) {
     const next = editor ? people.map(p => p.id === person.id ? person : p) : [...people, person]
@@ -182,16 +218,22 @@ export function Ledger({ budget, selected, select, commit, startGoal, action, se
     }
     close()
   }
-  function buttons({person, entry}:Row) {
+  function buttons({person, entry}:Row, asMonthly = false) {
     const name = entry ? entry.name + ' de ' + person.name : person.name
     return <div className="ledger-buttons">
       <button className="icon-button" aria-label={'Editar ' + name} title="Editar"
-        onClick={() => edit({person, entry, remove: false})}><Pencil size={16}/></button>
+        onClick={() => {
+          if (asMonthly && entry) setMonthly(entry)
+          edit({person, entry, remove: false})
+        }}><Pencil size={16}/></button>
       {(entry || people.length > 1) && <button className="icon-button remove" aria-label={'Eliminar ' + name} title="Eliminar"
         onClick={() => edit({person, entry, remove: true})}><Trash2 size={16}/></button>}
     </div>
   }
   return <>
+    <MonthlyExpenses people={included} cur={currency} year={budget.year} summary={summary}
+      add={setMonthly} controls={(person, entry) => buttons({person, entry}, true)}/>
+    {children}
     <section className={'panel ledger-panel' + (!hasEntries ? ' ledger-starter' : '')} aria-label="Presupuesto por persona">
       <Heading icon={Users} tool={<button className="text-button ledger-add" onClick={() => setAction('addMember')}>
         <Plus size={17}/>Agregar persona</button>}>{hasEntries ? 'Presupuesto por persona' : 'Personas'}</Heading>
@@ -254,7 +296,7 @@ export function Ledger({ budget, selected, select, commit, startGoal, action, se
               <th scope="row">{entry.name}</th>
               <td>{person.name}</td>
               <td>{entry.category}</td>
-              <td>{months[entry.month]}</td>
+              <td>{periodLabel(entry, 'Cada mes')}</td>
               <td className={entry.kind === 'income' ? 'ledger-positive' : 'ledger-expense'}>
                 {entry.kind === 'income' ? '+' : '−'}{money(entry.amount,currency)}</td>
               <td>{buttons({person, entry})}</td>
@@ -274,14 +316,14 @@ export function Ledger({ budget, selected, select, commit, startGoal, action, se
       </div>}
     </section>}
     {editor?.remove ? <Dialog title={editor.entry ? 'Eliminar movimiento' : 'Eliminar persona'} close={close}>
-      <p>{editor.entry ? 'Se eliminará «' + editor.entry.name + '» de ' + editor.person.name + '.' :
+      <p>{editor.entry ? 'Se eliminará «' + editor.entry.name + '» de ' + editor.person.name + (editor.entry.month ? '.' : ' de todos los meses del periodo.') :
         'Se eliminará a ' + editor.person.name + ' y todos sus movimientos de ' + budget.year + '.'} No se puede deshacer.</p>
       <div className="actions">
         <button className="btn ghost" onClick={close}>Cancelar</button>
         <button className="btn danger" onClick={remove}>Eliminar</button>
       </div>
-    </Dialog> : action === 'addEntry' || action === 'addIncome' || editor?.entry ?
-      <EntryForm budget={budget} owner={editor?.person.id || selected} entry={editor?.entry} income={action === 'addIncome'} save={saveEntry} close={close}/> :
+    </Dialog> : action === 'addEntry' || action === 'addIncome' || monthly || editor?.entry ?
+      <EntryForm monthly={monthly} budget={budget} owner={editor?.person.id || selected} entry={editor?.entry} income={action === 'addIncome'} save={saveEntry} close={close}/> :
       action === 'addMember' || editor ? <MemberForm budget={budget} person={editor?.person} save={saveMember} close={close}/> : null}
   </>
 }

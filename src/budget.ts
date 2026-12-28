@@ -4,8 +4,28 @@ export type Entry = {
   kind: 'income' | 'expense'
   category: string
   amount: number
-  /** 0 para todos los meses, 1 para enero y 12 para diciembre. */
+  /** 0 para un movimiento mensual y 1 a 12 para un movimiento puntual. */
   month: number
+  /** Meses inclusivos de una recurrencia. Si se omiten, abarca todo el año. */
+  firstMonth?: number
+  lastMonth?: number
+}
+
+export const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+
+/** El intervalo vacío [1, 0] evita contabilizar fechas inválidas. */
+export function entryRange(entry: Entry): [number, number] {
+  const {month, firstMonth = 1, lastMonth = 12} = entry
+  if (month !== 0) return Number.isInteger(month) && month >= 1 && month <= 12 ? [month, month] : [1, 0]
+  if (!Number.isInteger(firstMonth) || !Number.isInteger(lastMonth) ||
+      firstMonth < 1 || lastMonth > 12 || firstMonth > lastMonth) return [1, 0]
+  return [firstMonth, lastMonth]
+}
+
+export function appliesIn(entry: Entry, month: number): boolean {
+  const [first, last] = entryRange(entry)
+  return Number.isInteger(month) && month >= first && month <= last
 }
 
 export type Member = {
@@ -42,17 +62,16 @@ export function summarize(people: Member[]): Summary {
   const costs = new Map<string, number>()
   for (const person of people) {
     for (const entry of person.entries) {
-      const { month, kind } = entry
+      const { kind } = entry
       const amount = cents(entry.amount)
-      if (!amount || !Number.isInteger(month) || month < 0 || month > 12) continue
-      const from = month ? month - 1 : 0
-      const to = month || 12
+      const [first, last] = entryRange(entry)
+      if (!amount || first > last) continue
       if (kind === 'expense') {
         const category = entry.category.trim() || 'Otros'
-        costs.set(category, (costs.get(category) ?? 0) + amount * (to - from))
+        costs.set(category, (costs.get(category) ?? 0) + amount * (last - first + 1))
       } else if (kind !== 'income') continue
-      for (let i = from; i < to; i++) {
-        monthly[i]![kind === 'income' ? 'income' : 'expenses'] += amount
+      for (let month = first; month <= last; month++) {
+        monthly[month - 1]![kind === 'income' ? 'income' : 'expenses'] += amount
       }
     }
   }
@@ -81,9 +100,6 @@ export function convertBudget(budget: Budget, currency: string, rate: number): B
     })),
   }
 }
-
-const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
 function textCell(text: string) {
   // Evitar fórmulas al abrir texto de usuario en una hoja de cálculo.

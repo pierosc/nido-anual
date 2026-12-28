@@ -194,7 +194,7 @@ function Workspace(){
     </Dialog>}
     {modal==='help'&&<Dialog title="Cómo funciona Nido" close={close}>
       <h3>Organiza tu año</h3>
-      <p>En Presupuesto, registra los ingresos y gastos de cada persona. Los movimientos mensuales se repiten doce veces. Los puntuales cuentan solo en el mes elegido. La diferencia es lo que queda para ahorrar.</p>
+      <p>En Presupuesto puedes registrar ingresos y gastos por persona. En Gastos mensuales, elige un pago como Netflix o la universidad, indica el importe y selecciona el primer y el último mes. El saldo de cada mes ya descuenta esos pagos y los gastos puntuales.</p>
       <h3>Crea tus metas</h3>
       <p>Pulsa «Nueva meta» y selecciona una tarjeta. Dale un nombre e indica el monto o pega el enlace público de un anuncio. Comprueba el precio y la moneda. Añade los aportes, elige un plazo y revisa el resumen antes de guardar. Puedes volver a cualquier paso completado.</p>
       <p>Elige «Al contado» para ahorrar el precio completo o «Cuota inicial» para reunir solo el porcentaje que pagarás al comprar. Los gastos de compra se calculan sobre el precio total y se pagan al inicio.</p>

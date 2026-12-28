@@ -7,6 +7,8 @@ Nido organiza los ingresos y gastos de una o varias personas por año. Permite d
 ## Uso
 
 - La portada permite iniciar sesión con Google o probar la web guardando los datos en este navegador. La barra de navegación aparece al iniciar sesión. Los gráficos del presupuesto aparecen al registrar el primer ingreso o gasto.
+- **Gastos mensuales** permite añadir pagos periódicos por persona, con meses de inicio y fin dentro del año. Por ejemplo, Netflix de enero a diciembre y la universidad de marzo a junio. Cada pago figura una vez en Movimientos. El selector de mes muestra los cobros recurrentes y el saldo tras todos los gastos. Los pagos anteriores sin fechas cubren el año entero.
+- La galería de Inicio y Presupuesto permite elegir una ilustración, pausar y reanudar la rotación. Si el dispositivo pide reducir el movimiento, empieza en pausa.
 - **Nueva meta** adapta los pasos a cada cálculo. Elige una tarjeta de casa, departamento, terreno, auto, viaje u otra meta. Solo el monto es obligatorio en el paso del precio. Puedes completar los datos a mano o usar un anuncio.
 - **Calcular mi aporte** reparte el ahorro mensual necesario entre los participantes para el plazo en años y meses que elijas. **Calcular mi plazo** usa los aportes de cada persona para determinar el primer mes en que se alcanza el objetivo. Revisa el resumen y guarda la meta.
 - Para vivienda puedes planificar el pago al contado, solo la inicial o la inicial seguida de un crédito. Indica la inicial como porcentaje o importe sobre el precio de hoy. El porcentaje se mantiene si cambia el precio. **Ya tengo la inicial** supone que dispones del pago inicial y los gastos de compra hoy. Permite pasar directamente a la simulación del préstamo.

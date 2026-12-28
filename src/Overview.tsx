@@ -1,3 +1,4 @@
+import { Gallery } from './Gallery'
 import {useState} from 'react'
 import {ArrowDownLeft,ArrowUpRight,ChartColumn,ChartPie,Table2,TrendingUp,TrendingDown} from 'lucide-react'
 import type {Summary} from './budget'
@@ -30,6 +31,7 @@ export function Highlights({summary:s,cur}:Props){
   const positive=s.balance>=0
   return <div className="highlights">
     <section className="vista">
+      <Gallery start={1}/>
       <span>{positive?'Ahorro anual':'Déficit anual'}</span>
       <strong className={money(s.balance,cur).length>10?'big-money':''}>{money(Math.abs(s.balance),cur)}</strong>
       <div className={positive?'ratio':'ratio deficit'}>

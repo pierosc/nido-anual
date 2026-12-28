@@ -1,0 +1,73 @@
+.monthly-costs {container:costs / inline-size;font-variant-numeric:tabular-nums}
+.monthly-costs .heading {margin-bottom:10px}
+.monthly-costs .heading .btn {min-height:39px;padding:0 15px;font-size:.93rem}
+.monthly-costs p {color:var(--muted);font-size:.95rem;line-height:1.5}
+.cost-shortcuts {display:flex;flex-wrap:wrap;gap:10px;margin-top:17px}
+.cost-shortcuts button {
+  padding:0 14px;gap:10px;min-height:41px;border:1px solid var(--line);
+  color:#29405f;border-radius:12px;background:#fcfdff
+}
+.cost-shortcuts button:hover {border-color:#aac3f8;color:var(--blue);background:#f4f8ff}
+.cost-shortcuts button svg:last-child {color:var(--muted);margin-left:4px}
+.monthly-costs .red {color:#d83b4d}
+.monthly-costs .violet {color:#7d52d4}
+.monthly-costs .blue {color:#2468df}
+.monthly-costs .green {color:#068571}
+.monthly-costs .orange {color:#d56a14}
+.cost-summary {
+  display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:12px;
+  align-items:center;margin:22px 0 3px;padding:15px 20px;background:#f2f6ff;border-radius:13px
+}
+.cost-summary .choice {background:white;padding:9px 12px;color:var(--deep);border:1px solid #d6e3fa}
+.cost-summary .choice svg:last-of-type {margin-left:auto}
+.cost-summary div:not(.choice) {text-align:right;overflow-wrap:anywhere}
+.cost-summary span {display:block;font-size:.83rem;color:#566683;margin-bottom:2px}
+.cost-summary strong {font:760 1.14rem var(--title)}
+.cost-list {margin-bottom:14px}
+.cost-row {
+  display:grid;align-items:center;grid-template-columns:1.45fr 1fr .8fr auto;gap:18px;
+  padding:15px 2px;border-bottom:1px solid var(--line);font-size:.93rem;overflow-wrap:anywhere
+}
+.cost-title {display:flex;align-items:center;gap:13px}
+.cost-title svg {flex:none}
+.cost-title strong,.cost-value strong {font-size:1rem;color:var(--ink)}
+.cost-period {color:#415479}
+.monthly-costs small {display:block;margin-top:3px;font-size:.83rem;color:var(--muted);line-height:1.5}
+.cost-value {text-align:right;font-size:.82rem;color:var(--muted)}
+.cost-amount {grid-column:1/-1}
+.cost-preview {
+  background:#eef4ff;color:#284585;display:flex;flex-wrap:wrap;justify-content:space-between;
+  font-size:.92rem;gap:6px;padding:13px 15px;border-radius:10px;overflow-wrap:anywhere
+}
+.ledger-form small.error {color:#b12739}
+@container costs (max-width:700px) {
+  .cost-summary {grid-template-columns:repeat(3,minmax(0,1fr));padding:14px}
+  .cost-summary .choice {grid-column:1/-1}
+  .cost-summary div:not(.choice) {text-align:left}
+  .cost-row {grid-template-columns:1fr auto;gap:6px 10px}
+  .cost-value {grid-area:1/2}
+  .cost-period {margin-left:35px;font-size:.85rem}
+  .cost-shortcuts {gap:8px}
+  .cost-shortcuts button {padding:0 11px;gap:7px;font-size:.88rem}
+}
+@container costs (max-width:475px) {
+  .monthly-costs .heading {flex-direction:column;align-items:stretch;gap:13px}
+  .monthly-costs p {font-size:.88rem}
+  .cost-shortcuts {display:grid;grid-template-columns:1fr 1fr;margin-top:12px}
+  .cost-shortcuts button {justify-content:flex-start;gap:5px;padding:0 8px;font-size:.83rem}
+  .cost-shortcuts button svg:last-child {margin-left:auto}
+  .cost-summary {grid-template-columns:1fr 1fr;padding:12px}
+  .cost-summary strong {font-size:1rem}
+  .cost-summary div:last-child {grid-column:1/-1;display:flex;justify-content:space-between;border-top:1px solid #d9e4fa;padding-top:10px}
+  .cost-summary div:last-child strong {text-align:right}
+  .cost-title {gap:8px}
+  .cost-period {margin-left:30px}
+  .cost-title strong,.cost-value strong {font-size:.93rem}
+  .cost-row {grid-template-columns:1.5fr minmax(76px,1fr)}
+}
+@container costs (max-width:300px) {
+  .cost-shortcuts button svg:last-child {display:none}
+  .cost-shortcuts button {padding:0 5px;font-size:.79rem}
+  .cost-title svg {display:none}
+  .cost-period {margin:0}
+}

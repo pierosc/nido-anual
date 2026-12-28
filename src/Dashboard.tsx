@@ -1,3 +1,4 @@
+import { Gallery } from './Gallery'
 import { useState } from 'react'
 import { CalendarDays, Download, Minus, Plus, RotateCcw, Users } from 'lucide-react'
 import { Choice, Dialog } from './controls'
@@ -45,9 +46,18 @@ export function Dashboard({book,startGoal,cloud}:{book:BudgetState,startGoal:()=
     </div>
     {book.warning&&<p className="notice">El navegador bloqueó el guardado. Descarga tu presupuesto antes de salir.</p>}
     <div className="dashboard">
-      {hasMovements ? <>
-        <Highlights summary={summary} cur={currency}/>
-        <div className="analytics">
+      {hasMovements ? <Highlights summary={summary} cur={currency}/> : <section className="ledger-welcome">
+        <Gallery start={2}/>
+        <h2>Registra tu primer movimiento</h2>
+        <p>Elige un ingreso o un gasto de {year}. Puede ser de un solo mes o repetirse cada mes.</p>
+        <div className="register-actions">
+          <button className="btn primary" onClick={()=>setAction('addIncome')}><Plus size={18}/>Registrar ingreso</button>
+          <button className="btn ledger-first-cost" onClick={()=>setAction('addEntry')}><Minus size={18}/>Registrar gasto</button>
+        </div>
+      </section>}
+      <Ledger key={year} budget={budget} selected={selected} select={select} commit={commit}
+        startGoal={startGoal} action={action} setAction={setAction}>
+        {hasMovements && <div className="analytics">
           <Bars summary={summary} cur={currency}/>
           {summary.expenses>0 ? <Distribution summary={summary} cur={currency}/> :
             <section className="panel ledger-no-costs">
@@ -55,17 +65,8 @@ export function Dashboard({book,startGoal,cloud}:{book:BudgetState,startGoal:()=
               <p>Agrega un gasto para ver cómo se distribuye tu dinero.</p>
               <button className="btn subtle" onClick={()=>setAction('addEntry')}><Plus size={17}/>Registrar gasto</button>
             </section>}
-        </div>
-      </> : <section className="ledger-welcome">
-        <h2>Registra tu primer movimiento</h2>
-        <p>Elige un ingreso o un gasto de {year}. Puede ser de un solo mes o repetirse cada mes.</p>
-        <div>
-          <button className="btn primary" onClick={()=>setAction('addIncome')}><Plus size={18}/>Registrar ingreso</button>
-          <button className="btn ledger-first-cost" onClick={()=>setAction('addEntry')}><Minus size={18}/>Registrar gasto</button>
-        </div>
-      </section>}
-      <Ledger key={year} budget={budget} selected={selected} select={select} commit={commit}
-        startGoal={startGoal} action={action} setAction={setAction}/>
+        </div>}
+      </Ledger>
       {(hasMovements || group.some(p=>p.saved)) && <div className="annual-foot">
         <span>Presupuesto de {year} en {currency}{people.length>1?' · '+(selected?group[0]?.name:'Todas las personas'):''}</span>
         <button className="text-button" onClick={download}><Download size={17}/>Descargar CSV</button>

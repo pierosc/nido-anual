@@ -77,6 +77,17 @@ test('aislamiento por cuenta, alta y actualizaciones simultáneas sobre PostgreS
   assert.deepEqual(await (await send('GET','/state',ana)).json(),{revision:2,data})
 })
 
+test('guarda y recupera periodos de gastos mensuales junto con los movimientos anteriores',async()=>{
+  const token=await signed('user_monthly')
+  const payload=structuredClone(data)
+  payload.book.years[2026].people[0].entries.push({
+    id:'u',name:'Universidad',kind:'expense',category:'Educación',amount:350.50,month:0,firstMonth:3,lastMonth:7,
+  })
+  const response=await send('PUT','/state',token,{revision:0,data:payload})
+  assert.equal(response.status,200)
+  assert.deepEqual(await (await send('GET','/state',token)).json(),{revision:1,data:payload})
+})
+
 test('conserva la estrategia, la inicial y el crédito junto a las metas anteriores',async()=>{
   const token=await signed('user_planning')
   const plan={

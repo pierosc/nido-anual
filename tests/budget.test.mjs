@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { summarize, convertBudget, exportCSV, exampleBudget } from '../src/budget.ts'
+import { summarize, convertBudget, exportCSV, exampleBudget, entryRange, appliesIn, monthNames } from '../src/budget.ts'
 
 const income = (amount, month = 0) => ({ id: 'i', kind: 'income', amount, month, category: 'Sueldo', name: 'Trabajo' })
 const cost = (amount, month = 0, category = 'Otros') => ({ id: 'g', kind: 'expense', amount, month, category, name: 'Gasto' })
@@ -38,6 +38,49 @@ test('separación de ingresos, egresos y ahorro previo con recurrencia y meses p
   assert.deepEqual(result.categories, [
     { name: 'Alimentación', value: 240 }, { name: 'Vivienda', value: 100 }, { name: 'Otros', value: 10 },
   ])
+})
+
+test('gastos mensuales durante todo el año y solo en los meses de clases', () => {
+  const netflix = { ...cost(12.99, 0, 'Ocio'), name: 'Netflix' }
+  const tuition = { ...cost(500, 0, 'Educación'), id: 'u', name: 'Universidad', firstMonth: 3, lastMonth: 8 }
+  const budget = { year: 2026, currency: 'USD', people: [person(income(1500), netflix, tuition)] }
+  assert.deepEqual(entryRange(netflix), [1, 12])
+  assert.deepEqual(monthNames.filter((_, i) => appliesIn(tuition, i + 1)),
+    ['Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto'])
+  const result = summarize(budget.people)
+  assert.equal(result.income, 18000)
+  assert.equal(result.expenses, 3155.88)
+  assert.equal(result.balance, 14844.12)
+  assert.equal(result.monthly, 14844.12 / 12)
+  assert.deepEqual(result.categories, [{ name: 'Educación', value: 3000 }, { name: 'Ocio', value: 155.88 }])
+  assert.deepEqual(result.months.map(m => m.expenses),
+    [12.99, 12.99, 512.99, 512.99, 512.99, 512.99, 512.99, 512.99, 12.99, 12.99, 12.99, 12.99])
+  const csv = exportCSV(budget)
+  assert.ok(csv.includes('2026;"Total";Anual;"USD";18000.00;3155.88;14844.12;8000.00;1237.01'))
+  assert.ok(csv.includes('2026;"Ana";Agosto;"USD";1500.00;512.99;987.01;;'))
+  assert.ok(csv.includes('2026;"Ana";Septiembre;"USD";1500.00;12.99;1487.01;;'))
+  assert.deepEqual(entryRange(convertBudget(budget, 'PEN', 3.75).people[0].entries[2]), [3, 8])
+})
+
+test('los periodos admiten un solo mes o un extremo y no alteran los movimientos puntuales', () => {
+  const once = { ...cost(30, 9), firstMonth: 3, lastMonth: 5 }
+  assert.deepEqual(entryRange(once), [9, 9])
+  assert.deepEqual(entryRange({ ...cost(1), lastMonth: 2 }), [1, 2])
+  assert.deepEqual(entryRange({ ...cost(1), firstMonth: 11 }), [11, 12])
+  const partial = { ...cost(10), firstMonth: 12, lastMonth: 12 }
+  const result = summarize([person(once, partial, { ...income(100), firstMonth: 11 })])
+  assert.equal(result.income, 200)
+  assert.equal(result.expenses, 40)
+  assert.equal(result.months[8].expenses, 30)
+  assert.equal(result.months[11].expenses, 10)
+})
+
+test('un periodo inválido no genera cargos', () => {
+  for (const [firstMonth, lastMonth] of [[8, 7], [0, 3], [1, 13], [2.5, 10], [4, 5.5]]) {
+    const entry = { ...cost(100), firstMonth, lastMonth }
+    assert.equal(appliesIn(entry, 5), false)
+    assert.deepEqual(summarize([person(entry)]), summarize([]))
+  }
 })
 
 test('los déficits se conservan aunque falten ingresos', () => {

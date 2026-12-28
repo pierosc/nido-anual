@@ -1,3 +1,4 @@
+import { Gallery } from './Gallery'
 import {ChartColumn,Target,ArrowRight,CircleHelp} from 'lucide-react'
 import { AccountMenu } from './Account'
 import { GoalOptions } from './GoalOptions'
@@ -11,6 +12,7 @@ type Props={
 export function Welcome({signedIn,hasBudget,hasGoals,help,budget,goals,create}:Props){
   return <div className={'welcome'+(signedIn?'':' public-welcome')}>
     <section className="cover">
+      <Gallery/>
       <div className="cover-copy">
         {!signedIn&&<div className="brand"><img src="./favicon.svg" width="36" height="36" alt=""/>Nido</div>}
         <h1>Tu dinero en orden.<br/><em>Tus metas más cerca.</em></h1>

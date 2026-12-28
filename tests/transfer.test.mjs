@@ -12,6 +12,15 @@ test('la meta usa los saldos del año sin sumar dos veces los ahorros',()=>{
   assert.equal(calculate(goal).months,54)
   assert.equal(calculate(budgetGoal(budget,'alex')).monthly,800)
 })
+test('el aporte a una meta descuenta solo los meses con pensión de universidad',()=>{
+  const budget=exampleBudget(2026)
+  budget.people[1].entries.push({id:'u',name:'Universidad',category:'Educación',kind:'expense',
+    month:0,firstMonth:3,lastMonth:6,amount:300})
+  const goal=budgetGoal(budget,'')
+  assert.deepEqual(goal.people.map(p=>p.monthly),[1000,700])
+  assert.equal(calculate(goal).monthly,1700)
+  assert.equal(calculate(budgetGoal(budget,'alex')).monthly,700)
+})
 test('un déficit reduce el saldo conjunto sin generar un aporte negativo',()=>{
   const budget=exampleBudget(2026)
   budget.people[1].entries=[{id:'2',name:'Gastos',category:'Otros',kind:'expense',month:0,amount:600}]
