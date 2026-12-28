@@ -9,14 +9,14 @@ type Props = {plan:Draft,r:Result, now:Date}
 export function Summary({plan,r,now}:Props) {
   const {months,saved,target,monthly,remaining,progress}=r
   const ready=plan.price>0
-  const label=!ready?'Indica el monto':span(months)
+  const label=!ready?'Indica el monto':months===0&&plan.mode==='down'?'Inicial lista':span(months)
   const cash=(n:number)=>money(n,plan.currency)
   const graphic=['Departamento','Terreno','Otra meta'].includes(plan.kind)
   return <section className="panel summary" aria-label="Resumen de ahorro">
     <div className={'picture'+(graphic?' illustrated':plan.kind==='Auto'?' on-road':plan.kind==='Viaje'?' coast':'')}>
       {graphic&&<GoalArt kind={plan.kind}/>}
       <div className="summary-copy" aria-live="polite" aria-atomic="true">
-        <span className="kicker"><Clock3 size={18}/> Tiempo estimado</span>
+        <span className="kicker"><Clock3 size={18}/> {plan.strategy==='deadline'&&months?'Plazo elegido':plan.mode==='down'?'Tiempo hasta la inicial':'Tiempo estimado'}</span>
         <div className={'duration'+(label.length>15?' long':'')}>{label}</div>
         {ready&&months!==null?<span className="date"><CalendarDays size={17}/>{months?dateAt(months,now):'Disponible hoy'}</span>:
           <p className="no-date">{ready?(monthly?'La meta supera los 100 años con estos datos.':'Revisa tu aporte mensual.'):'Escribe un monto o pega un enlace.'}</p>}
@@ -27,7 +27,7 @@ export function Summary({plan,r,now}:Props) {
       <div role="progressbar" aria-label="Progreso de ahorro" aria-valuenow={ready?progress:0} className="bar">
         <span style={{width:(ready?progress:0)+'%'}}/>
       </div>
-      <div className="bar-labels"><span><b>{cash(saved)}</b> ahorrados</span><span>Meta <b>{ready?cash(target):'—'}</b></span></div>
+      <div className="bar-labels"><span><b>{cash(saved)}</b> ahorrados</span><span>{plan.annualGrowth&&months?'Meta proyectada':'Meta'} <b>{ready?cash(target):'—'}</b></span></div>
       <div className="totals">
         <div><div className="total-icon aqua"><PiggyBank size={22}/></div>
           <div><span>Ahorro mensual</span><strong>{cash(monthly)}</strong></div></div>
@@ -62,7 +62,7 @@ export function Projection(props:Props){
   const path=(key:'savings'|'target')=>points.map(p=>x(p.month)+','+y(p[key])).join(' ')
   const active = hover!==null ? points[Math.max(0,Math.min(end,hover))] : null
   const cur = plan.currency
-  const interval=plan.years<=6?plan.years:5
+  const interval=end<12?Math.min(end,4):Math.min(6,Math.ceil(end/12))
   return <section className="panel projection">
     <Heading icon={ChartNoAxesCombined} tool={<button className="icon-button" disabled={!plan.price} aria-label="Descargar proyección CSV" title="Descargar proyección CSV" onClick={()=>csv(props)}><Download size={19}/></button>}>
       Proyección de ahorro
@@ -82,7 +82,7 @@ export function Projection(props:Props){
         {[0,...Array.from({length:interval},(_,i)=>Math.round((i+1)*end/interval))].map(m=>
           <span key={m} className="node" style={{left:m/end*100+'%', top:y(points[m].savings)/1.76+'%'}}/>)}
         <div className="years">{Array.from({length:interval+1},(_,i)=>Math.round(end*i/interval)).map(m=>
-          <span key={m}>{m===0?'Hoy':m%12===0?'Año '+m/12:Math.round(m/12)+' a'}</span>)}</div>
+          <span key={m}>{m===0?'Hoy':m%12===0?'Año '+m/12:m<120?m+' m':num(m/12,1)+' a'}</span>)}</div>
         <input className="chart-slider" type="range" aria-label="Ver detalle por mes" aria-valuetext={active?dateAt(active.month,now)+' · '+money(active.savings,cur):'Sin selección'}
           min={0} max={end} value={active?.month??0}
           onPointerMove={e=>{const b=e.currentTarget.getBoundingClientRect(); show(Math.round((e.clientX-b.left)/b.width*end))}}

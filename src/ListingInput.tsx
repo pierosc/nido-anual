@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { CheckCircle2, ClipboardPaste, ExternalLink, Link2, LoaderCircle, Sparkles, X } from 'lucide-react'
 import { Dialog } from './controls'
 import { money, type Listing } from './model'
@@ -16,6 +16,7 @@ export function ListingInput({listing, onResult, detach, other}:{
   const [description,setDescription]=useState('')
   const current=useRef<AbortController|null>(null)
   const input=useRef<HTMLInputElement>(null)
+  const linkId=useId()
   useEffect(()=>()=>current.current?.abort(),[])
   useEffect(()=>setUrl(listing?.url || ''),[listing])
   function edit(s:string){
@@ -62,10 +63,11 @@ export function ListingInput({listing, onResult, detach, other}:{
   }
   const found = listing && listing.url===url && !problem && !busy
   return <>
+    <label className="listing-label" htmlFor={linkId}>Enlace del anuncio <span>(opcional)</span></label>
     <form className="link-row" onSubmit={submit}>
       <div className="control link-input">
         <Link2 size={20}/>
-        <input type="text" ref={input} inputMode="url" value={url} aria-label="Enlace del anuncio"
+        <input id={linkId} type="text" ref={input} inputMode="url" value={url} aria-label="Enlace del anuncio"
           placeholder={other?'Pega el enlace de un producto':'Pega el enlace del anuncio'}
           onChange={e=>edit(e.target.value)}
           onPaste={e=>{

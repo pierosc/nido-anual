@@ -1,6 +1,6 @@
 import { Building2, CarFront, CircleCheck, Clock3, House, MapPinned, Plane, Plus, Sparkles, Target, Trash2 } from 'lucide-react'
 import { GoalArt } from './GoalArt'
-import { calculate } from './finance'
+import { savings,withLoan,purchase } from './planning'
 import { money, num, span, type Saved } from './model'
 import '../app/goals.css'
 
@@ -24,8 +24,9 @@ const categories = {
 function GoalCard({item, open, remove}: Pick<Props, 'open' | 'remove'> & {item: Saved}) {
   const {title, plan} = item
   const {icon: Icon, picture} = categories[plan.kind] ?? categories['Otra meta']
-  const {target, remaining, saved, months, progress} = calculate(plan)
+  const {target, remaining, saved, months, progress} = savings(plan)
   const amount = (n: number) => money(n, plan.currency)
+  const credit=withLoan(plan)?purchase(plan,months):null
   const reached = target > 0 && remaining === 0
   const percent = target > 0 ? progress : 0
   const label = percent > 99.9 && !reached ? '99.9' : num(percent, 1)
@@ -49,11 +50,11 @@ function GoalCard({item, open, remove}: Pick<Props, 'open' | 'remove'> & {item: 
         <span style={{width:percent+'%'}}/>
       </div>
       <div className="goal-gap">
-        {!target ? 'Falta definir el monto' : reached ? 'Meta alcanzada' : 'Falta ahorrar '+amount(remaining)}
+        {!target ? 'Falta definir el monto' : credit ? (reached?'Inicial cubierta':'Para la inicial faltan '+amount(remaining))+' · Crédito de '+amount(credit.loan.monthly)+'/mes' : reached ? 'Meta alcanzada' : 'Falta ahorrar '+amount(remaining)}
       </div>
       <div className="goal-card-actions">
         <span>{reached ? <CircleCheck size={17}/> : <Clock3 size={17}/>}
-          {!target ? 'Sin plazo' : reached ? 'Disponible hoy' : span(months)}
+          {!target ? 'Sin plazo' : reached&&(!credit||months===0) ? 'Disponible hoy' : span(months)}
         </span>
         <button type="button" className="btn subtle goal-access" aria-label={'Abrir meta '+title}
           onClick={()=>open(item)}>Ver meta</button>

@@ -27,7 +27,7 @@ export function budgetGoal(b:Budget, selected:string, plan:Draft=example):Draft 
     cents-=share
     return {name:p.name,saved:p.saved,monthly:share/100}
   })
-  return {...plan,currency:b.currency,people}
+  return {...plan,currency:b.currency,people,strategy:'monthly'}
 }
 
 export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Book)=>void){

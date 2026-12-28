@@ -6,7 +6,7 @@ import { Goals } from '../src/Goals'
 import { Welcome } from '../src/Welcome'
 import { useBook, budgetGoal } from '../src/useBook'
 import { convertBudget } from '../src/budget'
-import { calculate } from '../src/finance'
+import { savings } from '../src/planning'
 import { asCurrency, currencyList, empty, goalFor, money, type Draft, type Goal, type Listing, type Saved } from '../src/model'
 import { Choice, Dialog } from '../src/controls'
 import { GoalWizard } from '../src/GoalWizard'
@@ -50,9 +50,9 @@ function Workspace(){
   const cur=screen==='budget'?book.budget.currency:p.currency
   const exchange=Number(rate.trim().replace(',','.'))
   const hasBudget=book.group.some(member=>member.entries.length>0||member.saved>0)
-  const canSave=Number.isFinite(p.price)&&p.price>0
+  const canSave=Number.isFinite(p.price)&&p.price>0&&p.years>0
   const currencyOptions=Array.from(new Set([...currencyList,cur]))
-  const r=calculate(p)
+  const r=savings(p)
 
   useEffect(()=>{
     if(!status)return
@@ -67,7 +67,12 @@ function Workspace(){
   },[dirty])
 
   function patch(changes:Partial<Draft>){
-    replace(old=>({...old,...changes}))
+    replace(old=>{
+      const next={...old,...changes}
+      // Un plazo incompleto solo bloquea la ruta que realmente lo utiliza.
+      if(next.years<=0&&(next.initialReady||next.strategy!=='deadline'))next.years=5
+      return next
+    })
     markDirty(true)
   }
   function close(){show(null);fail('')}
@@ -132,13 +137,13 @@ function Workspace(){
   function changeCurrency(next:string,listing?:Listing){
     const noAmounts=screen==='budget'
       ?book.budget.people.every(member=>!member.entries.length&&!member.saved)
-      :!r.saved&&!r.monthly&&(!p.price||listing)
+      :!p.people.some(person=>person.saved||person.monthly)&&!p.loan?.insurance&&!p.loan?.fees&&(!p.price||listing)
     if(next===cur||noAmounts)applyCurrency(next,1,listing)
     else {hold({cur:next,listing});setRate('');show('currency')}
   }
   function useNumbers(){
     const planned=budgetGoal(book.budget,book.selected,p)
-    patch({people:planned.people})
+    patch({people:planned.people,strategy:'monthly'})
     close()
     report('Aportes calculados con el saldo mensual medio de '+book.budget.year+'.')
   }
@@ -192,11 +197,14 @@ function Workspace(){
       <p>En Presupuesto, registra los ingresos y gastos de cada persona. Los movimientos mensuales se repiten doce veces. Los puntuales cuentan solo en el mes elegido. La diferencia es lo que queda para ahorrar.</p>
       <h3>Crea tus metas</h3>
       <p>Pulsa «Nueva meta» y selecciona una tarjeta. Dale un nombre e indica el monto o pega el enlace público de un anuncio. Comprueba el precio y la moneda. Añade los aportes, elige un plazo y revisa el resumen antes de guardar. Puedes volver a cualquier paso completado.</p>
-      <p>Al contado se ahorra el precio completo. Con cuota inicial se ahorra el porcentaje elegido y los gastos sobre el precio total. La simulación no incluye pagos de un crédito.</p>
+      <p>Elige «Al contado» para ahorrar el precio completo o «Cuota inicial» para reunir solo el porcentaje que pagarás al comprar. Los gastos de compra se calculan sobre el precio total y se pagan al inicio.</p>
+      <h3>Simula la compra con crédito</h3>
+      <p>En «Inicial + crédito», marca «Ya tengo la inicial» si puedes cubrir ese pago y los gastos hoy. Si vas a ahorrar antes, el préstamo se calcula con el precio proyectado para el mes de compra. Se financia el saldo después de descontar la inicial.</p>
+      <p>La simulación convierte la TEA en una tasa mensual equivalente y calcula cuotas fijas en meses iguales. Suma los seguros y cargos que indiques. Usa los datos de tu banco para comparar escenarios. Puedes consultar las <a href="https://www.pichincha.pe/sites/default/files/2026-03/Formulas-y-ejemplos-hipotecario-mi-vivienda%20v18.03.26.pdf#page=2" target="_blank" rel="noopener noreferrer">fórmulas hipotecarias de Banco Pichincha</a> y la <a href="https://www.sbs.gob.pe/usuarios/aprende-con-la-sbs/aprende-sobre-creditos" target="_blank" rel="noopener noreferrer">guía de la SBS sobre el costo del crédito</a>.</p>
       <h3>Reparte los aportes</h3>
       <p>Puedes ahorrar con otras personas. Introduce sus ahorros actuales y sus aportes de fin de mes o usa el saldo mensual medio de tu presupuesto. Cada meta se calcula por separado. Si ahorras para varias, reparte tu dinero entre ellas.</p>
       <h3>Calcula el plazo</h3>
-      <p>El tiempo estimado indica el primer mes en que se alcanza la meta. El plazo deseado calcula cuánto aportar para llegar en los años que elijas. Las tasas anuales se aplican con capitalización mensual. La proyección se limita a 100 años.</p>
+      <p>«Calcular mi plazo» encuentra el primer mes en que alcanzas la meta con tus aportes. «Calcular mi aporte» usa la fecha elegida y reparte el aporte necesario en partes iguales, ajustando los centavos. Las tasas anuales se aplican con capitalización mensual. La proyección se limita a 100 años.</p>
       <h3>Accede desde otros dispositivos</h3>
       <p>Entra con Google para sincronizar tus presupuestos y metas. Los datos de invitado se guardan en este navegador y quedan separados de tu cuenta. El texto de los anuncios se procesa en tu dispositivo. Si importas un enlace, se envía al servidor la URL pública.</p>
       <div className="actions"><button className="btn primary" onClick={close}>Entendido</button></div>

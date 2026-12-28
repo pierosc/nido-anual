@@ -77,6 +77,19 @@ test('aislamiento por cuenta, alta y actualizaciones simultáneas sobre PostgreS
   assert.deepEqual(await (await send('GET','/state',ana)).json(),{revision:2,data})
 })
 
+test('conserva la estrategia, la inicial y el crédito junto a las metas anteriores',async()=>{
+  const token=await signed('user_planning')
+  const plan={
+    ...example,mode:'down',strategy:'deadline',initialReady:true,
+    loan:{tea:8.35,years:20,insurance:11.75,fees:2.50},
+  }
+  const saved={id:'mortgage',title:'Mi departamento',plan,updated:Date.now()}
+  const payload={...data,plans:[...data.plans,saved]}
+  const response=await send('PUT','/state',token,{revision:0,data:payload})
+  assert.equal(response.status,200)
+  assert.deepEqual(await (await send('GET','/state',token)).json(),{revision:1,data:payload})
+})
+
 test('rechaza una identidad en el cuerpo, objetos inválidos y cuerpos excesivos',async()=>{
   const bad=structuredClone(data)
   bad.book.years[2026].people[0].entries[0].amount=-10

@@ -1,4 +1,5 @@
 import type { Plan } from './finance'
+import type { Loan } from './mortgage'
 
 export type Listing = {
   url: string, title: string, price: number, currency: string,
@@ -8,6 +9,7 @@ export const types = ['Casa','Departamento','Terreno','Auto','Viaje','Otra meta'
 export type Goal = typeof types[number]
 export type Draft = Plan & {
   currency: string, kind: Goal, listing?: Listing, note?: string
+  strategy?: 'deadline'|'monthly', loan?:Loan, initialReady?:boolean
 }
 export type Saved = { id: string, title: string, plan: Draft, updated: number }
 export const example: Draft = {
@@ -16,7 +18,7 @@ export const example: Draft = {
   people: [{name:'Tú',saved:14000,monthly:1000},{name:'Alex',saved:10000,monthly:800}]
 }
 export function empty(currency:string): Draft {
-  return {...example, currency, price:0, people:[{name:'Tú',saved:0,monthly:0}]}
+  return {...example, currency, price:0, strategy:'deadline', people:[{name:'Tú',saved:0,monthly:0}]}
 }
 const currencies: Record<string, string> = {
   USD:'$', PEN:'S/', MXN:'$', EUR:'€', COP:'$', CLP:'$', CLF:'UF', ARS:'$', BRL:'R$', BOB:'Bs', UYU:'$', PYG:'₲', CRC:'₡', GTQ:'Q', DOP:'$', HNL:'L', NIO:'C$', PAB:'B/.', VES:'Bs.', CUP:'$', GBP:'£', CAD:'$', CHF:'Fr.', AUD:'$', JPY:'¥'
@@ -55,6 +57,7 @@ export function dateAt(months:number, now:Date) {
 export function asCurrency(plan:Draft, cur:string, rate:number, listing?:Listing):Draft{
   const rounded = (v:number) => Math.round(v*rate*100)/100
   return {...plan, currency:cur, price:listing?.price ?? rounded(plan.price),
+    ...(plan.loan?{loan:{...plan.loan,insurance:rounded(plan.loan.insurance),fees:rounded(plan.loan.fees)}}:{}),
     people:plan.people.map(p=>({...p,saved:rounded(p.saved),monthly:rounded(p.monthly)}))}
 }
 export function goalFor(title:string, fallback:Goal){

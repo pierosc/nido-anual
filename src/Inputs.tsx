@@ -1,22 +1,23 @@
 import { useState } from 'react'
-import { Banknote, CalendarDays, Check, ChevronDown, CircleHelp, Minus, Pencil, Percent, Plus, SlidersHorizontal, Trash2, Users } from 'lucide-react'
+import { Banknote, ChevronDown, Landmark, Pencil, Percent, Plus, SlidersHorizontal, Trash2, Users } from 'lucide-react'
 import { Amount, Heading } from './controls'
 import { ListingInput } from './ListingInput'
-import { ceilCent, money, span, symbol, type Draft, type Listing } from './model'
-import type { Person, Result } from './finance'
+import { money, symbol, type Draft, type Listing } from './model'
+import type { Person } from './finance'
+import { housing, loanExample, ready, withLoan } from './planning'
 
 interface Props { plan: Draft, patch: (change: Partial<Draft>)=>void }
-export function GoalInputs({plan:p,patch,onListing,title,rename}:Props & {onListing:(l:Listing)=>void,title:string,rename:(name:string)=>void}){
+export function GoalInputs({plan:p,patch,onListing,title,rename,issue}:Props & {issue?:string,onListing:(l:Listing)=>void,title:string,rename:(name:string)=>void}){
   const [advanced,setAdvanced]=useState(Boolean(p.costsPercent || p.annualGrowth || p.annualYield))
   const other=p.kind==='Otra meta'||p.kind==='Viaje'
   const priceLabel=other?'Monto de la meta':p.kind==='Auto'?'Precio del auto':'Precio de la propiedad'
   const placeholder={Casa:'Mi primera casa',Departamento:'Mi depa',Terreno:'Mi terreno',Auto:'Mi primer auto',Viaje:'Viaje a Cusco','Otra meta':'Fondo de emergencia'}[p.kind]
   return <section className="panel goal">
     <div className="field-grid goal-description">
-      <label>Nombre de la meta<input className="control" placeholder={'Ej. '+placeholder} value={title} maxLength={65} onChange={e=>rename(e.target.value)}/></label>
+      <label>Nombre de la meta <span className="optional">(opcional)</span><input aria-label="Nombre de la meta" className="control" placeholder={'Ej. '+placeholder} value={title} maxLength={65} onChange={e=>rename(e.target.value)}/></label>
       <div>
-        <label htmlFor="price">{priceLabel}</label>
-        <Amount id="price" label={priceLabel} value={p.price} prefix={symbol(p.currency)} suffix={p.currency}
+        <label htmlFor="price">{priceLabel} <span className="required-tag">Obligatorio</span></label>
+        <Amount id="price" required error={issue} label={priceLabel} value={p.price} prefix={symbol(p.currency)} suffix={p.currency}
           onValue={price=>patch({price})}/>
       </div>
     </div>
@@ -24,19 +25,31 @@ export function GoalInputs({plan:p,patch,onListing,title,rename}:Props & {onList
     {!other&&<fieldset className="purchase">
       <legend>Tipo de compra</legend>
       <div>
-        <button aria-pressed={p.mode==='cash'} onClick={()=>patch({mode:'cash'})}><Banknote size={18}/>Al contado</button>
-        <button aria-pressed={p.mode==='down'} onClick={()=>patch({mode:'down'})}><Percent size={17}/>Cuota inicial</button>
+        <button aria-pressed={p.mode==='cash'} onClick={()=>patch({mode:'cash',loan:undefined,initialReady:false})}><Banknote size={18}/>Al contado</button>
+        <button aria-pressed={p.mode==='down'&&!withLoan(p)} onClick={()=>patch({mode:'down',loan:undefined,initialReady:false})}><Percent size={17}/>Cuota inicial</button>
+        {housing(p.kind)&&<button aria-pressed={withLoan(p)} onClick={()=>patch({mode:'down',loan:p.loan??loanExample})}><Landmark size={18}/>Inicial + crédito</button>}
       </div>
     </fieldset>}
-    {p.mode==='down' && <div className="inline-setting down">
-      <div><label htmlFor="down">Cuota inicial</label><small>{money(p.price*p.downPercent/100,p.currency)} antes de gastos</small></div>
-      <Amount id="down" label="Porcentaje de cuota inicial" value={p.downPercent} minimum={1} limit={100} suffix="%" onValue={downPercent=>patch({downPercent})}/>
+    {housing(p.kind)&&<p className="purchase-help">{withLoan(p)?'Calcula primero la inicial y luego las cuotas del préstamo.':p.mode==='down'?'Calcula solo el ahorro para la inicial y los gastos de compra.':'Calcula cuánto tardarás en reunir el precio completo.'}</p>}
+    {p.mode==='down' && <div className="field-grid down-fields">
+      <div><label htmlFor="down">Porcentaje de inicial</label>
+        <Amount id="down" label="Porcentaje de cuota inicial" value={p.downPercent} minimum={1} limit={100} suffix="%" onValue={downPercent=>patch({downPercent})}/>
+      </div>
+      {p.price>0&&<div><label htmlFor="down-cash">Inicial al precio de hoy</label>
+        <Amount id="down-cash" label="Monto de la inicial" value={p.price*p.downPercent/100}
+          minimum={Math.min(p.price,Math.ceil(p.price)/100)} limit={p.price} prefix={symbol(p.currency)}
+          onValue={value=>patch({downPercent:Math.min(100,value/p.price*100)})}/>
+      </div>}
     </div>}
+    {withLoan(p)&&<label className="ready-choice">
+      <input type="checkbox" checked={ready(p)} onChange={e=>patch({initialReady:e.target.checked})}/>
+      <span>Ya tengo la inicial{p.costsPercent>0?' y los gastos':''}<small>{p.price>0?'Cuento con '+money(p.price*(p.downPercent+p.costsPercent)/100,p.currency)+'. ':''}Pasar directamente al crédito.</small></span>
+    </label>}
     <button className="advanced-trigger" onClick={()=>setAdvanced(!advanced)} aria-expanded={advanced}>
       <SlidersHorizontal size={16}/> Opciones avanzadas <ChevronDown size={15} className={advanced?'open':''}/>
     </button>
     {advanced && <div className="advanced">
-      {([['costsPercent','Gastos adicionales','Sobre el precio total',100],['annualYield','Rendimiento del ahorro','Tasa efectiva anual',50],['annualGrowth','Aumento del precio','Variación anual estimada',50]] as const).map(([field,name,hint,limit])=>
+      {([['costsPercent','Gastos adicionales','Sobre el precio total',100],['annualYield','Rendimiento del ahorro','Tasa efectiva anual',50],['annualGrowth','Aumento del precio','Variación anual estimada',50]] as const).filter(([field])=>!ready(p)||field==='costsPercent').map(([field,name,hint,limit])=>
         <div key={field} className="inline-setting">
           <div><label htmlFor={field}>{name}</label><small>{hint}</small></div>
           <Amount id={field} label={name} value={p[field]} limit={limit} suffix="%" onValue={n=>patch({[field]:n})}/>
@@ -45,7 +58,8 @@ export function GoalInputs({plan:p,patch,onListing,title,rename}:Props & {onList
   </section>
 }
 
-export function People({plan:p,patch}:Props) {
+export function People({plan:p,patch,issue}:Props & {issue?:string}) {
+  const manual=p.strategy!=='deadline'
   const [editing,edit]=useState<number|null>(null)
   function change(index:number,part:Partial<Person>) {
     patch({people:p.people.map((person,i)=>i===index?{...person,...part}:person)})
@@ -55,12 +69,12 @@ export function People({plan:p,patch}:Props) {
     patch({people:[...p.people,{name:'Persona '+(index+1),saved:0,monthly:0}]})
     edit(index)
   }
-  return <section className="panel people">
+  return <section className={'panel people'+(manual?'':' saved-only')}>
     <Heading icon={Users} tool={<button className="text-button add" onClick={add}><Plus size={17} strokeWidth={2.4}/>Agregar persona</button>}>
       ¿Quiénes ahorran?
     </Heading>
     <div className="people-grid people-labels">
-      <span>Persona</span><span>Ahorro actual</span><span>Aporte mensual</span>
+      <span>Persona</span><span>Ahorro actual</span>{manual&&<span>Aporte mensual</span>}
     </div>
     {p.people.map((person,i)=>{
       const name=person.name.trim()||'Persona '+(i+1)
@@ -79,53 +93,11 @@ export function People({plan:p,patch}:Props) {
         <div className="person-value"><label htmlFor={'saved'+i}>Ahorro actual</label>
           <Amount id={'saved'+i} label={'Ahorro actual de '+name} prefix={symbol(p.currency)} value={person.saved} onValue={saved=>change(i,{saved})}/>
         </div>
-        <div className="person-value"><label htmlFor={'monthly'+i}>Aporte mensual</label>
-          <Amount id={'monthly'+i} label={'Aporte mensual de '+name} prefix={symbol(p.currency)} value={person.monthly} onValue={monthly=>change(i,{monthly})}/>
-        </div>
+        {manual&&<div className="person-value"><label htmlFor={'monthly'+i}>Aporte mensual</label>
+          <Amount id={'monthly'+i} error={i===0?issue:undefined} label={'Aporte mensual de '+name} prefix={symbol(p.currency)} value={person.monthly} onValue={monthly=>change(i,{monthly})}/>
+        </div>}
         {p.people.length>1 && <button className="icon-button remove" title={'Quitar a '+name} aria-label={'Quitar a '+name} onClick={()=>{edit(null);patch({people:p.people.filter((_,idx)=>i!==idx)})}}><Trash2 size={17}/></button>}
       </div>
     })}
-  </section>
-}
-
-export function Horizon({plan:p,patch,r}:Props & {r:Result}){
-  const cash=(n:number)=>money(n,p.currency)
-  const monthly=ceilCent(r.neededMonthly)
-  const canReach=r.monthly>=monthly
-  const [open,setOpen]=useState(false)
-  const [yearInput,editYear]=useState<string|null>(null)
-  const setYears=(years:number)=>patch({years:Math.max(1,Math.min(100,Math.round(years)))})
-  return <section className="panel horizon">
-    <Heading icon={CalendarDays} tool={<div className="stepper">
-      <button aria-label="Restar un año" disabled={p.years===1} onClick={()=>setYears(p.years-1)}><Minus size={16}/></button>
-      <label><input type="text" inputMode="numeric" aria-label="Plazo en años" maxLength={3}
-        style={{width:p.years===100?'3ch':'2ch'}} value={yearInput??p.years}
-        onFocus={e=>e.target.select()} onBlur={()=>editYear(null)}
-        onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}
-        onChange={e=>{
-          const next=e.target.value.replace(/\D/g,'')
-          editYear(+next>100?'100':next)
-          if(next)setYears(+next)
-        }}/>{p.years===1?'año':'años'}</label>
-      <button aria-label="Sumar un año" disabled={p.years>=100} onClick={()=>setYears(p.years+1)}><Plus size={16}/></button>
-    </div>}>
-      Plazo deseado
-    </Heading>
-    <input className="track" type="range" aria-label="Años para alcanzar el objetivo" min={1} max={Math.max(30,p.years)} value={p.years}
-      style={{background:'linear-gradient(to right, var(--blue) '+(p.years-1)/(Math.max(30,p.years)-1)*100+'%, #e4eaf4 0)'}}
-      onChange={e=>setYears(+e.target.value)}/>
-    <div className="bounds"><span>1 año</span><span>{Math.max(30,p.years)} años</span></div>
-    {p.price>0 && <div className={'hint'+(canReach?' ok':'')}>
-      {canReach?<Check size={19}/>:<CircleHelp size={19}/>}
-      <div>
-        <p>{monthly===0?'Tu ahorro actual cubre la meta en el plazo elegido.':<>Para llegar en {span(p.years*12)}, {p.people.length>1?'necesitan ahorrar':'necesitas ahorrar'} <b>{cash(monthly)} al mes</b>{p.people.length>1?' en total':''}.</>}</p>
-        {monthly>0&&<p>{canReach?'Con el aporte actual se cumple el plazo.':<>Faltan <b>{cash(ceilCent(monthly-r.monthly))}</b> al mes.</>}</p>}
-        {p.people.length>1 && monthly>0 && <button className="text-button breakdown" aria-expanded={open} onClick={()=>setOpen(!open)}>Ver aporte por persona <ChevronDown size={15} className={open?'open':''}/></button>}
-        {open&&p.people.length>1&&monthly>0&&<div className="shares">
-          En partes iguales, {cash(ceilCent(monthly/p.people.length))} al mes por persona.
-          {r.monthly>0&&<><p>Con la proporción actual</p>{p.people.map((person,i)=><div key={i}><span>{person.name}</span> <b>{cash(ceilCent(person.monthly/r.monthly*monthly))}/mes</b></div>)}</>}
-        </div>}
-      </div>
-    </div>}
   </section>
 }
