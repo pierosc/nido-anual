@@ -1,3 +1,5 @@
+import { defaultPayroll, netPayments, type Payroll } from './payroll.ts'
+
 export type Entry = {
   id: string
   name: string
@@ -9,6 +11,21 @@ export type Entry = {
   /** Meses inclusivos de una recurrencia. Si se omiten, abarca todo el año. */
   firstMonth?: number
   lastMonth?: number
+  /** Solo para sueldo bruto. El monto de referencia es el primer neto registrado. */
+  payroll?: Payroll
+}
+
+export function withPayroll(entry: Entry, payroll: Payroll): Entry {
+  return { ...entry, payroll, amount: netPayments(payroll)[(entry.month || 1) - 1] }
+}
+
+export function copyYear(budget: Budget, year: number): Budget {
+  return {
+    ...budget, year,
+    people: budget.people.map(person => ({ ...person, entries: person.entries.map(entry =>
+      entry.payroll ? withPayroll(entry, { ...entry.payroll, year, uit: defaultPayroll(year).uit }) : entry
+    ) })),
+  }
 }
 
 export const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -65,13 +82,14 @@ export function summarize(people: Member[]): Summary {
       const { kind } = entry
       const amount = cents(entry.amount)
       const [first, last] = entryRange(entry)
-      if (!amount || first > last) continue
+      if ((!amount && !entry.payroll) || first > last) continue
       if (kind === 'expense') {
         const category = entry.category.trim() || 'Otros'
         costs.set(category, (costs.get(category) ?? 0) + amount * (last - first + 1))
       } else if (kind !== 'income') continue
+      const payments = kind === 'income' && entry.payroll ? netPayments(entry.payroll) : null
       for (let month = first; month <= last; month++) {
-        monthly[month - 1]![kind === 'income' ? 'income' : 'expenses'] += amount
+        monthly[month - 1]![kind === 'income' ? 'income' : 'expenses'] += payments ? cents(payments[month - 1]) : amount
       }
     }
   }
@@ -96,7 +114,9 @@ export function convertBudget(budget: Budget, currency: string, rate: number): B
     people: budget.people.map(person => ({
       ...person,
       saved: convert(person.saved),
-      entries: person.entries.map(entry => ({ ...entry, amount: convert(entry.amount) })),
+      entries: person.entries.map(entry => entry.payroll ?
+        withPayroll(entry, { ...entry.payroll, foreignGross: undefined, exchange: currency === 'PEN' ? 1 : entry.payroll.exchange / rate }) :
+        { ...entry, amount: convert(entry.amount) }),
     })),
   }
 }

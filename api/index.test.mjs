@@ -88,6 +88,20 @@ test('guarda y recupera periodos de gastos mensuales junto con los movimientos a
   assert.deepEqual(await (await send('GET','/state',token)).json(),{revision:1,data:payload})
 })
 
+test('conserva el sueldo bruto con el neto de referencia y los parámetros de la boleta', async()=>{
+  const token=await signed('user_payroll')
+  const payload=structuredClone(data)
+  const budget=payload.book.years[2026]
+  budget.currency='PEN'
+  budget.people[0].entries.push({
+    id:'pay',name:'Sueldo',kind:'income',category:'Sueldo',month:0,amount:3751.67,
+    payroll:{gross:4500,year:2026,pension:'onp',health:'essalud',benefit:'full',other:0,exchange:1,uit:5500},
+  })
+  const response=await send('PUT','/state',token,{revision:0,data:payload})
+  assert.equal(response.status,200)
+  assert.deepEqual(await (await send('GET','/state',token)).json(),{revision:1,data:payload})
+})
+
 test('conserva la estrategia, la inicial y el crédito junto a las metas anteriores',async()=>{
   const token=await signed('user_planning')
   const plan={

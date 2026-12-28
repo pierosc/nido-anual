@@ -4,7 +4,9 @@ import {
   Trash2, Users, X,
 } from 'lucide-react'
 import { MonthlyExpenses, monthOptions, periodLabel, type Template } from './MonthlyExpenses'
-import { appliesIn, monthNames, summarize, type Budget, type Entry, type Member } from './budget'
+import { appliesIn, monthNames, summarize, withPayroll, type Budget, type Entry, type Member } from './budget'
+import { SalaryInputs, SalaryMode, SalarySlip, useSalary } from './Salary'
+import { netPayments } from './payroll'
 import { focusInvalid, Amount, Choice, Dialog, Heading } from './controls'
 import { money, symbol } from './model'
 import '../app/ledger.css'
@@ -65,13 +67,19 @@ function MemberForm({ person, budget, close, save }: {
 
 function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
   monthly: Template | null,
-  budget: Budget, owner: string, entry?: Entry, income: boolean, close: () => void, save: (id: string, entry: Entry) => void
+  budget: Budget, owner: string, entry?: Entry, income: boolean, close: () => void, save: (id: string, entry: Entry, currency?: string) => void
 }) {
   const [person, setPerson] = useState(owner || budget.people[0]?.id || '')
   const [draft, setDraft] = useState<Entry>(entry || { id: '', name: monthly?.name ?? '', amount: 0, month: 0,
     kind: income ? 'income' : 'expense', category: income ? 'Sueldo' : monthly?.category ?? 'Otros' })
   const patch = (part: Partial<Entry>) => setDraft(previous => ({ ...previous, ...part }))
   const [attempted, setAttempted] = useState(false)
+  const salary = useSalary(budget, entry)
+  const isSalary = draft.kind === 'income' && draft.category === 'Sueldo'
+  const gross = isSalary && salary.grossMode
+  const otherSalary = gross && budget.people.find(p => p.id === person)?.entries.some(e =>
+    e.id !== entry?.id && e.kind === 'income' && e.category === 'Sueldo' &&
+    (!draft.month || !e.month || e.month === draft.month))
   const recurring = draft.month === 0 && draft.kind === 'expense'
   const { firstMonth = 1, lastMonth = 12 } = draft
   const count = lastMonth - firstMonth + 1
@@ -82,18 +90,23 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
   function submit(e: FormEvent) {
     e.preventDefault()
     setAttempted(true)
-    if (!draft.name.trim()) return focusInvalid('ledger-name')
-    if (draft.amount <= 0) return focusInvalid('ledger-amount')
+    if (!draft.name.trim() && !isSalary) return focusInvalid('ledger-name')
+    if (gross && salary.error) {
+      return focusInvalid('pay-' + (salary.error === 'net' ? 'other' : salary.error))
+    }
+    if (!gross && draft.amount <= 0) return focusInvalid('ledger-amount')
     if (recurring && count < 1) return
-    const next = { ...draft, id: entry?.id ?? crypto.randomUUID(), name: draft.name.trim() }
+    const next = { ...draft, id: entry?.id ?? crypto.randomUUID(), name: draft.name.trim() || 'Sueldo' }
     if (!recurring) {
       delete next.firstMonth
       delete next.lastMonth
     }
+    if (gross) return save(person, withPayroll(next, salary.config), salary.currency)
+    delete next.payroll
     save(person, next)
   }
   return <Dialog title={title} close={close}>
-    <form onSubmit={submit}>
+    <form className={gross ? 'salary-layout' : undefined} onSubmit={submit}>
       <div className="ledger-form">
         {!monthly && <div className="ledger-switch" role="group" aria-label="Tipo de movimiento">
           {(['income','expense'] as const).map(kind => <button key={kind} type="button"
@@ -101,11 +114,11 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
             {kind === 'income' ? 'Ingreso' : 'Gasto'}
           </button>)}
         </div>}
-        <label>Concepto<input id="ledger-name" className="control" autoFocus required maxLength={70}
-          aria-invalid={attempted && !draft.name.trim()}
-          value={draft.name} placeholder={draft.kind === 'income' ? 'Ej. Sueldo neto' : 'Ej. Alquiler'}
+        <label>Concepto<input id="ledger-name" className="control" autoFocus required={!isSalary} maxLength={70}
+          aria-invalid={attempted && !isSalary && !draft.name.trim()}
+          value={draft.name} placeholder={isSalary ? 'Sueldo' : draft.kind === 'income' ? 'Ej. Bono' : 'Ej. Alquiler'}
           onChange={e => patch({ name: e.target.value })}/></label>
-        {attempted && !draft.name.trim() && <small role="alert" className="error">Escribe el concepto del pago.</small>}
+        {attempted && !isSalary && !draft.name.trim() && <small role="alert" className="error">Escribe el concepto del pago.</small>}
         <div className="ledger-form-pair">
           <div><label>Persona</label>
             <Choice className="control" label="Persona del movimiento" value={person} onSelect={setPerson}
@@ -117,12 +130,15 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
             <Choice className="control" label="Categoría" value={draft.category} options={names.map(name => [name,name])}
               onSelect={category => patch({category})}><span>{draft.category}</span></Choice>
           </div>
-          <div className={monthly ? "cost-amount" : undefined}><label htmlFor="ledger-amount">{monthly ? "Monto mensual" : "Monto"}</label>
+          {isSalary && <SalaryMode s={salary} amount={draft.amount}/>}
+          {!gross && <div className={monthly ? 'cost-amount' : undefined}>
+            <label htmlFor="ledger-amount">{monthly ? 'Monto mensual' : isSalary ? 'Monto neto' : 'Monto'}</label>
             <Amount id="ledger-amount" label="Monto" value={draft.amount} prefix={symbol(budget.currency)}
               required error={attempted && draft.amount <= 0 ? 'Indica un monto mayor que cero.' : undefined}
               suffix={monthly ? budget.currency : undefined} onValue={amount => patch({amount})}/>
-          </div>
-          {!monthly && <div><label>Frecuencia</label>
+          </div>}
+          {gross && <SalaryInputs s={salary} attempted={attempted}/>}
+          {!monthly && <div className="entry-frequency"><label>Frecuencia</label>
             <Choice className="control" label="Frecuencia" value={String(draft.month)}
               options={months.map((name,index) => [String(index), name])} onSelect={m => patch({month:Number(m)})}/>
           </div>}
@@ -137,7 +153,8 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
             </div>
           </>}
         </div>
-        {recurring ? count < 1 ?
+        {otherSalary && <small role="alert" className="pay-warning">Ya hay un sueldo para esta persona en el mismo periodo. Si lo registras otra vez, se sumarán ambos. La estimación de quinta considera un solo empleador.</small>}
+        {gross ? null : recurring ? count < 1 ?
           <small role="alert" className="error">El mes final debe ser igual o posterior al mes de inicio.</small> :
           <div className="cost-preview" aria-live="polite">
             <span>{count} {count === 1 ? 'pago' : 'pagos'} en {budget.year}</span>
@@ -145,6 +162,7 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
           </div> :
           <small>{draft.month ? 'Una vez en ' + months[draft.month]?.toLowerCase() : 'Cada mes de enero a diciembre'} de {budget.year}.</small>}
       </div>
+      {gross && <SalarySlip s={salary} month={draft.month}/>}
       <div className="actions">
         <button type="button" className="btn ghost" onClick={close}>Cancelar</button>
         <button className="btn primary">{entry ? 'Guardar cambios' : monthly ? 'Guardar gasto mensual' : 'Guardar movimiento'}</button>
@@ -183,7 +201,7 @@ export function Ledger({ children, budget, selected, select, commit, startGoal, 
     if (selected && !editor) select(person.id)
     close()
   }
-  function saveEntry(owner: string, entry: Entry) {
+  function saveEntry(owner: string, entry: Entry, nextCurrency = currency) {
     const next = people.map(person => {
       const source = editor?.person.id === person.id
       if (source && person.id === owner) {
@@ -193,7 +211,7 @@ export function Ledger({ children, budget, selected, select, commit, startGoal, 
       if (person.id === owner) return { ...person, entries: [entry, ...person.entries] }
       return person
     })
-    commit({ ...budget, people: next })
+    commit({ ...budget, currency: nextCurrency, people: next })
     if (selected && owner !== selected) select(owner)
     if (!editor || editor.person.id !== owner) {
       resetFilters()
@@ -298,7 +316,8 @@ export function Ledger({ children, budget, selected, select, commit, startGoal, 
               <td>{entry.category}</td>
               <td>{periodLabel(entry, 'Cada mes')}</td>
               <td className={entry.kind === 'income' ? 'ledger-positive' : 'ledger-expense'}>
-                {entry.kind === 'income' ? '+' : '−'}{money(entry.amount,currency)}</td>
+                {entry.kind === 'income' ? '+' : '−'}{money(entry.payroll && period ? netPayments(entry.payroll)[+period - 1] : entry.amount,currency)}
+                {entry.payroll && <small className="pay-label">Neto de {monthNames[(+period || entry.month || 1)-1]?.toLowerCase()}</small>}</td>
               <td>{buttons({person, entry})}</td>
             </tr>)}</tbody>
         </table>

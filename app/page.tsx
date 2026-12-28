@@ -195,6 +195,8 @@ function Workspace(){
     {modal==='help'&&<Dialog title="Cómo funciona Nido" close={close}>
       <h3>Organiza tu año</h3>
       <p>En Presupuesto puedes registrar ingresos y gastos por persona. En Gastos mensuales, elige un pago como Netflix o la universidad, indica el importe y selecciona el primer y el último mes. El saldo de cada mes ya descuenta esos pagos y los gastos puntuales.</p>
+      <h3>Calcula tu sueldo neto en Perú</h3>
+      <p>Elige Ingreso, Sueldo y luego «Sueldo bruto». Ajusta la pensión y las gratificaciones. Cambia el mes de la boleta para revisar el neto de cada pago. Si tu boleta ya muestra lo que recibiste, elige «Ya es neto» para registrarlo directamente.</p>
       <h3>Crea tus metas</h3>
       <p>Pulsa «Nueva meta» y selecciona una tarjeta. Dale un nombre e indica el monto o pega el enlace público de un anuncio. Comprueba el precio y la moneda. Añade los aportes, elige un plazo y revisa el resumen antes de guardar. Puedes volver a cualquier paso completado.</p>
       <p>Elige «Al contado» para ahorrar el precio completo o «Cuota inicial» para reunir solo el porcentaje que pagarás al comprar. Los gastos de compra se calculan sobre el precio total y se pagan al inicio.</p>
@@ -227,6 +229,8 @@ function Workspace(){
     {modal==='currency'&&<Dialog title={'Cambiar de '+cur+' a '+pending.cur} close={close}>
       {pending.listing&&<p>El precio del anuncio es {money(pending.listing.price,pending.cur)} {pending.cur}.</p>}
       <p>Si {pending.listing?'tus ahorros y aportes':'las cifras'} ya están en {pending.cur}, conserva los importes. Para convertirlos desde {cur}, indica el tipo de cambio.</p>
+      {screen==='budget' && pending.cur==='PEN' && book.budget.people.some(person=>person.entries.some(e=>e.payroll)) &&
+        <p>Los sueldos calculados recuperan siempre sus netos originales en soles. El cambio elegido se aplica a los demás importes.</p>}
       <label>Valor de 1 {cur} en {pending.cur}
         <input className="control" inputMode="decimal" placeholder="Tipo de cambio" value={rate} onChange={e=>setRate(e.target.value)}/>
       </label>

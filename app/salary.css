@@ -1,0 +1,74 @@
+dialog:has(.salary-layout) {width:min(860px,94%);max-height:92dvh}
+.salary-layout {
+  display:grid;align-items:start;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);gap:0 25px
+}
+.salary-layout .ledger-form,.salary-layout .ledger-form-pair {gap:13px;min-width:0}
+.salary-layout .ledger-form-pair>div {min-width:0}
+.salary-layout .control {height:42px;padding:0 11px;gap:5px;font-size:.93rem}
+.salary-layout .control svg {flex:none}
+.salary-layout .choice.control {line-height:1.12}
+.salary-layout label {font-size:.88rem}
+.salary-layout .actions {grid-column:1/-1}
+.salary-mode,.pay-gross,.pay-fx,.pay-reference {grid-column:1/-1}
+.salary-layout .pay-gross:not(:has(.choice)) {grid-column:1}
+.pay-gross:not(:has(.choice))~.entry-frequency {grid-area:3 / 2}
+.salary-mode>div {display:flex;gap:8px}
+.salary-mode button {
+  flex:1;border:1px solid var(--line);min-height:40px;border-radius:10px;
+  font-size:.9rem;gap:6px;color:#50617a
+}
+.salary-mode button[aria-pressed=true] {background:#edf3ff;border-color:#85a4ff;color:#2356e2}
+.salary-mode small,.pay-fx small,.pay-reference small {margin-top:7px}
+.pay-amount {display:flex;gap:8px;margin-top:7px}
+.pay-amount .number-wrap {flex:auto}
+.pay-amount .choice {width:90px;flex:none}
+.pay-fx .control span {white-space:nowrap}
+.pay-fx .pay-check {display:flex;align-items:center;gap:7px;cursor:pointer;color:#2b58c7;font-size:.85rem}
+.pay-fx .control~.pay-check {margin-top:9px}
+.pay-check input {accent-color:var(--blue);height:17px;width:17px}
+.pay-reference,.ledger-form .pay-warning {background:#fff7e6;padding:12px;border-radius:10px;color:#82541a}
+.salary-slip {
+  border:1px solid #d5e3f7;border-radius:17px;padding:18px 20px;
+  background:linear-gradient(#e7f2ff 0,#f5f9ff 155px,#f7faff 100%);
+  font-size:.89rem;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums
+}
+.pay-head,.pay-head>span,.salary-slip dl>div,.salary-slip summary {
+  display:flex;align-items:center;justify-content:space-between;gap:7px
+}
+.pay-head {color:#244d9c;font-weight:700;flex-wrap:wrap}
+.pay-head .choice {background:#fff;padding:6px 10px;font-size:.86rem}
+.pay-net {margin:18px 0 14px;color:var(--base);font-weight:620}
+.pay-net strong {display:block;font:800 1.85rem var(--title);letter-spacing:-1px;color:#0a7567;margin:3px 0}
+.pay-net b {display:block;color:#254da6;font-size:.85rem;margin-top:6px}
+.salary-slip dl {margin:0 0 12px;display:grid;gap:9px;border-top:1px solid #d9e5f7;padding-top:13px;color:#405674}
+.salary-slip dt,.salary-slip dd {margin:0}
+.salary-slip dd {font-weight:680;text-align:right;color:var(--ink)}
+.salary-slip .pay-year {padding-top:12px;margin-top:3px;border-top:1px solid #d9e5f7;font-weight:700;color:#213b68}
+.salary-slip small {color:#586e88;line-height:1.48;font-size:.82rem;display:block}
+.salary-slip details {margin-top:13px}
+.salary-slip summary {cursor:pointer;color:var(--deep);font-weight:650;list-style:none}
+.salary-slip details[open] summary svg {transform:rotate(180deg)}
+.salary-slip details small {margin-top:9px}
+.pay-links {display:flex;flex-wrap:wrap;gap:7px 12px;margin-top:10px;font-size:.82rem}
+.pay-label {display:block;color:var(--muted);font-size:.8rem;font-weight:500}
+@media(max-width:810px) {
+  dialog:has(.salary-layout) {width:min(500px,94%)}
+  .salary-layout {grid-template-columns:minmax(0,1fr);gap:16px}
+  .salary-layout .actions {margin-top:0}
+}
+@media(max-width:490px) {
+  .salary-layout .ledger-form,.salary-layout .ledger-form-pair {gap:12px 9px}
+  .salary-layout .ledger-form-pair {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .salary-layout .control {font-size:.87rem;padding:0 9px}
+  .salary-layout label {font-size:.82rem}
+  .salary-mode button {font-size:.85rem}
+  .salary-slip {padding:15px;font-size:.86rem}
+  .pay-net strong {font-size:1.65rem}
+  .salary-layout .actions .btn {font-size:.84rem;padding:0 10px}
+}
+@media(max-width:370px) {
+  .salary-layout .control {font-size:.81rem;padding:0 6px}
+  .salary-mode button {font-size:.82rem}
+  .salary-layout label {font-size:.78rem}
+  .salary-mode button svg {display:none}
+}

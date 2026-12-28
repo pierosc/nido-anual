@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {summarize,type Budget} from './budget'
+import {copyYear,summarize,type Budget} from './budget'
 import {example,type Draft} from './model'
 
 const storage='nido.annual.v1'
@@ -46,7 +46,7 @@ export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Boo
     persist({year:updated.year,years:{...book.years,[updated.year]:updated}})
   }
   function yearStart(year:number,copy=false){
-    const result=book.years[year] || (copy?{...budget,year}:blank(year,budget.currency))
+    const result=book.years[year] || (copy?copyYear(budget,year):blank(year,budget.currency))
     select('')
     commit(result)
   }

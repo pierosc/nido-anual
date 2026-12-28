@@ -1,0 +1,105 @@
+/** Planilla peruana para un sueldo fijo de enero a diciembre, con un solo empleador.
+ * Importes en soles salvo el resultado de netPayments. Ver fuentes en Salary.tsx.
+ */
+export const flowRates = { habitat: 1.47, integra: 1.55, prima: 1.60, profuturo: 1.69 } as const
+export type Pension = 'onp' | 'saldo' | keyof typeof flowRates
+export type Payroll = {
+  year: number
+  gross: number
+  pension: Pension
+  benefit: 'full' | 'half' | 'none'
+  health: 'essalud' | 'eps' | 'none'
+  other: number
+  uit: number
+  /** Soles por unidad de la moneda del presupuesto. */
+  exchange: number
+  /** Bruto digitado en la divisa del presupuesto, si se eligió esa opción. */
+  foreignGross?: number
+}
+const uits: Record<number, number> = {
+  2016: 3950, 2017: 4050, 2018: 4150, 2019: 4200, 2020: 4300, 2021: 4400,
+  2022: 4600, 2023: 4950, 2024: 5150, 2025: 5350, 2026: 5500,
+}
+const caps: Record<number, number[]> = {
+  2025: [12027.91, 12137.47, 12184.88, 12178.56],
+  2026: [12209.11, 12598.91, 12672.65, 12732.70],
+}
+
+export function defaultPayroll(year: number): Payroll {
+  return {year, gross:0, pension:'saldo', benefit:'full', health:'essalud', other:0, uit:uits[year] ?? uits[2026], exchange:1}
+}
+
+export function rates(p: Payroll) {
+  return {
+    contribution: p.pension === 'onp' ? 13 : 10,
+    insurance: p.pension === 'onp' ? 0 : p.year === 2027 || p.year === 2028 ? 1.12 : 1.37,
+    commission: p.pension === 'onp' || p.pension === 'saldo' ? 0 : flowRates[p.pension],
+    bonus: p.health === 'essalud' ? 9 : p.health === 'eps' ? 6.75 : 0,
+    cap: caps[p.year] ?? [12732.70, 12732.70, 12732.70, 12732.70],
+    referenceUIT: uits[p.year],
+    estimatedAFP: p.pension !== 'onp' && !caps[p.year],
+  }
+}
+
+const cents = (amount: number) => Math.round(amount * 100 + 1e-7)
+const percent = (base: number, rate: number) => Math.round(base * Math.round(rate * 100) / 10000)
+
+// El impuesto se calcula sobre la remuneración bruta, antes de la pensión.
+// Se suman los tramos en centésimas de céntimo para redondear una sola vez.
+function taxCents(gross: number, uit: number) {
+  let excess = Math.max(0, gross - 7 * uit)
+  let tax = 0
+  for (const [size, rate] of [[5,8], [15,14], [15,17], [10,20], [Infinity,30]]) {
+    if (!excess) break
+    const slice = Math.min(excess, size * uit)
+    tax += slice * rate
+    excess -= slice
+  }
+  return Math.round(tax / 100)
+}
+
+export function annualTax(annualGross: number, uit: number) {
+  return taxCents(cents(annualGross), cents(uit)) / 100
+}
+
+// Art. 40 del Reglamento de la Ley del IR. El divisor determina también
+// hasta qué mes se restan las retenciones anteriores, incluso dentro de un tramo.
+const divisors = [12,12,12,9,8,8,8,5,4,4,4,1]
+
+export function payroll(p: Payroll) {
+  const r = rates(p)
+  const salary = cents(p.gross)
+  const other = cents(p.other)
+  const uit = cents(p.uit)
+  const benefit = p.benefit === 'full' ? salary : p.benefit === 'half' ? Math.round(salary / 2) : 0
+  const pension = percent(salary, r.contribution)
+  const commission = percent(salary, r.commission)
+  let projected = salary * 12 + benefit * 2
+  const withheld = [0]
+  let total = 0
+  const months = divisors.map((divisor, i) => {
+    const insurance = percent(Math.min(salary, cents(r.cap[Math.floor(i / 3)])), r.insurance)
+    const extra = i === 6 || i === 11 ? benefit : 0
+    const bonus = percent(extra, r.bonus)
+    const baseTax = taxCents(projected, uit)
+    // El redondeo del grupo no debe anticipar más que el impuesto pendiente.
+    const ordinary = Math.min(baseTax - withheld[i], Math.round((baseTax - withheld[12 - divisor]) / divisor))
+    // La bonificación extraordinaria tributa al pagarse y queda en la proyección posterior.
+    const additional = taxCents(projected + bonus, uit) - baseTax
+    const tax = ordinary + additional
+    projected += bonus
+    withheld.push(withheld[i] + tax)
+    const net = salary + extra + bonus - pension - insurance - commission - tax - other
+    total += net
+    return {
+      gross: salary / 100, extra: extra / 100, bonus: bonus / 100, pension: pension / 100,
+      insurance: insurance / 100, commission: commission / 100, tax: tax / 100,
+      other: other / 100, net: net / 100,
+    }
+  })
+  return {months, annualGross: projected / 100, annualTax: withheld[12] / 100, annualNet: total / 100}
+}
+
+export function netPayments(p: Payroll) {
+  return payroll(p).months.map(m => cents(m.net / p.exchange) / 100)
+}
