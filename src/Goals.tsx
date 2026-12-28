@@ -17,7 +17,7 @@ const categories = {
   Departamento: {icon: Building2, picture: ''},
   Terreno: {icon: MapPinned, picture: ''},
   Auto: {icon: CarFront, picture: './ruta.webp'},
-  Viaje: {icon: Plane, picture: './portada-pareja.webp'},
+  Viaje: {icon: Plane, picture: './portada-juntos.webp'},
   'Otra meta': {icon: Target, picture: ''},
 }
 
