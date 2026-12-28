@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import '../app/gallery.css'
 
+const rotationMs = 2800
 const scenes = [
-  ['portada-ilustrada', 'Un paseo en pareja por la costa'],
-  ['campus', 'Té de burbujas con una amiga en el campus'],
-  ['cine', 'Noche de cine en pareja'],
-  ['cafe', 'Café entre amigas junto al lago'],
+  ['ahorro-casa', 'Ahorrar en pareja para la primera vivienda'],
+  ['ahorro-estudios', 'Ahorrar para la universidad entre amigas'],
+  ['plan-mensual', 'Organizar juntos el presupuesto del mes'],
+  ['plan-viaje', 'Planificar el presupuesto de un viaje entre amigas'],
 ] as const
 
 export function Gallery({ start = 0 }: { start?: number }) {
@@ -20,7 +21,7 @@ export function Gallery({ start = 0 }: { start?: number }) {
   }, [])
   useEffect(() => {
     if (!playing || !visible) return
-    const timer = window.setTimeout(() => setIndex((index + 1) % scenes.length), 6500)
+    const timer = window.setTimeout(() => setIndex((index + 1) % scenes.length), rotationMs)
     return () => window.clearTimeout(timer)
   }, [index, playing, visible])
   return <>
