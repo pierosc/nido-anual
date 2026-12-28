@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {exampleBudget,summarize,type Budget} from './budget'
+import {summarize,type Budget} from './budget'
 import {example,type Draft} from './model'
 
 const storage='nido.annual.v1'
@@ -31,11 +31,10 @@ export function budgetGoal(b:Budget, selected:string, plan:Draft=example):Draft 
 }
 
 export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Book)=>void){
-  const [book,setBook]=useState<Book>(()=>cloud?source??{year:currentYear,years:{[currentYear]:blank(currentYear,'USD')}}:initial())
+  const [book,setBook]=useState<Book>(()=>cloud?source??{year:currentYear,years:{}}:initial())
   const [selected,select]=useState('')
   const [warning,warn]=useState(false)
-  const demo=!Object.keys(book.years).length
-  const budget=book.years[book.year]??exampleBudget(book.year)
+  const budget=book.years[book.year]??blank(book.year,'USD')
   const group=budget.people.filter(p=>!selected||p.id===selected)
   function persist(next:Book){
     setBook(next)
@@ -55,7 +54,7 @@ export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Boo
     select('')
     commit(blank(budget.year,budget.currency))
   }
-  return {budget,record:book,years:book.years,demo,group,selected,select,commit,yearStart,clear,warning}
+  return {budget,record:book,years:book.years,group,selected,select,commit,yearStart,clear,warning}
 }
 export type BudgetState=ReturnType<typeof useBook>
 

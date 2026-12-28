@@ -6,8 +6,9 @@ Nido organiza los ingresos y gastos de una o varias personas por año. Permite d
 
 ## Uso
 
-- El ejemplo inicial sirve para explorar las gráficas. **Empezar de cero** elimina sus cifras del año seleccionado. El modo invitado usa el almacenamiento local del navegador.
-- La sesión de Clerk abre un espacio propio, separado de los datos de invitado. La API de Neon asocia los registros a la identidad verificada. Cada cuenta administra sus personas y sus planes. Una persona en el presupuesto es una partida que puedes editar, sin acceso automático a la cuenta.
+- Desde **Inicio** puedes crear un presupuesto o elegir una meta de vivienda, auto, viaje u otro tipo. Los gráficos del presupuesto aparecen al registrar el primer ingreso o gasto.
+- **Metas de ahorro** reúne todas las metas guardadas. Puedes abrir sus tarjetas, cambiar de meta desde el editor y crear copias para comparar escenarios. Al cambiar de pantalla, la aplicación avisa si quedan cambios sin guardar. Cada cálculo es independiente.
+- El acceso con Google en Clerk abre un espacio propio, separado de los datos de invitado del navegador. La API de Neon asocia los registros a la identidad verificada. Cada cuenta administra sus personas y sus metas. Una persona en el presupuesto es una partida que puedes editar, sin acceso automático a la cuenta.
 - **Usar en meta de ahorro** lleva a la proyección el ahorro previo y el saldo mensual medio del año o persona seleccionada. Si el grupo tiene déficits, se descuentan antes de distribuir los aportes positivos. El presupuesto puede actualizarse sin cambiar las simulaciones guardadas.
 - La aplicación interpreta los enlaces de venta públicos y, cuando corresponde, envía la URL al importador. Verifica siempre el precio y su moneda. Si el portal bloquea la lectura, puedes pegar el texto del anuncio para procesarlo en el navegador.
 - Para tasas de ahorro y de aumento de precios se usan tasas efectivas anuales convertidas a mensuales. Los aportes se suman a fin de mes. La simulación de una cuota inicial excluye cuotas de préstamos posteriores.

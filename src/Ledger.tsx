@@ -8,15 +8,15 @@ import { Amount, Choice, Dialog, Heading } from './controls'
 import { money, symbol } from './model'
 import '../app/ledger.css'
 
-type Action = 'addEntry' | 'addMember' | null
+export type LedgerAction = 'addEntry' | 'addIncome' | 'addMember' | null
 type Props = {
   budget: Budget
   selected: string
   select: (id: string) => void
   commit: (budget: Budget) => void
   startGoal: () => void
-  action: Action
-  setAction: (v: Action) => void
+  action: LedgerAction
+  setAction: (v: LedgerAction) => void
 }
 type Row = { person: Member, entry?: Entry }
 type Editor = Row & { remove: boolean }
@@ -62,11 +62,12 @@ function MemberForm({ person, budget, close, save }: {
   </Dialog>
 }
 
-function EntryForm({ budget, owner, entry, close, save }: {
-  budget: Budget, owner: string, entry?: Entry, close: () => void, save: (id: string, entry: Entry) => void
+function EntryForm({ budget, owner, entry, income, close, save }: {
+  budget: Budget, owner: string, entry?: Entry, income: boolean, close: () => void, save: (id: string, entry: Entry) => void
 }) {
   const [person, setPerson] = useState(owner || budget.people[0]?.id || '')
-  const [draft, setDraft] = useState<Entry>(entry || { id: '', name: '', amount: 0, month: 0, kind: 'expense', category: 'Otros' })
+  const [draft, setDraft] = useState<Entry>(entry || { id: '', name: '', amount: 0, month: 0,
+    kind: income ? 'income' : 'expense', category: income ? 'Sueldo' : 'Otros' })
   const patch = (part: Partial<Entry>) => setDraft(previous => ({ ...previous, ...part }))
   const valid = Boolean(person && draft.name.trim() && draft.amount > 0 && draft.category.trim())
   const names = Array.from(new Set([...categories[draft.kind], ...budget.people.flatMap(p =>
@@ -126,6 +127,7 @@ export function Ledger({ budget, selected, select, commit, startGoal, action, se
   const { people, currency } = budget
   const amount = (value:number) => (value < 0 ? '−' : '') + money(Math.abs(value), currency)
   const included = people.filter(person => !selected || person.id === selected)
+  const hasEntries = included.some(person => person.entries.length > 0)
   const summary = summarize(included)
   const query = normalize(search)
   const entries = included.flatMap(person => person.entries.map(entry => ({person, entry}))).filter(({entry, person}) =>
@@ -135,7 +137,7 @@ export function Ledger({ budget, selected, select, commit, startGoal, action, se
   const pages = Math.ceil(entries.length / pageSize)
   const current = Math.max(0, Math.min(page, pages - 1))
   const start = current * pageSize
-  useEffect(() => setPage(0), [selected, budget.year])
+  useEffect(() => resetFilters(), [selected, budget.year])
 
   function close() { edit(null); setAction(null) }
   function resetFilters() { setPeriod(''); setKind(''); setSearch(''); setPage(0) }
@@ -190,16 +192,30 @@ export function Ledger({ budget, selected, select, commit, startGoal, action, se
     </div>
   }
   return <>
-    <section className="panel ledger-panel" aria-label="Presupuesto por persona">
+    <section className={'panel ledger-panel' + (!hasEntries ? ' ledger-starter' : '')} aria-label="Presupuesto por persona">
       <Heading icon={Users} tool={<button className="text-button ledger-add" onClick={() => setAction('addMember')}>
-        <Plus size={17}/>Agregar persona</button>}>Presupuesto por persona</Heading>
+        <Plus size={17}/>Agregar persona</button>}>{hasEntries ? 'Presupuesto por persona' : 'Personas'}</Heading>
+      {!hasEntries ? <div className="ledger-members">
+        {included.map(person => <div key={person.id}>
+          <span className={'avatar av' + people.indexOf(person) % 4} aria-hidden="true">{Array.from(person.name)[0]?.toUpperCase()}</span>
+          <div><strong>{person.name}</strong>
+            {person.saved > 0 && <span>Ahorro previo de {amount(person.saved)}</span>}
+          </div>
+          <button className="text-button" aria-label={'Editar '+person.name} onClick={() => edit({ person, remove: false })}>
+            <Pencil size={15}/>Editar
+          </button>
+          {people.length > 1 && <button className="icon-button remove" aria-label={'Eliminar ' + person.name}
+            onClick={() => edit({ person, remove: true })}><Trash2 size={16}/></button>}
+        </div>)}
+        {selected && <button className="text-button" onClick={() => select('')}>Ver a todos</button>}
+      </div> : <>
       <table className="ledger-table ledger-people">
         <thead><tr><th>Persona</th><th>Ingresos</th><th>Gastos</th><th>Disponible anual</th><th>Promedio mensual</th><th aria-label="Acciones"/></tr></thead>
         <tbody>{included.map(person => {
           const s = summarize([person])
           return <tr key={person.id}>
-            <th scope="row"><button className="ledger-person" onClick={() => select(selected === person.id ? '' : person.id)}
-              aria-pressed={person.id === selected} title={selected ? 'Ver a todos' : 'Ver solo a ' + person.name}>
+              <th scope="row"><button className="ledger-person" onClick={() => people.length===1 ? edit({ person, remove: false }) : select(selected === person.id ? '' : person.id)}
+              aria-pressed={person.id === selected} title={people.length===1 ? 'Editar persona' : selected ? 'Ver a todos' : 'Ver solo a ' + person.name}>
               <span className={'avatar av' + people.indexOf(person) % 4} aria-hidden="true">{Array.from(person.name)[0]?.toUpperCase()}</span>
               <span>{person.name}</span></button></th>
             <td data-field="Ingresos">{amount(s.income)}</td>
@@ -215,8 +231,9 @@ export function Ledger({ budget, selected, select, commit, startGoal, action, se
           <span>Disponible al mes <b>{amount(summary.monthly)}</b></span>}
         <button className="btn subtle" onClick={startGoal}><Target size={17}/>Usar en meta de ahorro</button>
       </div>
+      </>}
     </section>
-    <section className="panel ledger-panel" aria-label="Movimientos">
+    {hasEntries && <section className="panel ledger-panel" aria-label="Movimientos">
       <Heading icon={ReceiptText} tool={<button className="text-button ledger-add" onClick={() => setAction('addEntry')}>
         <Plus size={17}/>Agregar movimiento</button>}>Movimientos</Heading>
       <div className="ledger-filters">
@@ -255,7 +272,7 @@ export function Ledger({ budget, selected, select, commit, startGoal, action, se
         {kind || search || period ? <>Sin resultados <button className="text-button" onClick={resetFilters}><ListFilter size={16}/>Quitar filtros</button></> :
           'Agrega tus ingresos y gastos para completar el presupuesto.'}
       </div>}
-    </section>
+    </section>}
     {editor?.remove ? <Dialog title={editor.entry ? 'Eliminar movimiento' : 'Eliminar persona'} close={close}>
       <p>{editor.entry ? 'Se eliminará «' + editor.entry.name + '» de ' + editor.person.name + '.' :
         'Se eliminará a ' + editor.person.name + ' y todos sus movimientos de ' + budget.year + '.'} No se puede deshacer.</p>
@@ -263,8 +280,8 @@ export function Ledger({ budget, selected, select, commit, startGoal, action, se
         <button className="btn ghost" onClick={close}>Cancelar</button>
         <button className="btn danger" onClick={remove}>Eliminar</button>
       </div>
-    </Dialog> : action === 'addEntry' || editor?.entry ?
-      <EntryForm budget={budget} owner={editor?.person.id || selected} entry={editor?.entry} save={saveEntry} close={close}/> :
+    </Dialog> : action === 'addEntry' || action === 'addIncome' || editor?.entry ?
+      <EntryForm budget={budget} owner={editor?.person.id || selected} entry={editor?.entry} income={action === 'addIncome'} save={saveEntry} close={close}/> :
       action === 'addMember' || editor ? <MemberForm budget={budget} person={editor?.person} save={saveMember} close={close}/> : null}
   </>
 }

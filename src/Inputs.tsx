@@ -1,28 +1,33 @@
 import { useState } from 'react'
-import { Building2, CalendarDays, Check, ChevronDown, CircleHelp, House, Map, Minus, Pencil, Plus, SlidersHorizontal, Target, Trash2, Users } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, CircleHelp, Minus, Pencil, Plus, SlidersHorizontal, Target, Trash2, Users } from 'lucide-react'
 import { Amount, Choice, Heading } from './controls'
 import { ListingInput } from './ListingInput'
 import { ceilCent, money, span, symbol, types, type Draft, type Goal, type Listing } from './model'
 import type { Person, Result } from './finance'
 
 interface Props { plan: Draft, patch: (change: Partial<Draft>)=>void }
-export function GoalInputs({plan:p,patch,onListing}:Props & {onListing:(l:Listing)=>void}){
+export function GoalInputs({plan:p,patch,onListing,title,rename}:Props & {onListing:(l:Listing)=>void,title:string,rename:(name:string)=>void}){
   const [advanced,setAdvanced]=useState(Boolean(p.costsPercent || p.annualGrowth || p.annualYield))
-  const other=p.kind==='Otra meta'
-  const goalIcon = {'Casa':House,'Departamento':Building2,'Terreno':Map,'Otra meta':Target}[p.kind]
+  const other=p.kind==='Otra meta'||p.kind==='Viaje'
+  const priceLabel=other?'Monto de la meta':p.kind==='Auto'?'Precio del auto':'Precio de la propiedad'
+  const placeholder={Casa:'Mi primera casa',Departamento:'Mi depa',Terreno:'Mi terreno',Auto:'Mi primer auto',Viaje:'Viaje a Cusco','Otra meta':'Fondo de emergencia'}[p.kind]
   return <section className="panel goal">
-    <Heading icon={goalIcon} tool={<Choice label="Tipo de objetivo" className="kind" options={types.map(t=>[t,t])}
-      value={p.kind} onSelect={v=>patch({kind:v as Goal,...(v==='Otra meta'?{mode:'cash'}:{})})}/>}>
-      Tu objetivo
-    </Heading>
-    <ListingInput other={other} listing={p.listing} detach={()=>patch({listing:undefined})} onResult={onListing}/>
-    <div className="field-grid">
+    <Heading icon={Target}>Tu objetivo</Heading>
+    <div className="field-grid goal-description">
+      <label>Nombre de la meta<input className="control" placeholder={'Ej. '+placeholder} value={title} maxLength={65} onChange={e=>rename(e.target.value)}/></label>
+      <div><label>Tipo de meta</label>
+        <Choice label="Tipo de meta" className="control" options={types.map(t=>[t,t])}
+          value={p.kind} onSelect={v=>patch({kind:v as Goal,...(v==='Otra meta'||v==='Viaje'?{mode:'cash'}:{})})}/>
+      </div>
+    </div>
+    <ListingInput other={other||p.kind==='Auto'} listing={p.listing} detach={()=>patch({listing:undefined})} onResult={onListing}/>
+    <div className={'field-grid'+(other?' simple-price':'')}>
       <div>
-        <label htmlFor="price">{other?'Monto de la meta':'Precio de la propiedad'}</label>
-        <Amount id="price" label={other?'Monto de la meta':'Precio de la propiedad'} value={p.price} prefix={symbol(p.currency)} suffix={p.currency}
+        <label htmlFor="price">{priceLabel}</label>
+        <Amount id="price" label={priceLabel} value={p.price} prefix={symbol(p.currency)} suffix={p.currency}
           onValue={price=>patch({price})}/>
       </div>
-      {other?<label>Nombre de la meta<input className="control" placeholder="Ej. Mi viaje" value={p.note??''} maxLength={50} onChange={e=>patch({note:e.target.value})}/></label>:
+      {!other&&
       <div><label>Tipo de compra</label>
         <Choice className="control" value={p.mode} label="Tipo de compra" options={[['cash','Al contado'],['down','Cuota inicial']]} onSelect={value=>patch({mode:value==='down'?'down':'cash'})}/>
       </div>}

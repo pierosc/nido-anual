@@ -8,10 +8,10 @@ type Props = {plan:Draft,r:Result, now:Date}
 export function Summary({plan,r,now}:Props) {
   const {months,saved,target,monthly,remaining,progress}=r
   const ready=plan.price>0
-  const label=!ready?'Indica el precio':span(months)
+  const label=!ready?'Indica el monto':span(months)
   const cash=(n:number)=>money(n,plan.currency)
   return <section className="panel summary" aria-label="Resumen de ahorro">
-    <div className="picture">
+    <div className={'picture'+(plan.kind==='Auto'?' on-road':['Viaje','Otra meta'].includes(plan.kind)?' coast':'')}>
       <div className="summary-copy" aria-live="polite" aria-atomic="true">
         <span className="kicker"><Clock3 size={18}/> Tiempo estimado</span>
         <div className={'duration'+(label.length>15?' long':'')}>{label}</div>
@@ -19,7 +19,7 @@ export function Summary({plan,r,now}:Props) {
           <p className="no-date">{ready?(monthly?'La meta supera los 100 años con estos datos.':'Revisa tu aporte mensual.'):'Escribe un monto o pega un enlace.'}</p>}
       </div>
     </div>
-    <div className="summary-body">
+    {ready&&<div className="summary-body">
       <div className="progress-title">Progreso de ahorro <strong>{ready?num(progress,1):'0'}%</strong></div>
       <div role="progressbar" aria-label="Progreso de ahorro" aria-valuenow={ready?progress:0} className="bar">
         <span style={{width:(ready?progress:0)+'%'}}/>
@@ -31,7 +31,7 @@ export function Summary({plan,r,now}:Props) {
         <div><div className="total-icon peach"><Wallet size={21}/></div>
           <div><span>Falta ahorrar</span><strong>{ready?cash(remaining):'—'}</strong></div></div>
       </div>
-    </div>
+    </div>}
   </section>
 }
 

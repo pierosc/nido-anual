@@ -4,7 +4,7 @@ export type Listing = {
   url: string, title: string, price: number, currency: string,
   location?: string, area?: number, bedrooms?: number, bathrooms?: number
 }
-export const types = ['Casa','Departamento','Terreno','Otra meta'] as const
+export const types = ['Casa','Departamento','Terreno','Auto','Viaje','Otra meta'] as const
 export type Goal = typeof types[number]
 export type Draft = Plan & {
   currency: string, kind: Goal, listing?: Listing, note?: string
@@ -58,6 +58,7 @@ export function asCurrency(plan:Draft, cur:string, rate:number, listing?:Listing
     people:plan.people.map(p=>({...p,saved:rounded(p.saved),monthly:rounded(p.monthly)}))}
 }
 export function goalFor(title:string, fallback:Goal){
+  if(fallback==='Auto'||fallback==='Viaje')return fallback
   if(/departamento|apartamento|depa\b|piso\b|flat\b|dpto\b|apartment|condominio/i.test(title))return 'Departamento'
   if(/terreno|lote\b|parcela/i.test(title))return 'Terreno'
   if(/casa|chalet|house\b|villa\b/i.test(title))return 'Casa'
