@@ -44,23 +44,28 @@ export function readWishes(data?:Wishes):Wishes{
   }).map(g=>({...g,icon:icons.includes(g.icon)?g.icon:'🎁'}))
   if(!groups.length)return defaults
   const products=new Set<string>()
-  const items=data.items.filter(i=>{
-    if(!i||typeof i.id!=='string'||!i.id||products.has(i.id)||typeof i.name!=='string'||!i.name.trim())return false
+  const items:Wish[]=[]
+  for(const i of data.items){
+    if(!i||typeof i.id!=='string'||!i.id||products.has(i.id))continue
+    const name=typeof i.name==='string'?i.name.trim():''
+    const image=readPhoto(i)
+    if(!name&&!image.photo&&!image.photoKey)continue
     products.add(i.id)
-    return true
-  }).map(i=>({
-    ...i,groupId:ids.has(i.groupId)?i.groupId:groups[0].id,
-    price:Number.isFinite(i.price)&&i.price>0?i.price:0,
-    currency:currencyList.includes(i.currency)?i.currency:'PEN',
-    ...readPhoto(i),
-    note:typeof i.note==='string'?i.note:undefined,url:typeof i.url==='string'?productLink(i.url)||undefined:undefined,
-    included:!!i.included&&!i.purchased,purchased:!!i.purchased
-  }))
+    items.push({
+      ...i,name,...image,groupId:ids.has(i.groupId)?i.groupId:groups[0].id,
+      price:Number.isFinite(i.price)&&i.price>0?i.price:0,
+      currency:currencyList.includes(i.currency)?i.currency:'PEN',
+      note:typeof i.note==='string'?i.note:undefined,url:typeof i.url==='string'?productLink(i.url)||undefined:undefined,
+      included:!!i.included&&!i.purchased,purchased:!!i.purchased
+    })
+  }
   return {groups,items,currency:data.currency&&currencyList.includes(data.currency)?data.currency:undefined}
 }
 
 export function upsertWish(data:Wishes,item:Wish):Wishes{
-  const row={...item,name:item.name.trim(),included:item.included&&!item.purchased}
+  const name=item.name?.trim()??''
+  if(!name&&!item.photo&&!item.photoKey)return data
+  const row={...item,name,included:item.included&&!item.purchased}
   const exists=data.items.some(i=>i.id===row.id)
   return {...data,items:exists?data.items.map(i=>i.id===row.id?row:i):[row,...data.items]}
 }
@@ -69,6 +74,17 @@ export function removeGroup(data:Wishes,id:string,destination:string):Wishes{
   const groups=data.groups.filter(g=>g.id!==id)
   if(!groups.length||data.items.some(i=>i.groupId===id)&&!groups.some(g=>g.id===destination))return data
   return {...data,groups,items:data.items.map(i=>i.groupId===id?{...i,groupId:destination}:i)}
+}
+
+export function withSelection(data:Wishes,ids:ReadonlySet<string>):Wishes{
+  let changed=false
+  const items=data.items.map(item=>{
+    const included=!item.purchased&&ids.has(item.id)
+    if(included===item.included)return item
+    changed=true
+    return {...item,included}
+  })
+  return changed?{...data,items}:data
 }
 
 export function selectedWishes(data:Wishes,photos?:ReadonlyMap<string,string>){

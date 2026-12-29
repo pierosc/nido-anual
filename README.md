@@ -38,11 +38,11 @@ Nido organiza los ingresos y gastos de una o varias personas por año. Permite d
 
 En **Deseos** guarda productos que comprarías más adelante. Crea grupos, edita sus nombres e íconos con el lápiz o traslada sus productos al eliminar un grupo. Puedes añadir el precio, la moneda, un enlace y notas.
 
-Copia una imagen y pulsa **Ctrl + V** o **⌘ + V** en **Deseos** para abrir una ficha con la foto. Al editar un producto, pega la imagen para reemplazar la anterior. También puedes usar **Pegar foto**, arrastrar un archivo o elegirlo desde tu dispositivo. Se admiten imágenes JPG, PNG y WebP de hasta 20 MB. El navegador reduce la foto y descarta los metadatos originales.
+Copia una imagen y pulsa **Ctrl + V** o **⌘ + V** en **Deseos** para abrir una ficha con la foto. Puedes pulsar **Guardar deseo** de inmediato. Basta con una foto o un nombre. Al editar un producto, pega la imagen para reemplazar la anterior. También puedes usar **Pegar foto**, arrastrar un archivo o elegirlo desde tu dispositivo. Se admiten imágenes JPG, PNG y WebP de hasta 20 MB. El navegador reduce la foto y descarta los metadatos originales.
 
 Al guardar el producto con sesión iniciada, la foto se sube a un espacio privado en [Neon Object Storage](https://neon.com/object-storage). En la ficha queda una referencia. Las miniaturas que tu cuenta guardaba dentro del presupuesto se migran automáticamente al cargar la cuenta. Como invitado, las fotos quedan únicamente en ese navegador.
 
-Marca los corazones y pulsa **Crear imagen** para ver la selección de todos los grupos. El título es editable. Los precios se ocultan de forma predeterminada, y los enlaces y las notas quedan fuera de la imagen. La descarga es un PNG de 1080 px de ancho por cada página de hasta seis deseos. Si el navegador permite compartir archivos, también aparece **Compartir**.
+Pulsa **Generar wishlist** y marca los productos pendientes que quieras incluir de cualquier grupo. **Vista previa** recuerda la selección y muestra la imagen. Con **Cambiar selección** puedes volver a marcar y desmarcar productos sin perder el título ni la opción de mostrar los precios. Los precios se ocultan de forma predeterminada y los enlaces y las notas quedan fuera de la imagen. La descarga es un PNG de 1080 px de ancho por cada página de hasta seis deseos. Si el navegador permite compartir archivos, también aparece **Compartir**.
 
 **Ya lo compré** retira el producto de la wishlist y conserva su ficha en **Comprados**. Puedes revertir la compra. Los totales pendientes suman solo productos con precio y distinguen cada moneda. El cambio de moneda en Deseos fija la moneda inicial de los próximos productos. La lista se conserva al cambiar de año y es independiente del presupuesto y de los movimientos reales.
 

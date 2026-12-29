@@ -94,7 +94,9 @@ async function picture(c:Pen,item:WishImage,x:number,y:number,w:number,h:number,
       c.drawImage(image,mid-iw/2,center-ih/2,iw,ih)
       c.restore()
       return
-    }catch{ /* Una miniatura dañada no impide descargar el resto. */ }
+    }catch{
+      if(!item.name)throw new Error('No se pudo leer una de las fotos.')
+    }
   }
   c.save()
   const size=Math.min(w,h)
@@ -114,7 +116,7 @@ function labels(c:Pen,item:WishImage,max:number,solo:boolean) {
   const group=lines(c,item.group,max,groupFont)
   const name=lines(c,item.name,max,nameFont)
   const small=solo?40:29, large=solo?58:41
-  const height=group.length*small+8+name.length*large+(item.price?large+12:0)
+  const height=group.length*small+(name.length?8:0)+name.length*large+(item.price?large+12:0)
   function draw(x:number,y:number) {
     c.textBaseline='top'
     c.fillStyle='#566983'
@@ -122,7 +124,7 @@ function labels(c:Pen,item:WishImage,max:number,solo:boolean) {
     for(const text of group){c.fillText(text,x,y);y+=small}
     c.fillStyle=ink
     c.font=nameFont
-    y+=8
+    if(name.length)y+=8
     for(const text of name){c.fillText(text,x,y);y+=large}
     c.fillStyle=blue
     c.font='750 '+(solo?44:32)+'px '+body

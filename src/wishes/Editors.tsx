@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Check, Heart, Link2, Plus, Trash2 } from 'lucide-react'
+import { Check, Link2, Plus, Trash2 } from 'lucide-react'
 import { Amount, Choice, Dialog } from '../controls'
 import { currencyList, symbol } from '../model'
 import { icons, normalize, productLink, removeGroup, upsertWish, type Wish, type WishGroup, type Wishes } from './list'
@@ -78,7 +78,7 @@ export function ProductEditor({data,item,groupId,currency,close,save,error,signe
   function submit(e:FormEvent){
     e.preventDefault()
     if(busy)return
-    if(!draft.name.trim())return fail('Escribe el nombre del producto.')
+    if(!draft.name.trim()&&!draft.photo&&!draft.photoKey)return fail('Agrega una foto o escribe el nombre del producto.')
     if(group){
       const reason=groupError(data.groups,group)
       if(reason)return fail(reason)
@@ -90,14 +90,18 @@ export function ProductEditor({data,item,groupId,currency,close,save,error,signe
     save(upsertWish(next,row),groupId||group?row.groupId:undefined)
   }
   if(removing&&item)return <Dialog title="Eliminar deseo" close={close}>
-    <p>Se quitará «{item.name}» de tu lista de deseos. No se puede deshacer.</p>
+    <p>Se quitará {item.name?'«'+item.name+'»':'este producto'} de tu lista de deseos. No se puede deshacer.</p>
     <div className="actions"><button className="btn ghost" onClick={()=>ask(false)}>Cancelar</button>
       <button className="btn danger" onClick={()=>save({...data,items:data.items.filter(i=>i.id!==item.id)})}>Eliminar deseo</button>
     </div>
   </Dialog>
   return <Dialog title={item?'Editar deseo':'Agregar deseo'} close={close}>
     <form className="wish-form wish-product" onSubmit={submit}>
-      <label>Nombre del producto<input autoFocus className="control" required maxLength={72} placeholder="Ej. Zapatillas para correr"
+      <PhotoInput value={preview} remote={remote} initial={initial} signedIn={signedIn}
+        onChange={photo=>patch({photo,photoKey:undefined})} onBusy={wait}/>
+      <label>Nombre del producto <span id="wish-name-hint">Opcional con foto</span>
+        <input autoFocus={!initial} aria-label="Nombre del producto" aria-describedby="wish-name-hint"
+        className="control" maxLength={72} placeholder="Ej. Zapatillas para correr"
         value={draft.name} onChange={e=>patch({name:e.target.value})}/></label>
       <div>
         <div className="wish-label"><label>Grupo</label>
@@ -115,18 +119,12 @@ export function ProductEditor({data,item,groupId,currency,close,save,error,signe
         <div><label>Moneda</label><Choice label="Moneda del producto" className="control" value={draft.currency}
           options={currencyList.map(c=>[c,c])} onSelect={currency=>patch({currency})}/></div>
       </div>
-      <PhotoInput value={preview} remote={remote} initial={initial} signedIn={signedIn}
-        onChange={photo=>patch({photo,photoKey:undefined})} onBusy={wait}/>
       <label>Enlace de la tienda <span>Opcional</span>
         <div className="control"><Link2 size={18}/><input inputMode="url" maxLength={2048} placeholder="https://…" value={draft.url??''} onChange={e=>patch({url:e.target.value})}/></div>
       </label>
       <label>Notas <span>Opcional</span>
         <input className="control" placeholder="Talla, color, modelo…" maxLength={180} value={draft.note??''} onChange={e=>patch({note:e.target.value})}/>
       </label>
-      {!draft.purchased&&<label className="wish-check">
-        <input type="checkbox" checked={draft.included} onChange={e=>patch({included:e.target.checked})}/>
-        <Heart size={17} fill={draft.included?'currentColor':'none'}/>Incluir en mi wishlist
-      </label>}
       {(message||error)&&<small className="wish-error" role="alert">{message||error}</small>}
       <div className="actions">
         {item&&<button type="button" className="icon-button wish-trash" onClick={()=>ask(true)} title="Eliminar deseo" aria-label="Eliminar deseo"><Trash2 size={18}/></button>}

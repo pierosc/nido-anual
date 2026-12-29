@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {canSaveWishes,defaults,normalize,pendingTotal,productLink,readWishes,removeGroup,selectedWishes,upsertWish} from '../src/wishes/list.ts'
+import {canSaveWishes,defaults,normalize,pendingTotal,productLink,readWishes,removeGroup,selectedWishes,upsertWish,withSelection} from '../src/wishes/list.ts'
 import {validUpdate} from '../api/validation.mjs'
 import {photoSync} from '../src/wishes/sync.ts'
 
@@ -98,4 +98,34 @@ test('el PNG usa la foto privada sin exponer la clave del producto',()=>{
   const [row]=selectedWishes(list,new Map([[photoKey,'data:image/webp;base64,AAAA']]))
   assert.equal(row.photo,'data:image/webp;base64,AAAA')
   assert.equal(Object.hasOwn(row,'photoKey'),false)
+})
+
+test('una imagen basta para crear, recuperar y exportar un deseo en invitado o en cuenta',()=>{
+  const photo='data:image/png;base64,AAAA'
+  const photoKey='ae59654b-e53e-4230-b57a-13eb2c9fd8bf'
+  for(const image of [{photo},{photoKey}]){
+    const list=upsertWish(defaults,wish({name:'   ',...image}))
+    const read=readWishes(JSON.parse(JSON.stringify(list)))
+    assert.equal(read.items.length,1)
+    assert.equal(read.items[0].name,'')
+    const [row]=selectedWishes(read,new Map([[photoKey,photo]]))
+    assert.equal(row.photo,photo)
+    assert.equal(row.name,'')
+    assert.equal(upsertWish(read,wish({name:''})),read)
+  }
+  assert.equal(readWishes({...defaults,items:[wish({name:undefined,photo})]}).items.length,1)
+  for(const empty of [{},{photoKey:'../inválida'},{photo:'https://example.org/test.jpg'}]){
+    assert.equal(readWishes({...defaults,items:[wish({name:'',...empty})]}).items.length,0)
+  }
+})
+
+test('el generador reúne todos los grupos y solo exporta los pendientes seleccionados',()=>{
+  const original=upsertWish(data(),wish({id:'three',purchased:true}))
+  const changed=withSelection(original,new Set(['two','three','missing']))
+  assert.deepEqual(selectedWishes(changed).map(i=>i.name),['Blusa'])
+  assert.deepEqual(selectedWishes(original).map(i=>i.name),['Celular'])
+  assert.equal(withSelection(changed,new Set(['two'])),changed)
+  const both=withSelection(changed,new Set(['two','one']))
+  assert.deepEqual(selectedWishes(readWishes(both)).map(i=>i.name),['Celular','Blusa'])
+  assert.deepEqual(selectedWishes(withSelection(both,new Set())),[])
 })

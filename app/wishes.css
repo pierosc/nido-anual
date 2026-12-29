@@ -6,7 +6,7 @@
 .wish-paste-tip{display:block;margin-top:4px;color:var(--muted);font-size:.83rem}
 .wish-tools .btn.outline{background:white;border:1px solid #d8e1f3;color:var(--blue)}
 .wish-tools .btn.outline:hover{background:#edf2ff}
-.wish-tools .btn span,.wish-toolbar h2 span{background:#eaf0ff;padding:3px 7px;border-radius:7px;color:#3159d6;font-size:.85rem;letter-spacing:0;font-weight:700}
+.wish-toolbar h2 span{background:#eaf0ff;padding:3px 7px;border-radius:7px;color:#3159d6;font-size:.85rem;letter-spacing:0;font-weight:700}
 .wish-group-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .wish-group-title h2{font-size:1.23rem;letter-spacing:-.6px}
 .wish-group-title .text-button{min-height:34px}
@@ -41,6 +41,8 @@
 .wish-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:19px}
 .wish-card{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:white;box-shadow:0 3px 9px #16295305}
 .wish-picture{position:relative;aspect-ratio:1.42;overflow:hidden;background:var(--wish-color)}
+.wish-picture.photo-only{flex-grow:1}
+.wish-picture.photo-only .wish-open{position:absolute;inset:0}
 .wish-open{width:100%;height:100%;background:radial-gradient(circle at 18% 96%,#ffffff5c 0 21%,transparent 21.5%),radial-gradient(circle at 90% 25%,#ffffff47 0 22%,transparent 22.5%)}
 .wish-open img{height:100%;width:100%;object-fit:contain}
 .wish-open span{font-size:65px;filter:drop-shadow(0 7px 4px #492c5217);transition:transform .18s}
@@ -55,9 +57,9 @@
 .wish-description b,.wish-description small{margin-top:auto;padding-top:5px}
 .wish-description b{font-size:1.11rem}
 .wish-card-actions{padding:0 8px;min-height:50px;border-top:1px solid var(--line);gap:3px;justify-content:space-evenly}
-.wish-card-actions button{padding:9px 4px;font-size:.845rem;color:#526482;gap:6px;min-height:40px}
+.wish-card-actions button{width:100%;padding:9px 4px;font-size:.88rem;color:#526482;gap:6px;min-height:40px}
 .wish-card-actions button:hover{color:var(--blue)}
-.wish-card-actions button[aria-pressed=true],.wish-settings>p svg,.wish-check svg{color:#ca386b}
+.wish-settings>p svg{color:#ca386b}
 .bought .wish-open{opacity:.7}
 .bought .wish-card-actions button,.bought .wish-tag{color:#037965}
 dialog:has(.wish-product){width:min(555px,95%);max-height:94dvh}
@@ -135,7 +137,6 @@ dialog:has(.wish-share){width:min(750px,95%);max-height:94dvh}
  .wish-open span{font-size:46px;margin-top:15px}
  .wish-card-actions{flex-direction:column;padding:0 5px;gap:0}
  .wish-card-actions button{font-size:.81rem;padding:6px 2px;width:100%}
- .wish-card-actions button+button{border-top:1px solid var(--line)}
  .wish-empty h3{font-size:1.16rem}
  .wish-empty p{font-size:.91rem}
  .wish-icons{grid-template-columns:repeat(6,minmax(0,1fr))}
