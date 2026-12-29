@@ -7,7 +7,7 @@ type Section = 'income'|'daily'|'fixed'|'birthday'
 type Suggestion = { key:string, label:string, category:string, section:Section, frequency?:Estimate['frequency'], days?:number, aliases?:string[] }
 export type GuideRow = Suggestion & Estimate & {entry:Entry, from:number, to:number}
 export type GuideDraft = {
-  wage:Entry, net:number, saved:number, rows:GuideRow[], dates:DateRow[], untouched:Entry[]
+  wage:Entry, net:number, saved:number, extras:Entry[], rows:GuideRow[], dates:DateRow[], untouched:Entry[]
 }
 
 const suggestions:Suggestion[]=[
@@ -47,6 +47,19 @@ export function createFixedRow(category:string,name=''):GuideRow {
     value:0,frequency:'month',days:7}
 }
 
+export function newExtra(name:string, month:number, regularNet:number):Entry {
+  const salary=name==='Sueldo extra'
+  return {...fresh(name,salary||name==='Bono'?'Bonificaciones':'Otros','income'),
+    month,amount:salary?regularNet:0}
+}
+
+export function extraIssue(extras:Entry[]){
+  for(const e of extras){
+    if(!e.name.trim())return {id:'extra-name-'+e.id,message:'Escribe el concepto de este ingreso.'}
+    if(!Number.isFinite(e.amount)||e.amount<=0)return {id:'extra-amount-'+e.id,message:'Indica cuánto recibirás o quita este ingreso.'}
+  }
+}
+
 const pad=(n:number)=>String(n).padStart(2,'0')
 const spansYear=(e:Entry)=>e.month===0&&(e.firstMonth??1)===1&&(e.lastMonth??12)===12
 
@@ -55,6 +68,12 @@ export function beginGuide(person:Member,year:number):GuideDraft {
   const salary=person.entries.find(e=>e.kind==='income'&&e.category==='Sueldo'&&spansYear(e))
   const wage=salary??fresh('Sueldo','Sueldo','income')
   rest.delete(wage)
+  // Solo importes netos puntuales. Los sueldos con su propia boleta se editan en Movimientos.
+  const extras:Entry[]=[]
+  for(const e of rest)if(e.kind==='income'&&e.month>0&&e.month<=12&&!e.payroll&&!e.netSalary&&e.category!=='Sueldo'){
+    extras.push({...e})
+    rest.delete(e)
+  }
   const dates:DateRow[]=[]
   for(const e of rest)if(scheduledDay(e)&&e.month){
     dates.push({id:e.id,name:e.name,amount:e.amount,date:year+'-'+pad(e.month)+'-'+pad(scheduledDay(e)!),
@@ -84,7 +103,7 @@ export function beginGuide(person:Member,year:number):GuideDraft {
     rows.push(row({key:'custom-'+e.id,label:e.name,category:e.category,section:'fixed'},e))
     rest.delete(e)
   }
-  return {wage,net:wage.amount,saved:person.saved,rows,dates:dates.sort((a,b)=>a.date.localeCompare(b.date)),untouched:[...rest]}
+  return {wage,net:wage.amount,saved:person.saved,extras,rows,dates:dates.sort((a,b)=>a.date.localeCompare(b.date)),untouched:[...rest]}
 }
 
 export function monthlyAmount(row:GuideRow):number {
@@ -123,6 +142,7 @@ export function guideEntries(draft:GuideDraft,payroll?:Payroll):Entry[] {
   const entries=untouched.slice()
   if(payroll)entries.push(withPayroll(salary,payroll))
   else if(net>0)entries.push(salary)
+  for(const e of draft.extras)if(e.amount>0)entries.push({...e,name:e.name.trim()})
   for(const row of rows)if(row.value>0&&row.to>=row.from)entries.push(recurring(row))
   for(const row of dates){
     const item=datedEntry(row)
@@ -135,6 +155,7 @@ export function guideEntries(draft:GuideDraft,payroll?:Payroll):Entry[] {
 export function convertGuide(draft:GuideDraft,currency:string,rate:number,from?:string,quotes?:FxRates):GuideDraft{
   const {convert,convertEntry}=budgetConverter(currency,rate,from,quotes)
   return {...draft,net:convert(draft.net),wage:convertEntry(draft.wage),saved:convert(draft.saved),
+    extras:draft.extras.map(convertEntry),
     dates:draft.dates.map(row=>({...row,amount:convert(row.amount)})),
     rows:draft.rows.map(row=>{
       const current=convertEntry(recurring(row))

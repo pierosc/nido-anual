@@ -30,7 +30,10 @@ export function SavingMethod({plan:p,patch,r,budgetYear,sync,issue,team,shareabl
         {invite?<button type="button" className="text-button" onClick={invite}><UserPlus size={17}/>Invitar por usuario</button>
           :<small>En el resumen podrás guardar e invitar a alguien por su @usuario. Cuenta a cada persona una sola vez.</small>}
       </div>}
-      {budgetYear&&<button className="text-button budget-link" onClick={sync}><ChartColumn size={17}/>Usar presupuesto de {budgetYear}</button>}
+      {budgetYear&&<>
+        <button className="text-button budget-link" onClick={sync}><ChartColumn size={17}/>Usar presupuesto de {budgetYear}</button>
+        {!deadline&&<p className="budget-mean">El aporte sugerido es el saldo anual dividido entre 12. Incluye ingresos extra. Ajústalo a lo que puedas ahorrar cada mes.</p>}
+      </>}
       <div className="people-total" aria-live="polite">
         <span>Ahorrado <strong>{cash(r.saved)}</strong></span>
         <span>{deadline?'Falta ahorrar':'Aporte mensual'} <strong>{cash(deadline?r.remaining:r.monthly)}</strong></span>

@@ -47,6 +47,7 @@
 .purchase button{flex:1;border:1px solid #d6ddea;color:var(--base);border-radius:10px;min-height:44px}
 .purchase button[aria-pressed=true]{border-color:#7696ef;background:#eff4ff;color:var(--deep)}
 .wizard-people .budget-link{margin:0 24px 20px}
+.wizard-people .budget-mean{font-size:.86rem;line-height:1.45;color:var(--muted);margin:-10px 24px 18px}
 .people-total{gap:12px;padding:18px 26px;background:#f1f6ff;font-size:.92rem;color:#526483;border-top:1px solid var(--line)}
 .people-total strong{display:block;font:750 1.33rem var(--title);color:var(--ink);margin-top:4px;overflow-wrap:anywhere}
 .people-total span+span{text-align:right}
@@ -101,6 +102,7 @@
   .people-total{padding:15px 17px;font-size:.86rem}
   .people-total strong{font-size:1.1rem}
   .wizard-people .budget-link{margin:0 17px 16px;font-size:.85rem}
+  .wizard-people .budget-mean{margin:-6px 17px 13px;font-size:.81rem}
   .wizard-actions{margin-top:16px;flex-wrap:wrap}
   .wizard-actions small{order:-1;width:100%;font-size:.84rem}
   .wizard-actions .btn{font-size:.88rem;gap:6px}

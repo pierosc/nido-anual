@@ -126,8 +126,11 @@ export function SalaryInputs({s, attempted}:{s:State, attempted:boolean}) {
   </>
 }
 
-export function SalarySlip({s, month}:{s:State, month:number}) {
-  const [selected, select] = useState(1)
+export function SalarySlip({s, month, preview, onPreview}:{
+  s:State, month:number, preview?:number, onPreview?:(month:number)=>void
+}) {
+  const [local, select] = useState(1)
+  const selected=preview??local
   const index = (month || selected) - 1
   const {config:p, result, currency} = s
   const r = rates(p)
@@ -138,7 +141,7 @@ export function SalarySlip({s, month}:{s:State, month:number}) {
   return <aside className="salary-slip" aria-label="Desglose del sueldo">
     <div className="pay-head"><span><Wallet size={17}/>Perú · {p.year}</span>
       {month ? monthNames[index] : <Choice label="Mes de la boleta" value={String(selected)}
-        options={monthNames.map((name,i)=>[String(i+1),name])} onSelect={v=>select(+v)}/>}
+        options={monthNames.map((name,i)=>[String(i+1),name])} onSelect={v=>(onPreview??select)(+v)}/>}
     </div>
     <div className="pay-net" aria-live="polite">
       <span>Neto estimado de {monthNames[index].toLowerCase()}</span>
@@ -155,7 +158,7 @@ export function SalarySlip({s, month}:{s:State, month:number}) {
       {r.commission > 0 && <div><dt>Comisión · {num(r.commission)} %</dt><dd>− {pen(m.commission)}</dd></div>}
       <div><dt>Renta de 5.ª categoría</dt><dd>{m.tax > 0 ? '− ' : ''}{pen(m.tax)}</dd></div>
       {m.other > 0 && <div><dt>Otros descuentos</dt><dd>− {pen(m.other)}</dd></div>}
-      {!month && <div className="pay-year"><dt>Neto anual</dt>
+      {!month && <div className="pay-year"><dt>Neto anual de planilla</dt>
         <dd>{ready ? (currency === 'PEN' ? pen(annual) : money(annual,currency) + ' ' + currency) : '—'}</dd></div>}
     </dl>
       <small>{month ? 'Solo se registrará el neto de este mes.' :

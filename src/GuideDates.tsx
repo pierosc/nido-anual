@@ -10,7 +10,7 @@ export type DateRow = {
   id:string, name:string, date:string, amount:number, category?:string, intervalMonths?:number, desiredDay?:number
 }
 type Props = {
-  rows: DateRow[], update: (rows:DateRow[])=>void, year:number, currency:string, error?:string
+  selectMonth: (month:number)=>void, rows: DateRow[], update: (rows:DateRow[])=>void, year:number, currency:string, error?:string
 }
 const suggestions=[
   {name:'Cumpleaños',category:'Cumpleaños',interval:12,icon:Cake},
@@ -40,7 +40,7 @@ export function dateIssue(rows:DateRow[], year:number) {
   }
 }
 
-export function GuideDates({rows,update,year,currency,error}:Props) {
+export function GuideDates({rows,update,year,currency,error,selectMonth}:Props) {
   const [spare,setSpare]=useState(fresh)
   const [confirm,ask]=useState('')
   const last=rows.at(-1)
@@ -114,7 +114,11 @@ export function GuideDates({rows,update,year,currency,error}:Props) {
             <input className="control" id={date} type="date" aria-label={'Fecha '+(i+1)}
               min={year+'-01-01'} max={year+'-12-31'} value={row.date}
               aria-invalid={issue?.id===date} aria-describedby={issue?.id===date?date+'-error':undefined}
-              onChange={e=>patch(i,{date:e.target.value,desiredDay:undefined})}/>
+              onChange={e=>{
+                const date=e.target.value
+                patch(i,{date,desiredDay:undefined})
+                if(date&&e.target.validity.valid)selectMonth(Number(date.slice(5,7)))
+              }}/>
             {warning(date)}
           </div>
           <div><label>Frecuencia</label>

@@ -19,7 +19,7 @@ function Metric({summary:s,cur,kind}:{kind:'income'|'expenses'}&Props){
   return <section className={'metric panel '+kind}>
     <div className="met-title"><span>{income?<ArrowDownLeft size={20}/>:<ArrowUpRight size={20}/>}</span>{income?'Ingresos':'Gastos'} anuales</div>
     <strong>{money(s[kind],cur)}</strong>
-    <p>{money(s[kind]/12,cur)} <span>al mes</span></p>
+    <p>{money(s[kind]/12,cur)} <span>de promedio mensual</span></p>
     <svg aria-hidden="true" viewBox="0 0 264 60" preserveAspectRatio="none">
       <defs><linearGradient id={kind} x1="0" x2="0" y1="0" y2="1"><stop stopColor="currentColor" stopOpacity=".24"/><stop offset="100%" stopColor="currentColor" stopOpacity="0.015"/></linearGradient></defs>
       <path d={d+' L264 60 L0 60Z'} fill={'url(#'+kind+')'}/>

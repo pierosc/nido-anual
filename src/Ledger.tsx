@@ -310,7 +310,7 @@ export function Ledger({ children, budget, selected, select, commit, startGoal, 
       </table>
       <div className="ledger-foot">
         {selected ? <button className="text-button" onClick={() => select('')}>Ver a todos</button> :
-          <span>Disponible al mes <b>{amount(summary.monthly)}</b></span>}
+          <span>Promedio mensual disponible <b>{amount(summary.monthly)}</b></span>}
         <button className="btn subtle" onClick={startGoal}><Target size={17}/>Usar en meta de ahorro</button>
       </div>
       </>}
