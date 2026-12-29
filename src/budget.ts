@@ -1,5 +1,6 @@
 import type { AllocationPrefs } from './allocation.ts'
 import { fxFactor, type FxRates } from './exchange.ts'
+import { payrollForEntries } from './multiPayroll.ts'
 import { defaultPayroll, netPayments, type Payroll } from './payroll.ts'
 
 export type Estimate = { value:number, frequency:'day'|'week'|'month', days:number }
@@ -14,6 +15,8 @@ export type Entry = {
   month: number
   /** Origen del equivalente mensual usado en el presupuesto guiado. */
   estimate?: Estimate
+  /** Trabajo al que corresponde un pago puntual ya neto. */
+  jobId?: string
   /** Gasto de cumpleaños en una fecha del año del presupuesto. */
   birthdayDay?: number
   /** El mes de la primera fecha está en month. Cero indica un único pago. */
@@ -152,6 +155,7 @@ export function summarize(people: Member[]): Summary {
   const monthly = Array.from({ length: 12 }, () => ({ income: 0, expenses: 0 }))
   const costs = new Map<string, number>()
   for (const person of people) {
+    const salaries = payrollForEntries(person.entries)
     for (const entry of person.entries) {
       const { kind } = entry
       const amount = cents(entry.amount)
@@ -162,9 +166,9 @@ export function summarize(people: Member[]): Summary {
         const category = entry.category.trim() || 'Otros'
         costs.set(category, (costs.get(category) ?? 0) + amount * ((last - first)/stride + 1))
       } else if (kind !== 'income') continue
-      const payments = kind === 'income' && entry.payroll ? netPayments(entry.payroll) : null
+      const payments = salaries.get(entry.id)?.payments
       for (let month = first; month <= last; month+=stride) {
-        monthly[month - 1]![kind === 'income' ? 'income' : 'expenses'] += payments ? cents(payments[month - 1]) : amount
+        monthly[month - 1]![kind === 'income' ? 'income' : 'expenses'] += payments ? Math.round(payments[month - 1]*100) : amount
       }
     }
   }

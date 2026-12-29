@@ -1,6 +1,6 @@
 import { Gallery } from './Gallery'
 import { useState } from 'react'
-import { CalendarDays, Download, ListChecks, Minus, Plus, RotateCcw, Users } from 'lucide-react'
+import { BriefcaseBusiness, CalendarDays, ChevronLeft, Download, ListChecks, Minus, Plus, ReceiptText, RotateCcw, Users } from 'lucide-react'
 import { Choice, Dialog } from './controls'
 import { type BudgetState } from './useBook'
 import { Bars, Distribution, Highlights } from './Overview'
@@ -8,7 +8,12 @@ import { copyScheduled, intervalOf, daysInMonth, exportCSV, summarize } from './
 import { Ledger, type LedgerAction } from './Ledger'
 import '../app/budget.css'
 
-export function Dashboard({book,startGoal,cloud,guide,ledgerMonth}:{book:BudgetState,ledgerMonth?:number,startGoal:()=>void,cloud:boolean,guide:()=>void}){
+type Props={
+  book:BudgetState, ledgerMonth?:number, startGoal:()=>void, cloud:boolean, guide:()=>void,
+  movements:boolean, switchPage:()=>void
+}
+
+export function Dashboard({book,startGoal,cloud,guide,ledgerMonth,movements,switchPage}:Props){
   const [nextYear,setYear]=useState<number|null>(null)
   const [reset,ask]=useState(false)
   const [action,setAction]=useState<LedgerAction>(null)
@@ -28,12 +33,15 @@ export function Dashboard({book,startGoal,cloud,guide,ledgerMonth}:{book:BudgetS
     window.setTimeout(()=>URL.revokeObjectURL(a.href),1200)
   }
   return <>
-    <div className="annual-header">
-      <div><h1>Presupuesto anual</h1>
-        <div className="year-actions">
+    <div className={'annual-header'+(movements?' movements-header':'')}>
+      <div><h1>{movements?'Movimientos':'Presupuesto anual'}</h1>
+        {movements?<div className="movements-note">
+          <span>Ingresos y gastos de {year} · {currency}</span>
+          {!cloud&&<button className="text-button" onClick={switchPage}><ChevronLeft size={16}/>Volver al presupuesto</button>}
+        </div>:<div className="year-actions">
           <span>{cloud?'Presupuesto de tu cuenta':'Solo en este navegador'}</span>
           {hasData && <button onClick={()=>ask(true)}><RotateCcw size={14}/>Reiniciar año</button>}
-        </div>
+        </div>}
       </div>
       <div className="annual-actions">
         <Choice label="Año del presupuesto" value={String(year)} options={years.map(y=>[String(y),y+(book.years[y]?' · Guardado':'')])} onSelect={v=>{if(book.years[+v] || !hasData)yearStart(+v);else setYear(+v)}}>
@@ -42,13 +50,18 @@ export function Dashboard({book,startGoal,cloud,guide,ledgerMonth}:{book:BudgetS
         {people.length>1 && <Choice label="Filtrar por persona" value={selected} options={[[ '', 'Todas las personas' ], ...people.map(p=>[p.id,p.name] as [string,string])]} onSelect={select}>
           <Users size={18}/><span>{selected?group[0]?.name:'Todas las personas'}</span>
         </Choice>}
-        <button className="btn primary" onClick={guide}><ListChecks size={19}/>Presupuesto guiado</button>
-        {hasMovements && <button className="btn subtle" onClick={()=>setAction('addEntry')}><Plus size={19}/>Agregar movimiento</button>}
+        {movements?<div className="movements-add">
+          <button className="btn subtle" onClick={()=>setAction('freelance')}><BriefcaseBusiness size={18}/>Ingreso freelance</button>
+          <button className="btn primary" onClick={()=>setAction('addEntry')}><Plus size={18}/>Agregar movimiento</button>
+        </div>:<>
+          <button className="btn primary" onClick={guide}><ListChecks size={19}/>Presupuesto guiado</button>
+          {!cloud&&<button className="btn subtle" onClick={switchPage}><ReceiptText size={18}/>Movimientos</button>}
+        </>}
       </div>
     </div>
     {book.warning&&<p className="notice">El navegador bloqueó el guardado. Descarga tu presupuesto antes de salir.</p>}
-    <div className="dashboard">
-      {hasMovements ? <Highlights summary={summary} cur={currency}/> : <section className="ledger-welcome">
+    <div className={movements?'dashboard movements-page':'dashboard'}>
+      {!movements&&(hasMovements ? <Highlights summary={summary} cur={currency}/> : <section className="ledger-welcome">
         <Gallery start={2}/>
         <h2>Registra tu primer movimiento</h2>
         <p>Elige un ingreso o un gasto de {year}. Puede ser de un solo mes o repetirse cada mes.</p>
@@ -56,10 +69,10 @@ export function Dashboard({book,startGoal,cloud,guide,ledgerMonth}:{book:BudgetS
           <button className="btn primary" onClick={()=>setAction('addIncome')}><Plus size={18}/>Registrar ingreso</button>
           <button className="btn ledger-first-cost" onClick={()=>setAction('addEntry')}><Minus size={18}/>Registrar gasto</button>
         </div>
-      </section>}
-      <Ledger key={year} ledgerMonth={initialYear===year?ledgerMonth:undefined} budget={budget} selected={selected} select={select} commit={commit}
+      </section>)}
+      <Ledger key={year} movements={movements} ledgerMonth={initialYear===year?ledgerMonth:undefined} budget={budget} selected={selected} select={select} commit={commit}
         startGoal={startGoal} action={action} setAction={setAction}>
-        {hasMovements && <div className="analytics">
+        {!movements&&hasMovements && <div className="analytics">
           <Bars summary={summary} cur={currency}/>
           {summary.expenses>0 ? <Distribution summary={summary} cur={currency}/> :
             <section className="panel ledger-no-costs">
@@ -69,7 +82,7 @@ export function Dashboard({book,startGoal,cloud,guide,ledgerMonth}:{book:BudgetS
             </section>}
         </div>}
       </Ledger>
-      {(hasMovements || group.some(p=>p.saved)) && <div className="annual-foot">
+      {!movements&&(hasMovements || group.some(p=>p.saved)) && <div className="annual-foot">
         <span>Presupuesto de {year} en {currency}{people.length>1?' · '+(selected?group[0]?.name:'Todas las personas'):''}</span>
         <button className="text-button" onClick={download}><Download size={17}/>Descargar CSV</button>
       </div>}

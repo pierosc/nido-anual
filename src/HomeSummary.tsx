@@ -11,7 +11,7 @@ import { money, num, types, type Saved, type Goal } from './model'
 import { monthOptions } from './MonthlyExpenses'
 import { useNetwork } from './Network'
 import { Bars, Highlights } from './Overview'
-import { netPayments } from './payroll'
+import { payrollForEntries } from './multiPayroll'
 import { SavingsSplit } from './SavingsSplit'
 import { SharedDialog } from './Sharing'
 import type { BudgetState } from './useBook'
@@ -127,16 +127,22 @@ function Dates({budget,month,guide}:{budget:Budget,month?:number,guide:()=>void}
 }
 
 function Activity({budget,month,view}:{budget:Budget,month:number,view:()=>void}){
-  const items=budget.people.flatMap(person=>person.entries.filter(e=>appliesIn(e,month)).map(entry=>({person,entry})))
+  const items=budget.people.flatMap(person=>{
+    const payrolls=payrollForEntries(person.entries)
+    return person.entries.filter(e=>appliesIn(e,month)).map(entry=>({
+      person,entry,amount:payrolls.get(entry.id)?.payments[month-1]??entry.amount,
+      job:entry.jobId?person.entries.find(e=>e.id===entry.jobId)?.name:undefined
+    }))
+  })
   return <section className="panel home-activity">
     <div className="graphhead"><h2>Movimientos de {monthNames[month-1].toLowerCase()}</h2>
       <button className="text-button" onClick={view}>Editar <ArrowRight size={15}/></button></div>
     {!items.length&&<p>No hay movimientos este mes.</p>}
     <div className="home-list">
-      {items.map(({entry:e,person})=><div key={person.id+':'+e.id} className={e.kind}>
+      {items.map(({entry:e,person,amount,job})=><div key={person.id+':'+e.id} className={e.kind}>
         <span>{e.kind==='income'?<ArrowDownLeft size={18}/>:<ArrowUpRight size={18}/>}</span>
-        <div><b>{e.name}</b><small>{e.category}{budget.people.length>1?' · '+person.name:''}</small></div>
-        <strong>{e.kind==='income'?'+':'−'}{money(e.payroll?netPayments(e.payroll)[month-1]:e.amount,budget.currency)}</strong>
+        <div><b>{e.name}</b><small>{job||e.category}{budget.people.length>1?' · '+person.name:''}</small></div>
+        <strong>{e.kind==='income'&&amount>=0?'+':'−'}{money(Math.abs(amount),budget.currency)}</strong>
       </div>)}
     </div>
   </section>

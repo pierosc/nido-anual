@@ -9,20 +9,20 @@ import { money, symbol, type Saved } from './model'
 import { AnnualSplit, SavingsSplit } from './SavingsSplit'
 import { useDistribution } from './useDistribution'
 import { Amount, Choice, focusInvalid } from './controls'
-import { applyGuide, beginGuide, convertGuide, dateIssue, extraIssue, guideEntries, type GuideDraft, type GuideRow } from './guide'
-import { ExtraIncome } from './ExtraIncome'
+import { applyGuide, beginGuide, convertGuide, dateIssue, guideEntries, type GuideDraft, type GuideRow } from './guide'
+import { GuideJobs, jobIssue } from './GuideJobs'
 import { monthOptions } from './MonthlyExpenses'
 import { GuideGroups, groupIssue } from './GuideGroups'
 import { GuideField } from './GuideFields'
 import { GuideDates } from './GuideDates'
-import { SalaryAmount, SalaryInputs, SalaryMode, SalarySlip, useSalary } from './Salary'
+import { useSalaries, type Salaries } from './useSalaries'
 import '../app/guide.css'
 
 const steps=['Ingresos','Día a día','Pagos fijos','Con fecha','Resumen']
-const prompts=['¿Cuánto recibes al mes?','¿Cuánto gastas en tu día a día?','¿Qué pagas todos los meses?',
+const prompts=['¿Qué ingresos fijos recibes al mes?','¿Cuánto gastas en tu día a día?','¿Qué pagas todos los meses?',
   '¿Qué pagos tienes programados?','Así queda tu presupuesto']
 const descriptions=[
-  '',
+  'Agrega un sueldo por cada trabajo. Si haces freelance, registra el pago en Movimientos cuando sepas cuánto cobraste.',
   'Elige cómo sueles calcular cada gasto. Incluye en comida solo lo que no hayas contado en el mercado.',
   'Indica cuánto pagas al mes. Usa el botón + de cada categoría para añadir gastos. Pulsa «Todo el año» para ajustar los meses.',
   'Usa el botón + de cada categoría para agregar un pago. Puedes añadir varios cumpleaños o saltar este paso.', 'Revisa los importes antes de guardar. Puedes volver a una sección para corregirla.',
@@ -51,14 +51,16 @@ type Props={
 }
 
 type Preview={month:number,selectMonth:(month:number)=>void}
-function Balance({distribution,totals,currency,person,step,year,month,selectMonth,extras,regular}:Preview&{
-  distribution:React.ReactNode,totals:Summary,currency:string,person:string,step:number,year:number,extras:Entry[],regular:number
+function Balance({distribution,totals,currency,person,step,year,month,selectMonth,extras,jobs}:Preview&{
+  distribution:React.ReactNode,totals:Summary,currency:string,person:string,step:number,year:number,extras:Entry[],jobs:Salaries['jobs']
 }){
   const cash=(n:number)=>amount(n,currency)
   const current=totals.months[month-1]
   const name=monthNames[month-1].toLocaleLowerCase('es')
   const bonuses=extras.filter(e=>e.month===month&&e.amount>0)
   const extra=bonuses.reduce((sum,e)=>sum+Math.round(e.amount*100),0)/100
+  const salaries=jobs.filter(job=>job.amount>0&&!job.missing)
+  const regular=salaries.reduce((sum,s)=>sum+Math.round(s.payment(month)*100),0)/100
   const other=Math.round((current.income-regular-extra)*100)/100
   return <aside className="guide-balance panel" aria-label="Estimación del presupuesto">
     <div className="guide-art"><img alt="" src={'./'+pictures[step]+'.webp'}/></div>
@@ -74,7 +76,8 @@ function Balance({distribution,totals,currency,person,step,year,month,selectMont
       </div>
       <dl>
         <div><dt>Ingresos</dt><dd>{cash(current.income)}</dd></div>
-        {(extra>0||other>0)&&regular>0&&<div className="month-detail"><dt>Sueldo neto</dt><dd>{cash(regular)}</dd></div>}
+        {(extra>0||other>0||salaries.length>1)&&salaries.map(job=><div className="month-detail" key={job.id}>
+          <dt>{salaries.length===1?'Sueldo neto':job.name||'Sueldo'}</dt><dd>{cash(job.payment(month))}</dd></div>)}
         {extra>0&&<div className="month-detail"><dt>{bonuses.length===1?bonuses[0].name.trim()||'Ingreso extra':'Ingresos extra'}</dt><dd>{cash(extra)}</dd></div>}
         {other>0&&(regular>0||extra>0)&&<div className="month-detail"><dt>Otros ingresos</dt><dd>{cash(other)}</dd></div>}
         <div><dt>Gastos</dt><dd>{cash(current.expenses)}</dd></div>
@@ -115,7 +118,6 @@ function Review({currency,person,totals,draft,entries,edit,month,selectMonth}:Pr
       </button>
     })}
     {!!held.length&&<p className="guide-note">Otros gastos ya registrados, incluidos en el saldo anual · <b>{cash(summarize([{...person,entries:held}]).expenses)}</b></p>}
-    {!!draft.saved&&<p className="guide-note">Ahorro previo · <b>{cash(draft.saved)}</b>. Se conserva aparte del saldo del año.</p>}
     {!!deleted.length&&<div role="status" className="guide-warning"><CircleAlert size={17}/>Al guardar se quitarán los movimientos de {person.name} que dejaste en cero o eliminaste ({deleted.map(e=>e.name).join(', ')}).</div>}
     <details className="guide-months" open>
       <summary><CalendarDays size={17}/>Ver los 12 meses <ChevronDown size={16}/></summary>
@@ -138,28 +140,26 @@ export function BudgetGuide({ref,signedIn,plans,budget:initial,person,mark,save,
   const [visited,reach]=useState(0)
   const [attempt,flag]=useState(false)
   const heading=useRef<HTMLHeadingElement>(null)
-  const salary=useSalary(budget,draft.wage)
+  const salaries=useSalaries(budget,[draft.wage,...draft.additionalWages],mark)
   const {year}=budget
   const blank=budget.people.every(p=>!p.saved&&!p.entries.length)
-  const hasAmounts=!blank||!!(salary.amount||draft.saved||draft.extras.some(e=>e.amount)||draft.rows.some(r=>r.value)||draft.dates.some(d=>d.amount))
+  const hasAmounts=!blank||!!(salaries.jobs.some(s=>s.amount)||draft.saved||draft.extras.some(e=>e.amount)||draft.rows.some(r=>r.value)||draft.dates.some(d=>d.amount))
   useImperativeHandle(ref,()=>({
     hasAmounts,
     convert:(to,rate,quotes)=>{
       setBudget(convertBudget(budget,to,rate,quotes))
       setDraft(convertGuide(draft,to,rate,currency,quotes))
-      if(quotes)salary.setQuotes(quotes)
+      if(quotes)salaries.setQuotes(quotes)
       mark()
     }
   }))
   const review=page===4
-  const pay=salary.grossMode&&!salary.error?salary.config:undefined
-  const entries=guideEntries({...draft,net:salary.converted,wage:{...draft.wage,netSalary:salary.netSalary}},pay)
+  const entries=guideEntries(draft,undefined,salaries.entries)
   const updated=applyGuide(person,draft,entries)
   const totals=summarize([updated])
   const preview={...budget,people:budget.people.map(p=>p.id===person.id?updated:p)}
   const distribution=useDistribution(preview,preview.people.length>1?summarize(preview.people):totals,plans)
-  const regular=(n:number)=>pay?salary.payments[n-1]:salary.converted
-  const bonusIssue=extraIssue(draft.extras)
+  const payIssue=jobIssue(salaries,draft.extras)
   const fixedIssue=groupIssue(draft.rows)
   const issue=dateIssue(draft.dates,year)
   const noData=!entries.length&&!draft.saved&&!person.entries.length&&!person.saved
@@ -168,15 +168,14 @@ export function BudgetGuide({ref,signedIn,plans,budget:initial,person,mark,save,
   const fields=(part:GuideRow['section'])=>draft.rows.filter(row=>row.section===part).map(row=>
     <GuideField key={row.key} row={row} currency={currency} onChange={changes=>change(row,changes)}/>)
   function next(target:number){
-    const invalidSalary=salary.error
-    const badStep=target>0&&(invalidSalary||bonusIssue)?0:target>2&&fixedIssue?2:target>3&&issue?3:-1
+    const badStep=target>0&&payIssue?0:target>2&&fixedIssue?2:target>3&&issue?3:-1
     const step=badStep<0?target:badStep
     flag(badStep>=0)
     move(step)
     reach(n=>Math.max(n,step))
     if(badStep>=0){
-      const payField=!salary.grossMode?'guide-net':salary.error==='net'?'pay-other':salary.error==='uit'?'pay-uit':'pay-gross'
-      focusInvalid(badStep===0?(invalidSalary?payField:bonusIssue!.id):badStep===2?fixedIssue!.id:issue!.id)
+      if(badStep===0&&payIssue)salaries.select(payIssue.job)
+      focusInvalid(badStep===0?payIssue!.field:badStep===2?fixedIssue!.id:issue!.id)
     }else {
       window.scrollTo({top:0})
       requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}))
@@ -185,7 +184,7 @@ export function BudgetGuide({ref,signedIn,plans,budget:initial,person,mark,save,
   function submit(event:FormEvent){
     event.preventDefault()
     if(!review)return next(page+1)
-    if(salary.error||bonusIssue)return next(4)
+    if(payIssue)return next(4)
     if(noData)return flag(true)
     save(preview)
   }
@@ -217,34 +216,11 @@ export function BudgetGuide({ref,signedIn,plans,budget:initial,person,mark,save,
         <div className="guide-heading">
           <span>Presupuesto guiado · Paso {page+1} de 5</span>
           <h1 tabIndex={-1} ref={heading}>{prompts[page]}</h1>
-          {page===0&&<p>Indica tu sueldo habitual. Para registrar bonos o pagos adicionales, ve a{' '}
-            <button type="button" className="text-button jump-extra" onClick={()=>{
-              const section=document.getElementById('extra-income')
-              section?.scrollIntoView({block:'center'})
-              section?.querySelector('button')?.focus({preventScroll:true})
-            }}>Ingresos extra</button>.</p>}
           {descriptions[page]&&<p>{descriptions[page]}</p>}
         </div>
-        {page===0&&<>
-          <div className="guide-pay ledger-form" onChangeCapture={e=>{
-            if(!(e.target as HTMLElement).closest('.pay-head'))mark()
-          }} onClickCapture={e=>{
-            if((e.target as Element).closest('.salary-mode button'))mark()
-          }}>
-            <SalaryMode s={salary}/>
-            {salary.grossMode?<><SalaryInputs s={salary} attempted={attempt}/>
-              <SalarySlip s={salary} month={0} preview={month} onPreview={selectMonth}/></>:<SalaryAmount s={salary} id="guide-net" label="Sueldo neto mensual" attempted={attempt}/>}
+        {page===0&&<GuideJobs salaries={salaries} extras={draft.extras} month={month} selectMonth={selectMonth}
+          attempted={attempt} update={extras=>patch({extras})}/>}
 
-            {fields('income')}
-            <div><label htmlFor="guide-saved">Ahorro previo</label>
-              <Amount id="guide-saved" label="Ahorro previo" prefix={symbol(currency)} value={draft.saved}
-                onValue={saved=>patch({saved})}/></div>
-            <ExtraIncome extras={draft.extras} update={extras=>patch({extras})} month={month} selectMonth={selectMonth}
-              regularNet={regular(1)} benefits={!!pay&&pay.benefit!=='none'} currency={currency} attempted={attempt}/>
-          </div>
-          {draft.untouched.some(e=>e.kind==='income')&&<p className="guide-note">Ya incluimos {draft.untouched.filter(e=>e.kind==='income').map(e=>e.name).join(', ')}. Evita contar esos ingresos otra vez.</p>}
-          <div className="guide-tip"><Lightbulb size={18}/><span>Tu ahorro previo se suma al iniciar una meta. El saldo del año solo incluye ingresos y gastos de {year}.</span></div>
-        </>}
         {page===1&&<>
           <div className="guide-routines">{fields('daily')}</div>
           <div className="guide-tip"><Lightbulb size={18}/>Para estimar un mes usamos 52 semanas entre 12 meses. Puedes ajustar los días de trabajo y de comida por separado.</div>
@@ -257,6 +233,12 @@ export function BudgetGuide({ref,signedIn,plans,budget:initial,person,mark,save,
           </div>
         </>}
         {review&&<Review person={person} currency={currency} entries={entries} totals={totals} draft={draft} edit={next} month={month} selectMonth={selectMonth}/>}
+        {review&&<div className="guide-opening">
+          <div><label htmlFor="guide-saved">Ahorro previo</label>
+            <p>Lo que ya tenías antes de {year}. Se conserva para tus metas y no se cuenta como ingreso.</p></div>
+          <Amount id="guide-saved" label="Ahorro previo" prefix={symbol(currency)} value={draft.saved}
+            onValue={saved=>patch({saved})}/>
+        </div>}
         {review&&<AnnualSplit plan={distribution}/>}
         {review&&noData&&<p className="guide-warning" role="alert"><CircleAlert size={17}/>Vuelve a una sección e indica al menos un importe para guardar.</p>}
       </section>
@@ -264,11 +246,11 @@ export function BudgetGuide({ref,signedIn,plans,budget:initial,person,mark,save,
         distribution={<SavingsSplit compact plan={distribution} month={month} update={allocation=>{
           setBudget(old=>({...old,allocation}));mark()
         }}/>}
-        extras={draft.extras} regular={regular(month)} month={month} selectMonth={selectMonth}/>
+        extras={draft.extras} jobs={salaries.jobs} month={month} selectMonth={selectMonth}/>
       <div className="guide-actions">
         {page===0&&blank&&<button type="button" className="text-button" onClick={close}>Usar registro manual</button>}
         {page>0&&<button type="button" className="btn ghost" onClick={()=>next(page-1)}><ArrowLeft size={16}/>Atrás</button>}
-        <button type="submit" className="btn primary" disabled={review&&noData||salary.missing&&!salary.failed}>
+        <button type="submit" className="btn primary" disabled={review&&noData||salaries.jobs.some(s=>s.missing&&!s.failed)}>
           {review?<><Save size={17}/>Guardar presupuesto</>:<>{page===3?'Ver resumen':'Siguiente'}<ArrowRight size={17}/></>}
         </button>
       </div>

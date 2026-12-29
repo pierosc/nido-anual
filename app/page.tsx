@@ -1,7 +1,7 @@
 import { fxFactor, loadRates, type FxRates } from '../src/exchange'
 import { salaryCurrencies } from '../src/salaryMoney'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChartColumn, Check, ChevronLeft, CircleAlert, CircleHelp, Globe2, House, LoaderCircle, Target, X } from 'lucide-react'
+import { ChartColumn, Check, ChevronLeft, CircleAlert, CircleHelp, Globe2, House, LoaderCircle, ReceiptText, Target, X } from 'lucide-react'
 import { Accounts, AccountMenu, useAccount } from '../src/Account'
 import { BudgetGuide, type GuideCurrency } from '../src/BudgetGuide'
 import { Dashboard } from '../src/Dashboard'
@@ -20,8 +20,8 @@ import './welcome.css'
 
 const storageKey='nido.savings.v1'
 type Modal = 'help'|'remove'|'sync'|'leave'|'unshare'|null
-type Page = 'home'|'budget'|'goals'|'editor'|'guide'
-type Destination = {page:'home'|'goals'|'budget',manual?:boolean}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
+type Page = 'home'|'budget'|'movements'|'goals'|'editor'|'guide'
+type Destination = {page:'home'|'goals'|'budget',manual?:boolean}|{page:'movements',month?:number}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
 
 function readGoals():Saved[] {
   try{
@@ -98,7 +98,7 @@ function Workspace(){
     report('')
     rateFail(false)
     markDirty(false)
-    focusLedger(undefined)
+    focusLedger(to.page==='movements'?to.month:undefined)
     if(to.page==='editor'){
       const initial={...empty(book.budget.currency),kind:to.kind||'Casa' as Goal}
       const plan=to.item?.plan??(to.withBudget?budgetGoal(book.budget,book.selected,initial):initial)
@@ -192,7 +192,7 @@ function Workspace(){
   }
   const tab=(page:Exclude<Page,'editor'|'guide'>,label:string,icon:ReactNode)=>{
     const selected=page===screen||page==='goals'&&screen==='editor'||page==='budget'&&screen==='guide'
-    return <button className={selected?'active':''} aria-current={selected?'page':undefined} onClick={()=>visit({page})}>{icon}{label}
+    return <button className={selected?'active':''} aria-label={label} aria-current={selected?'page':undefined} onClick={()=>visit({page})}>{icon}{page==='goals'?<span>Metas<span className="nav-goals-long"> de ahorro</span></span>:label}
       {page==='goals'&&network.incoming.some(i=>i.status==='pending')&&<span className="pending-dot" title="Invitaciones pendientes" aria-hidden="true"/>}
     </button>
   }
@@ -203,9 +203,10 @@ function Workspace(){
     {account.signedIn&&<header inert={converting} className={'topbar '+(screen==='home'?'home-bar':'')}>
       <div className="wrap top-inner">
         <button className="brand" onClick={()=>visit({page:'home'})} aria-label="Nido, volver al inicio"><img src="./favicon.svg" width="38" height="38" alt=""/>Nido</button>
-        <nav aria-label="Principal">
+        <nav className="ledger-nav" aria-label="Principal">
           {tab('home','Inicio',<House/>)}
           {tab('budget','Presupuesto',<ChartColumn/>)}
+          {tab('movements','Movimientos',<ReceiptText/>)}
           {tab('goals','Metas de ahorro',<Target/>)}
         </nav>
         <div className="tools">
@@ -225,7 +226,7 @@ function Workspace(){
       {screen==='home'&&(account.signedIn||existing||plans.length||Object.keys(book.years).length>1?
         <HomeSummary book={book} plans={plans} signedIn={account.signedIn} period={period} change={setPeriod}
           open={open} create={create} goals={goals} budget={budget} guide={()=>visit({page:'guide'})}
-          help={()=>show('help')} edit={month=>{book.select('');go({page:'budget',manual:true});focusLedger(month)}}/>:
+          help={()=>show('help')} edit={month=>{book.select('');visit({page:'movements',month})}}/>:
         <Welcome help={()=>show('help')} budget={budget} create={()=>create()}/>)}
       {screen==='guide'&&<BudgetGuide plans={plans} ref={guideForm} signedIn={account.signedIn} key={guide.person+':'+guide.year}
         budget={{...book.budget,year:guide.year}} person={book.budget.people.find(m=>m.id===guide.person)??book.budget.people[0]}
@@ -239,7 +240,9 @@ function Workspace(){
           go({page:'budget',manual:true})
           report(account.signedIn?'Presupuesto actualizado.':'Presupuesto guardado en este navegador.')
         }}/>}
-      {screen==='budget'&&<Dashboard book={book} ledgerMonth={ledgerMonth} guide={()=>visit({page:'guide'})} startGoal={()=>visit({page:'editor',withBudget:true})} cloud={account.signedIn}/>}
+      {(screen==='budget'||screen==='movements')&&<Dashboard key={screen} book={book} movements={screen==='movements'}
+        switchPage={()=>visit(screen==='movements'?{page:'budget',manual:true}:{page:'movements'})}
+        ledgerMonth={ledgerMonth} guide={()=>visit({page:'guide'})} startGoal={()=>visit({page:'editor',withBudget:true})} cloud={account.signedIn}/>}
       {screen==='goals'&&<Goals plans={plans} share={share} open={open} create={()=>create()} cloud={account.signedIn}
         remove={item=>{setToDelete(item);show('remove')}}/>}
       {screen==='editor'&&active&&network.error&&<div className="sharing-error" role="alert">
@@ -273,11 +276,17 @@ function Workspace(){
       <h3>Organiza tu año</h3>
       <p>Usa «Presupuesto guiado» para completar tus ingresos, gastos diarios, pagos fijos y programados de una sola vez. Cambia la moneda del presupuesto desde la barra superior. Los importes del año se convierten automáticamente. Ajusta los días por semana de cada gasto. El equivalente mensual usa 52 semanas repartidas en 12 meses. Revisa el resumen y pulsa «Guardar presupuesto».</p>
       <p>En Presupuesto puedes registrar ingresos y gastos por persona. En Pagos fijos, usa el botón + de cualquier categoría para añadir gastos como una suscripción o el pago de la universidad. Puedes definir en qué meses se cobran. El saldo de cada mes ya descuenta esos pagos y los gastos puntuales.</p>
+      <h3>Revisa tus movimientos</h3>
+      <p>En «Movimientos» puedes buscar, editar y eliminar registros. Filtra por año, persona, tipo y mes. Si haces trabajos freelance, pulsa «Ingreso freelance» cuando sepas el monto neto. Elige el mes en que lo cobraste y solo se sumará a ese mes.</p>
       <h3>Planifica pagos con fecha</h3>
       <p>En «Con fecha», pulsa + junto a Cumpleaños, Mantenimiento u otra categoría. Indica la fecha, el monto y la frecuencia. Pulsa «Listo» para cerrar la fila. Puedes añadir varios pagos por categoría y revisarlos en el calendario. Al crear otro año, elige «Solo pagos programados» para llevar únicamente los que se repiten.</p>
       <p>Pulsa la campana junto a un pago en Inicio o en el calendario del presupuesto. Elige la hora y abre Google Calendar. Allí añade una notificación y guarda el evento. Cada fecha se agrega por separado.</p>
+      <h3>Organiza tus sueldos</h3>
+      <p>En el primer paso del presupuesto, registra el sueldo fijo de cada trabajo con «Agregar sueldo». Abre la tarjeta que quieras editar. En «Pagos de este trabajo», añade utilidades, bonos, comisiones o un pago extra con su monto neto y el mes de cobro. Para un sueldo adicional de un solo mes puedes usar «Pago extra» y copiar el neto de enero.</p>
+      <p>El ahorro previo se indica en el resumen del último paso. Puedes revisar los demás ingresos en Movimientos y asociar un cobro puntual a un trabajo.</p>
       <h3>Calcula tu sueldo neto en Perú</h3>
       <p>Elige Ingreso, Sueldo y luego «Sueldo bruto». Junto al monto elige la moneda en que te pagan. Nido calcula la planilla en soles y convierte el neto a la moneda del presupuesto con una cotización de referencia. Ajusta la pensión y las gratificaciones. Cambia el mes de la boleta para revisar el neto de cada pago. Si tu boleta ya muestra lo que recibiste, elige «Ya es neto» para registrarlo directamente.</p>
+      <p>Si tienes varios sueldos brutos fijos de enero a diciembre, la simulación calcula la quinta categoría sobre el total por persona y la descuenta en el empleo de mayor remuneración. Supone que has informado a tus empleadores como indica <a href="https://orientacion.sunat.gob.pe/obligaciones-si-cuentas-con-mas-de-un-empleador" target="_blank" rel="noreferrer">SUNAT</a>. Los importes netos se suman directamente. Una boleta aislada mantiene su cálculo individual.</p>
       <h3>Crea tus metas</h3>
       <p>Pulsa «Nueva meta» y selecciona una tarjeta. Dale un nombre e indica el monto o pega el enlace público de un anuncio. Comprueba el precio y la moneda. Añade los aportes, elige un plazo y revisa el resumen antes de guardar. Puedes volver a cualquier paso completado.</p>
       <p>Elige «Al contado» para ahorrar el precio completo o «Cuota inicial» para reunir solo el porcentaje que pagarás al comprar. Los gastos de compra se calculan sobre el precio total y se pagan al inicio.</p>

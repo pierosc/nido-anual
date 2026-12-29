@@ -1,4 +1,4 @@
-/** Planilla peruana para un sueldo fijo de enero a diciembre, con un solo empleador.
+/** Planilla peruana para un sueldo fijo de enero a diciembre.
  * Importes en soles salvo el resultado de netPayments. Ver fuentes en Salary.tsx.
  */
 export const flowRates = { habitat: 1.47, integra: 1.55, prima: 1.60, profuturo: 1.69 } as const
@@ -67,6 +67,23 @@ export function annualTax(annualGross: number, uit: number) {
 // hasta qué mes se restan las retenciones anteriores, incluso dentro de un tramo.
 const divisors = [12,12,12,9,8,8,8,5,4,4,4,1]
 
+/** Todos los importes están en céntimos de sol. La base anual incluye gratificaciones ordinarias. */
+export function monthlyTaxes(ordinaryAnnual: number, bonuses: number[], uit: number) {
+  let projected = ordinaryAnnual
+  const withheld = [0]
+  const taxes = divisors.map((divisor, i) => {
+    const baseTax = taxCents(projected, uit)
+    // El redondeo del grupo no debe anticipar más que el impuesto pendiente.
+    const ordinary = Math.min(baseTax - withheld[i], Math.round((baseTax - withheld[12 - divisor]) / divisor))
+    // La bonificación extraordinaria tributa al pagarse y queda en la proyección posterior.
+    projected += bonuses[i]
+    const tax = ordinary + taxCents(projected, uit) - baseTax
+    withheld.push(withheld[i] + tax)
+    return tax
+  })
+  return { taxes, annualGross: projected, annualTax: withheld[12] }
+}
+
 export function payroll(p: Payroll) {
   const r = rates(p)
   const salary = cents(p.gross)
@@ -75,21 +92,14 @@ export function payroll(p: Payroll) {
   const benefit = p.benefit === 'full' ? salary : p.benefit === 'half' ? Math.round(salary / 2) : 0
   const pension = percent(salary, r.contribution)
   const commission = percent(salary, r.commission)
-  let projected = salary * 12 + benefit * 2
-  const withheld = [0]
+  const extras = divisors.map((_, i) => i === 6 || i === 11 ? benefit : 0)
+  const bonuses = extras.map(extra => percent(extra, r.bonus))
+  const { taxes, annualGross, annualTax } = monthlyTaxes(salary * 12 + benefit * 2, bonuses, uit)
   let total = 0
-  const months = divisors.map((divisor, i) => {
+  const months = taxes.map((tax, i) => {
     const insurance = percent(Math.min(salary, cents(r.cap[Math.floor(i / 3)])), r.insurance)
-    const extra = i === 6 || i === 11 ? benefit : 0
-    const bonus = percent(extra, r.bonus)
-    const baseTax = taxCents(projected, uit)
-    // El redondeo del grupo no debe anticipar más que el impuesto pendiente.
-    const ordinary = Math.min(baseTax - withheld[i], Math.round((baseTax - withheld[12 - divisor]) / divisor))
-    // La bonificación extraordinaria tributa al pagarse y queda en la proyección posterior.
-    const additional = taxCents(projected + bonus, uit) - baseTax
-    const tax = ordinary + additional
-    projected += bonus
-    withheld.push(withheld[i] + tax)
+    const extra = extras[i]
+    const bonus = bonuses[i]
     const net = salary + extra + bonus - pension - insurance - commission - tax - other
     total += net
     return {
@@ -98,9 +108,9 @@ export function payroll(p: Payroll) {
       other: other / 100, net: net / 100,
     }
   })
-  return {months, annualGross: projected / 100, annualTax: withheld[12] / 100, annualNet: total / 100}
+  return {months, annualGross: annualGross / 100, annualTax: annualTax / 100, annualNet: total / 100}
 }
 
-export function netPayments(p: Payroll) {
-  return payroll(p).months.map(m => cents(m.net / p.exchange) / 100)
+export function netPayments(p: Payroll, result = payroll(p)) {
+  return result.months.map(m => cents(m.net / p.exchange) / 100)
 }

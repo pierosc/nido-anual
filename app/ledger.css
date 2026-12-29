@@ -226,3 +226,63 @@
 @media (max-width:370px) {
   .ledger-form-pair {grid-template-columns:1fr}
 }
+
+/* Movimientos comparte los controles de año y persona del presupuesto. */
+.movements-page {padding-bottom:36px}
+.movements-note,.movements-add {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.movements-note {color:var(--muted);font-size:.92rem;margin-top:8px}
+.movements-note .text-button {font-size:.88rem;gap:4px}
+.movements-header .annual-actions {flex-wrap:wrap;justify-content:flex-end}
+.movements-header .annual-actions .btn {margin:0}
+.movements-page .ledger-empty {text-align:center;padding:clamp(24px,6vw,74px) 10px;line-height:1.5}
+.movements-page .ledger-empty span {max-width:395px}
+.ledger-form p.project-legend {font-size:.91rem;line-height:1.5}
+@container ledger (max-width:730px) {
+  .movements-page .ledger-filters {margin-top:0}
+}
+@media(max-width:1240px) {
+  .topbar .top-inner .ledger-nav {gap:20px}
+  .topbar .top-inner:has(.ledger-nav) {column-gap:22px}
+  .topbar .top-inner:has(.ledger-nav) .tools {gap:12px}
+  .topbar .top-inner:has(.ledger-nav) .help span {display:none}
+}
+@media(max-width:1050px) and (min-width:841px) {
+  .topbar .top-inner .ledger-nav {gap:17px}
+  .topbar .top-inner .ledger-nav button {font-size:.89rem;gap:6px}
+  .topbar .top-inner .ledger-nav button svg {display:none}
+}
+@media(max-width:840px){
+  .topbar .top-inner .ledger-nav {justify-content:space-between;gap:6px}
+  .movements-header .annual-actions {justify-content:flex-start}
+  .movements-add {margin-left:auto}
+}
+@media(max-width:740px){
+  .movements-header .annual-actions {display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .movements-add {width:100%;margin:0;grid-column:1/-1;gap:8px}
+  .movements-add .btn {flex:1}
+  .movements-header .annual-actions .choice {justify-content:center}
+  .movements-header .annual-actions .choice span {max-width:100%;margin-right:auto}
+  .movements-header:not(:has(.annual-actions>.choice:nth-child(2))) {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .movements-header:not(:has(.annual-actions>.choice:nth-child(2))) .annual-actions {display:contents}
+  .movements-header .annual-actions .choice:first-child {align-self:start}
+}
+@media(max-width:600px){
+  .topbar .top-inner .ledger-nav {display:grid;grid-template-columns:auto auto auto auto;gap:5px;height:61px}
+  .topbar .top-inner .ledger-nav button {flex-direction:column;gap:4px;font-size:.79rem;white-space:nowrap}
+  .topbar .top-inner .ledger-nav button svg {display:block}
+  .topbar .ledger-nav .nav-goals-long {display:none}
+}
+@media(max-width:460px){
+  .movements-add .btn {font-size:.84rem;padding:0 8px;min-height:40px;gap:4px}
+  .movements-add .btn svg {width:16px;height:16px}
+  .movements-header .movements-note {display:grid;justify-items:start;gap:7px}
+}
+@media(max-width:390px){
+  .movements-add .btn {padding:0 4px;font-size:.805rem}
+  .movements-add .btn svg {display:none}
+}
+@media(max-width:360px){
+  .topbar .top-inner .ledger-nav button {font-size:.72rem}
+  .topbar .top-inner:has(.ledger-nav) {column-gap:8px}
+  .topbar .top-inner:has(.ledger-nav) .tools {gap:7px}
+}

@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
-import { loadRates, type FxRates } from './exchange'
-import { originalSalary, salaryCurrencies, salaryMoney } from './salaryMoney'
+import { useState } from 'react'
+import { salaryCurrencies } from './salaryMoney'
+import type { Salaries } from './useSalaries'
 import { Calculator, ChevronDown, Wallet } from 'lucide-react'
 import { Amount, Choice } from './controls'
-import { type Budget, type Entry, monthNames } from './budget'
-import { defaultPayroll, netPayments, payroll, rates, type Payroll, type Pension } from './payroll'
+import { monthNames } from './budget'
+import { rates, type Payroll, type Pension } from './payroll'
 import { money, num, symbol } from './model'
 import '../app/salary.css'
 
@@ -13,43 +13,7 @@ const options: [string,string][] = [
   ['prima','Prima · Flujo'], ['profuturo','Profuturo · Flujo'],
 ]
 const pen = (value:number) => 'S/ ' + value.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})
-export function useSalary(budget: Budget, entry?: Entry) {
-  const [original] = useState(()=>originalSalary(budget.currency,entry))
-  const [grossMode, setMode] = useState(entry ? !!entry.payroll : budget.currency === 'PEN')
-  const [form, setForm] = useState<Payroll>(()=>({
-    ...(entry?.payroll??defaultPayroll(budget.year)),gross:original.gross
-  }))
-  const [net,setNet]=useState(original.net)
-  const [unit,setUnit]=useState(original.unit)
-  const [quotes,setQuotes]=useState<FxRates>()
-  const [failed,setFailed]=useState(false)
-  const [attempt,retry]=useState(0)
-  const {currency}=budget
-  const {config,converted,netSalary,missing,amount}=salaryMoney({original,unit,budget:currency,grossMode,form,net},quotes)
-  useEffect(()=>{
-    if(!missing)return
-    let current=true
-    setFailed(false)
-    loadRates(unit,currency).then(table=>{if(current)setQuotes(table)})
-      .catch(()=>{if(current)setFailed(true)})
-    return ()=>{current=false}
-  },[missing,unit,currency,attempt])
-  const update = (part: Partial<Payroll>) => setForm(prev => ({...prev, ...part}))
-  const result = payroll(config)
-  const payments = missing ? [] : netPayments(config)
-  const error = missing ? 'fx' : !grossMode ? net>0&&converted<=0?'small':'' :
-    !form.gross ? 'gross' : !config.uit ? 'uit' :
-    result.months.some(m => m.net <= 0) || payments.some(n => n <= 0 || !Number.isSafeInteger(Math.round(n * 100))) ? 'net' : ''
-  function mode(gross:boolean) {
-    if(gross&&!form.gross)update({gross:net})
-    if(!gross&&!net&&form.gross)setNet(form.gross)
-    setMode(gross)
-  }
-  return {grossMode, mode, form, config, update, payments, result, error, currency, unit, setUnit,
-    net, setNet, amount, converted, netSalary, missing, failed, setQuotes, retry:()=>retry(n=>n+1)}
-}
-
-type State = ReturnType<typeof useSalary>
+type State = Salaries['jobs'][number]
 export function SalaryMode({s}:{s:State}) {
   return <div className="salary-mode">
     <div role="group" aria-label="Importe del sueldo">
@@ -144,7 +108,7 @@ export function SalarySlip({s, month, preview, onPreview}:{
         options={monthNames.map((name,i)=>[String(i+1),name])} onSelect={v=>(onPreview??select)(+v)}/>}
     </div>
     <div className="pay-net" aria-live="polite">
-      <span>Neto estimado de {monthNames[index].toLowerCase()}</span>
+      <span>Neto estimado de planilla · {monthNames[index]}</span>
       <strong>{ready ? pen(m.net) : 'S/ —'}</strong>
       {currency !== 'PEN' && ready && <b>{money(s.payments[index], currency)} {currency} en tu presupuesto</b>}
       {!ready && <small>{s.missing ? 'Pendiente de conversión.' : 'Completa los datos para ver tu pago.'}</small>}
@@ -163,18 +127,19 @@ export function SalarySlip({s, month, preview, onPreview}:{
     </dl>
       <small>{month ? 'Solo se registrará el neto de este mes.' :
       p.benefit==='none' ? 'Se guardarán los 12 pagos netos.' : 'Los pagos de julio y diciembre ya incluyen las gratificaciones.'}
-      {' '}Se estima un sueldo fijo todo el año con un solo empleador.</small>
+      {' '}{s.slip?.combined?(s.slip.primary?'Este trabajo retiene la quinta de tus sueldos brutos fijos.':'La quinta conjunta se descuenta en el trabajo de mayor sueldo bruto.'):'Proyección de un sueldo fijo todo el año.'}</small>
     <details>
       <summary>Cómo se calcula<ChevronDown size={15}/></summary>
       <small>Se asume que resides en Perú y que el bruto ingresado es tu remuneración asegurable. La empresa aporta a EsSalud. El porcentaje de bonificación se suma a la gratificación.</small>
-      <small>La proyección anual de {pen(result.annualGross)} incluye las gratificaciones y los bonos elegidos.
-        Tras deducir 7 UIT ({pen(p.uit*7)}), se aplican tasas por tramo de 8 %, 14 %, 17 %, 20 % y 30 %.
-        La quinta anual estimada es {pen(result.annualTax)}. La retención se ajusta en cada periodo.</small>
+      <small>La base anual estimada {s.slip?.combined?'de los trabajos en conjunto ':''}es {pen(s.slip?.annualGrossPEN??result.annualGross)}. Incluye las gratificaciones y bonificaciones de planilla que configuraste.
+        Tras deducir 7 UIT ({pen((s.slip?.uit??p.uit)*7)}), se aplican tasas por tramo de 8 %, 14 %, 17 %, 20 % y 30 %.
+        La quinta anual estimada es {pen(s.slip?.annualTaxPEN??result.annualTax)}. La retención se ajusta en cada periodo.</small>
       {p.pension!=='onp' && <small>El seguro se calcula sobre un máximo de {pen(r.cap[Math.floor(index/3)])} este mes.
         {p.pension==='saldo' && ' La comisión por saldo se cobra del fondo.'}</small>}
       <small>Otros descuentos se restan cada mes después de impuestos. Si cambiaste de empleo o recibes pagos variables, revisa tu boleta y registra el neto real.</small>
       <div className="pay-links">
         <a href="https://personas.sunat.gob.pe/trabajador-dependiente/como-me-deben-hacer-retencion-impuesto" target="_blank" rel="noreferrer">SUNAT</a>
+        {s.slip?.combined&&<a href="https://orientacion.sunat.gob.pe/obligaciones-si-cuentas-con-mas-de-un-empleador" target="_blank" rel="noreferrer">Varios empleadores</a>}
         <a href="https://www.sunat.gob.pe/indicestasas/uit.html" target="_blank" rel="noreferrer">UIT</a>
         <a href="https://orientacion.sunat.gob.pe/08-tasa-y-calculo-del-aporte-al-snp-onp" target="_blank" rel="noreferrer">ONP</a>
         <a href="https://www.sbs.gob.pe/app/spp/empleadores/comisiones_spp/paginas/comision_prima.aspx" target="_blank" rel="noreferrer">AFP</a>

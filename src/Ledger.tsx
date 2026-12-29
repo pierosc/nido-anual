@@ -1,20 +1,22 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  ChevronLeft, ChevronRight, ListFilter, Pencil, Plus, ReceiptText, Search, Target,
+  ChevronLeft, ChevronRight, ListFilter, Pencil, Plus, Search, Target,
   Trash2, Users, X,
 } from 'lucide-react'
 import { MonthlyExpenses, monthOptions, periodLabel, type Template } from './MonthlyExpenses'
 import { BirthdayCalendar, BirthdayForm, type BirthdayDate } from './BirthdayCalendar'
 import { appliesIn, intervalOf, monthNames, occurrences, paymentFrequency, scheduledDay, summarize, withPayroll, type Budget, type Entry, type Member } from './budget'
-import { SalaryAmount, SalaryInputs, SalaryMode, SalarySlip, useSalary } from './Salary'
-import { netPayments } from './payroll'
+import { SalaryAmount, SalaryInputs, SalaryMode, SalarySlip } from './Salary'
+import { useSalary } from './useSalaries'
+import { payrollForEntries } from './multiPayroll'
 import { focusInvalid, Amount, Choice, Dialog, Heading } from './controls'
 import { money, symbol } from './model'
 import '../app/ledger.css'
 
-export type LedgerAction = 'addEntry' | 'addIncome' | 'addMember' | null
+export type LedgerAction = 'addEntry' | 'addIncome' | 'freelance' | 'addMember' | null
 type Props = {
   ledgerMonth?: number
+  movements: boolean
   children?: ReactNode
   budget: Budget
   selected: string
@@ -29,10 +31,24 @@ type Editor = Row & { remove: boolean }
 const months = ['Cada mes', ...monthNames]
 const categories = {
   expense: ['Vivienda', 'Alimentación', 'Transporte', 'Salud', 'Educación', 'Ocio', 'Suscripciones', 'Servicios', 'Deudas', 'Otros'],
-  income: ['Sueldo', 'Bonificaciones', 'Trabajo independiente', 'Inversiones', 'Otros'],
+  income: ['Sueldo', 'Bonificaciones', 'Utilidades', 'Comisión', 'Freelance', 'Trabajo independiente', 'Inversiones', 'Otros'],
 }
 const pageSize = 6
 const normalize = (text:string) => text.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+function fixedJob(entry:Entry){
+  return entry.kind==='income' && entry.category==='Sueldo' && entry.month===0
+}
+
+// Al retirar un trabajo desde Movimientos, los cobros puntuales siguen en su mes.
+function detachJob(entries:Entry[], jobId:string){
+  return entries.map(entry=>{
+    if(entry.jobId!==jobId)return entry
+    const independent={...entry}
+    delete independent.jobId
+    return independent
+  })
+}
 
 function MemberForm({ person, budget, close, save }: {
   person?: Member, budget: Budget, close: () => void, save: (person: Member) => void
@@ -67,25 +83,31 @@ function MemberForm({ person, budget, close, save }: {
   </Dialog>
 }
 
-function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
-  monthly: Template | null,
+function EntryForm({ budget, owner, entry, income, monthly, close, save, freelance, period }: {
+  monthly: Template | null, freelance:boolean, period:number,
   budget: Budget, owner: string, entry?: Entry, income: boolean, close: () => void, save: (id: string, entry: Entry) => void
 }) {
   const [person, setPerson] = useState(owner || budget.people[0]?.id || '')
-  const [draft, setDraft] = useState<Entry>(entry || { id: '', name: monthly?.name ?? '', amount: 0, month: 0,
-    kind: income ? 'income' : 'expense', category: income ? 'Sueldo' : monthly?.category ?? 'Otros' })
+  const now = new Date()
+  const singleMonth = period || (budget.year === now.getFullYear() ? now.getMonth()+1 : 1)
+  const [draft, setDraft] = useState<Entry>(entry || {
+    id: '', name: monthly?.name ?? '', amount: 0, month: freelance ? singleMonth : 0,
+    kind: income || freelance ? 'income' : 'expense',
+    category: freelance ? 'Freelance' : income ? 'Sueldo' : monthly?.category ?? 'Otros',
+  })
+  const project = draft.kind === 'income' && draft.category === 'Freelance'
   const patch = (part: Partial<Entry>) => setDraft(previous => ({ ...previous, ...part }))
   const [attempted, setAttempted] = useState(false)
-  const salary = useSalary(budget, entry)
   const isSalary = draft.kind === 'income' && draft.category === 'Sueldo'
+  const siblings = budget.people.find(p=>p.id===person)?.entries??[]
+  const salary = useSalary(budget, entry, isSalary?{siblings,month:draft.month}:undefined)
+  const jobs = draft.kind==='income'&&!isSalary&&!project&&draft.month?
+    siblings.filter(e=>fixedJob(e)&&e.id!==entry?.id):[]
   const gross = isSalary && salary.grossMode
-  const otherSalary = gross && budget.people.find(p => p.id === person)?.entries.some(e =>
-    e.id !== entry?.id && e.kind === 'income' && e.category === 'Sueldo' &&
-    (!draft.month || !e.month || e.month === draft.month))
   const recurring = draft.month === 0 && draft.kind === 'expense'
   const { firstMonth = 1, lastMonth = 12 } = draft
   const count = lastMonth - firstMonth + 1
-  const title = monthly ? (entry ? 'Editar gasto mensual' : 'Agregar gasto mensual') :
+  const title = freelance ? 'Ingreso freelance' : monthly ? (entry ? 'Editar gasto mensual' : 'Agregar gasto mensual') :
     (entry ? 'Editar movimiento' : 'Agregar movimiento')
   const names = Array.from(new Set([...categories[draft.kind], ...budget.people.flatMap(p =>
     p.entries.filter(item => item.kind === draft.kind && !scheduledDay(item)).map(item => item.category))]))
@@ -93,12 +115,14 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
     e.preventDefault()
     setAttempted(true)
     if (!draft.name.trim() && !isSalary) return focusInvalid('ledger-name')
+    if (gross&&salary.invalidPeer&&!salary.error)return focusInvalid('pay-gross')
     if (isSalary && salary.error) {
       return focusInvalid(!gross?'ledger-amount':salary.error==='net'?'pay-other':salary.error==='uit'?'pay-uit':'pay-gross')
     }
     if (!gross && (isSalary?salary.net:draft.amount) <= 0) return focusInvalid('ledger-amount')
     if (recurring && count < 1) return
     const next = { ...draft, id: entry?.id ?? crypto.randomUUID(), name: draft.name.trim() || 'Sueldo' }
+    if (!jobs.some(e=>e.id===next.jobId)) delete next.jobId
     if (!recurring || entry?.amount !== next.amount || entry?.name !== next.name) delete next.estimate
     if (!recurring) {
       delete next.firstMonth
@@ -116,7 +140,8 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
   return <Dialog title={title} close={close}>
     <form className={gross ? 'salary-layout' : undefined} onSubmit={submit}>
       <div className="ledger-form">
-        {!monthly && <div className="ledger-switch" role="group" aria-label="Tipo de movimiento">
+        {freelance&&<p className="project-legend">Registra el monto neto cuando sepas cuánto cobraste. Solo se sumará al mes que elijas.</p>}
+        {!monthly && !freelance && <div className="ledger-switch" role="group" aria-label="Tipo de movimiento">
           {(['income','expense'] as const).map(kind => <button key={kind} type="button"
             aria-pressed={draft.kind === kind} onClick={() => {if (draft.kind !== kind) patch({kind, category: kind === 'income' ? 'Sueldo' : 'Otros'})}}>
             {kind === 'income' ? 'Ingreso' : 'Gasto'}
@@ -124,7 +149,7 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
         </div>}
         <label>Concepto<input id="ledger-name" className="control" autoFocus required={!isSalary} maxLength={70}
           aria-invalid={attempted && !isSalary && !draft.name.trim()}
-          value={draft.name} placeholder={isSalary ? 'Sueldo' : draft.kind === 'income' ? 'Ej. Bono' : 'Ej. Alquiler'}
+          value={draft.name} placeholder={project ? 'Ej. Diseño de una web' : isSalary ? 'Sueldo' : draft.kind === 'income' ? 'Ej. Bono' : 'Ej. Alquiler'}
           onChange={e => patch({ name: e.target.value })}/></label>
         {attempted && !isSalary && !draft.name.trim() && <small role="alert" className="error">Escribe el concepto del pago.</small>}
         <div className="ledger-form-pair">
@@ -134,22 +159,32 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
               <span>{budget.people.find(p => p.id === person)?.name}</span>
             </Choice>
           </div>
-          <div><label>Categoría</label>
+          {!freelance&&<div><label>Categoría</label>
             <Choice className="control" label="Categoría" value={draft.category} options={names.map(name => [name,name])}
-              onSelect={category => patch({category})}><span>{draft.category}</span></Choice>
-          </div>
+              onSelect={category => patch(category==='Freelance'?{category,month:draft.month||singleMonth}:{category})}><span>{draft.category}</span></Choice>
+          </div>}
+          {freelance&&<div><label>Mes de cobro</label>
+            <Choice className="control" label="Frecuencia" value={String(draft.month)}
+              options={monthOptions} onSelect={m=>patch({month:+m})}/>
+          </div>}
           {isSalary && <SalaryMode s={salary}/>}
           {isSalary&&!gross&&<SalaryAmount s={salary} id="ledger-amount" label="Monto neto" required attempted={attempted}/>}
-          {!isSalary && <div className={monthly ? 'cost-amount' : undefined}>
-            <label htmlFor="ledger-amount">{monthly ? 'Monto mensual' : 'Monto'}</label>
+          {!isSalary && <div className={monthly || freelance ? 'cost-amount' : undefined}>
+            <label htmlFor="ledger-amount">{project?'Monto neto':monthly ? 'Monto mensual' : 'Monto'}</label>
             <Amount id="ledger-amount" label="Monto" value={draft.amount} prefix={symbol(budget.currency)}
               required error={attempted && draft.amount <= 0 ? 'Indica un monto mayor que cero.' : undefined}
-              suffix={monthly ? budget.currency : undefined} onValue={amount => patch({amount})}/>
+              suffix={monthly || project ? budget.currency : undefined} onValue={amount => patch({amount})}/>
           </div>}
           {gross && <SalaryInputs s={salary} attempted={attempted}/>}
-          {!monthly && <div className="entry-frequency"><label>Frecuencia</label>
+          {!monthly && !freelance && <div className="entry-frequency"><label>{project?'Mes de cobro':'Frecuencia'}</label>
             <Choice className="control" label="Frecuencia" value={String(draft.month)}
-              options={months.map((name,index) => [String(index), name])} onSelect={m => patch({month:Number(m)})}/>
+              options={project&&entry?.month!==0 ? monthOptions : months.map((name,index) => [String(index), name])} onSelect={m => patch({month:Number(m)})}/>
+          </div>}
+          {jobs.length>0&&<div className="entry-frequency">
+            <label>Trabajo asociado</label>
+            <Choice label="Trabajo asociado" className="control" value={draft.jobId??''}
+              options={[['','Sin asociar'],...jobs.map(e=>[e.id,e.name] as [string,string])]}
+              onSelect={jobId=>patch({jobId})}/>
           </div>}
           {recurring && <>
             <div><label>Desde</label>
@@ -162,7 +197,7 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
             </div>
           </>}
         </div>
-        {otherSalary && <small role="alert" className="pay-warning">Ya hay un sueldo para esta persona en el mismo periodo. Si lo registras otra vez, se sumarán ambos. La estimación de quinta considera un solo empleador.</small>}
+        {gross&&salary.invalidPeer&&!salary.error&&<small role="alert" className="pay-warning">La quinta conjunta dejaría el sueldo principal sin saldo. Revisa los montos y descuentos de los trabajos.</small>}
         {gross ? null : recurring ? count < 1 ?
           <small role="alert" className="error">El mes final debe ser igual o posterior al mes de inicio.</small> :
           <div className="cost-preview" aria-live="polite">
@@ -180,35 +215,41 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
   </Dialog>
 }
 
-export function Ledger({ children, budget, ledgerMonth, selected, select, commit, startGoal, action, setAction }: Props) {
+export function Ledger({ children, budget, movements, ledgerMonth, selected, select, commit, startGoal, action, setAction }: Props) {
   const [monthly, setMonthly] = useState<Template | null>(null)
   const [birthday, setBirthday] = useState<BirthdayDate | null>(null)
   const [calendarMonth, setCalendarMonth] = useState<number | null>(null)
   const [editor, edit] = useState<Editor | null>(null)
   const [search, setSearch] = useState('')
   const [kind, setKind] = useState('')
-  const [period, setPeriod] = useState('')
+  const panel = useRef<HTMLElement>(null)
+  const [period, setPeriod] = useState(String(ledgerMonth??''))
   const [page, setPage] = useState(0)
   const { people, currency } = budget
   const amount = (value:number) => (value < 0 ? '−' : '') + money(Math.abs(value), currency)
-  const included = people.filter(person => !selected || person.id === selected)
+  const included = useMemo(()=>people.filter(person => !selected || person.id === selected),[people,selected])
   const hasEntries = included.some(person => person.entries.length > 0)
-  const summary = summarize(included)
+  const summary = useMemo(()=>summarize(included),[included])
+  const paymentTable = useMemo(()=>movements ? new Map(included.map(person=>
+    [person.id,payrollForEntries(person.entries)])) : null,[movements,included])
   const query = normalize(search)
-  const entries = included.flatMap(person => person.entries.map(entry => ({person, entry}))).filter(({entry, person}) =>
+  const entries = movements ? included.flatMap(person => {
+    const jobs=new Map(person.entries.filter(fixedJob).map(entry=>[entry.id,entry.name]))
+    return person.entries.map(entry=>({
+      person,entry,job:entry.jobId?jobs.get(entry.jobId):undefined,
+      value:paymentTable?.get(person.id)?.get(entry.id)?.payments[(+period||entry.month||1)-1]??entry.amount,
+    }))
+  }).filter(({entry, person, job}) =>
     (!kind || kind === entry.kind) &&
     (!period || appliesIn(entry, +period)) &&
-    (!query || normalize([entry.name, entry.category, person.name].join(' ')).includes(query)))
+    (!query || normalize([entry.name, entry.category, person.name, job].join(' ')).includes(query))) : []
+  const linkedExtras=editor?.entry&&fixedJob(editor.entry)&&editor.person.entries.some(item=>item.jobId===editor.entry?.id)
   const pages = Math.ceil(entries.length / pageSize)
   const current = Math.max(0, Math.min(page, pages - 1))
   const start = current * pageSize
-  useEffect(() => resetFilters(), [selected, budget.year])
+  useEffect(() => setPage(0), [selected])
   useEffect(()=>{
-    if(!ledgerMonth)return
-    setCalendarMonth(ledgerMonth)
-    setPeriod(String(ledgerMonth))
-    const frame=requestAnimationFrame(()=>document.getElementById('ledger-entries')?.focus())
-    return ()=>cancelAnimationFrame(frame)
+    if(ledgerMonth) panel.current?.focus({preventScroll:true})
   },[ledgerMonth])
 
   function close() { setBirthday(null); setMonthly(null); edit(null); setAction(null) }
@@ -222,10 +263,12 @@ export function Ledger({ children, budget, ledgerMonth, selected, select, commit
   function saveEntry(owner: string, entry: Entry) {
     const next = people.map(person => {
       const source = editor?.person.id === person.id
-      if (source && person.id === owner) {
-        return { ...person, entries: person.entries.map(item => item.id === entry.id ? entry : item) }
+      if (source) {
+        const entries=person.id===owner?person.entries.map(item => item.id === entry.id ? entry : item):
+          person.entries.filter(item => item.id !== entry.id)
+        const detach=linkedExtras&&(person.id!==owner||!fixedJob(entry))
+        return {...person,entries:detach ? detachJob(entries,entry.id) : entries}
       }
-      if (source) return { ...person, entries: person.entries.filter(item => item.id !== entry.id) }
       if (person.id === owner) return { ...person, entries: [entry, ...person.entries] }
       return person
     })
@@ -247,8 +290,9 @@ export function Ledger({ children, budget, ledgerMonth, selected, select, commit
     if (!editor) return
     const { person, entry } = editor
     if (entry) {
-      commit({ ...budget, people: people.map(p => p.id !== person.id ? p :
-        { ...p, entries: p.entries.filter(item => item.id !== entry.id) }) })
+      const kept=person.entries.filter(item=>item.id!==entry.id)
+      const entries=linkedExtras ? detachJob(kept,entry.id) : kept
+      commit({ ...budget, people: people.map(p => p.id !== person.id ? p : { ...p,entries }) })
     } else if (people.length > 1) {
       commit({ ...budget, people: people.filter(p => p.id !== person.id) })
       if (selected === person.id) select('')
@@ -277,6 +321,7 @@ export function Ledger({ children, budget, ledgerMonth, selected, select, commit
     </div>
   }
   return <>
+    {!movements&&<>
     <BirthdayCalendar people={included} currency={currency} year={budget.year} month={calendarMonth}
       select={setCalendarMonth} add={setBirthday} controls={(person,entry) => buttons({person,entry})}/>
     <MonthlyExpenses people={included} cur={currency} year={budget.year} summary={summary}
@@ -323,9 +368,8 @@ export function Ledger({ children, budget, ledgerMonth, selected, select, commit
       </div>
       </>}
     </section>
-    {hasEntries && <section className="panel ledger-panel" id="ledger-entries" tabIndex={-1} aria-label="Movimientos">
-      <Heading icon={ReceiptText} tool={<button className="text-button ledger-add" onClick={() => setAction('addEntry')}>
-        <Plus size={17}/>Agregar movimiento</button>}>Movimientos</Heading>
+    </>}
+    {movements && <section className="panel ledger-panel" id="ledger-entries" ref={panel} tabIndex={-1} aria-label="Movimientos">
       <div className="ledger-filters">
         <div className="control"><Search size={17}/><input aria-label="Buscar movimientos" placeholder="Buscar concepto, categoría o persona"
           value={search} onChange={e => { setSearch(e.target.value); setPage(0) }}/>
@@ -339,14 +383,14 @@ export function Ledger({ children, budget, ledgerMonth, selected, select, commit
       {entries.length ? <>
         <table className="ledger-table ledger-entries">
           <thead><tr><th>Concepto</th><th>Persona</th><th>Categoría</th><th>Frecuencia</th><th>Monto</th><th aria-label="Acciones"/></tr></thead>
-          <tbody>{entries.slice(start, start + pageSize).map(({ person, entry }) =>
+          <tbody>{entries.slice(start, start + pageSize).map(({ person, entry, job, value }) =>
             <tr key={person.id + '/' + entry.id}>
-              <th scope="row">{entry.name}</th>
+              <th scope="row">{entry.name}{job&&<small className="pay-label">{job}</small>}</th>
               <td>{person.name}</td>
               <td>{entry.category}</td>
               <td>{frequency(entry)}</td>
-              <td className={entry.kind === 'income' ? 'ledger-positive' : 'ledger-expense'}>
-                {entry.kind === 'income' ? '+' : '−'}{money(entry.payroll && period ? netPayments(entry.payroll)[+period - 1] : entry.amount,currency)}
+              <td className={entry.kind === 'income'&&value>=0 ? 'ledger-positive' : 'ledger-expense'}>
+                {entry.kind === 'income'&&value>=0 ? '+' : '−'}{money(Math.abs(value),currency)}
                 {entry.payroll && <small className="pay-label">Neto de {monthNames[(+period || entry.month || 1)-1]?.toLowerCase()}</small>}</td>
               <td>{buttons({person, entry})}</td>
             </tr>)}</tbody>
@@ -361,21 +405,22 @@ export function Ledger({ children, budget, ledgerMonth, selected, select, commit
         </div>
       </> : <div className="ledger-empty">
         {kind || search || period ? <>Sin resultados <button className="text-button" onClick={resetFilters}><ListFilter size={16}/>Quitar filtros</button></> :
-          'Agrega tus ingresos y gastos para completar el presupuesto.'}
+          <span>Todavía no hay movimientos. Pulsa «Agregar movimiento» para registrar un ingreso o gasto.</span>}
       </div>}
     </section>}
     {editor?.remove ? <Dialog title={editor.entry&&intervalOf(editor.entry)>0 ? 'Eliminar pago programado' : editor.entry ? 'Eliminar movimiento' : 'Eliminar persona'} close={close}>
       <p>{editor.entry&&scheduledDay(editor.entry) ? 'Se eliminará «' + editor.entry.name + '» con todas sus fechas de ' + budget.year + ' por un total de ' + amount(editor.entry.amount*occurrences(editor.entry,budget.year).length) + '.' :
         editor.entry ? 'Se eliminará «' + editor.entry.name + '» de ' + editor.person.name + (editor.entry.month ? '.' : ' de todos los meses del periodo.') :
         'Se eliminará a ' + editor.person.name + ' y todos sus movimientos de ' + budget.year + '.'} No se puede deshacer.</p>
+      {linkedExtras&&<p>Los pagos adicionales de este trabajo se conservarán como ingresos independientes en sus meses de cobro.</p>}
       <div className="actions">
         <button className="btn ghost" onClick={close}>Cancelar</button>
         <button className="btn danger" onClick={remove}>Eliminar</button>
       </div>
     </Dialog> : birthday ?
       <BirthdayForm budget={budget} owner={editor?.person.id || selected} entry={editor?.entry} date={birthday} close={close} save={saveEntry}/> :
-      action === 'addEntry' || action === 'addIncome' || monthly || editor?.entry ?
-      <EntryForm monthly={monthly} budget={budget} owner={editor?.person.id || selected} entry={editor?.entry} income={action === 'addIncome'} save={saveEntry} close={close}/> :
+      action === 'addEntry' || action === 'addIncome' || action === 'freelance' || monthly || editor?.entry ?
+      <EntryForm monthly={monthly} freelance={action==='freelance'} period={+period} budget={budget} owner={editor?.person.id || selected} entry={editor?.entry} income={action === 'addIncome'} save={saveEntry} close={close}/> :
       action === 'addMember' || editor ? <MemberForm budget={budget} person={editor?.person} save={saveMember} close={close}/> : null}
   </>
 }

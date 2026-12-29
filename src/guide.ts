@@ -28,15 +28,14 @@ export function dateIssue(rows:DateRow[], year:number) {
   }
 }
 
-type Section = 'income'|'daily'|'fixed'|'birthday'
+type Section = 'daily'|'fixed'|'birthday'
 type Suggestion = { key:string, label:string, category:string, section:Section, frequency?:Estimate['frequency'], days?:number, aliases?:string[] }
 export type GuideRow = Suggestion & Estimate & {entry:Entry, from:number, to:number}
 export type GuideDraft = {
-  wage:Entry, net:number, saved:number, extras:Entry[], rows:GuideRow[], dates:DateRow[], untouched:Entry[]
+  wage:Entry, additionalWages:Entry[], net:number, saved:number, extras:Entry[], rows:GuideRow[], dates:DateRow[], untouched:Entry[]
 }
 
 const suggestions:Suggestion[]=[
-  {key:'otherIncome',label:'Otros ingresos mensuales',category:'Otros',section:'income'},
   {key:'work',label:'Movilidad al trabajo',category:'Transporte',section:'daily',frequency:'day',days:5,
     aliases:['Transporte diario','Movilidad','Transporte al trabajo']},
   {key:'food',label:'Comida',category:'Alimentación',section:'daily',frequency:'day',days:7,
@@ -72,10 +71,12 @@ export function createFixedRow(category:string,name=''):GuideRow {
     value:0,frequency:'month',days:7}
 }
 
-export function newExtra(name:string, month:number, regularNet:number):Entry {
+export const newWage=()=>fresh('Sueldo','Sueldo','income')
+
+export function newExtra(name:string, month:number, regularNet:number, jobId?:string):Entry {
   const salary=name==='Sueldo extra'
-  return {...fresh(name,salary||name==='Bono'?'Bonificaciones':'Otros','income'),
-    month,amount:salary?regularNet:0}
+  return {...fresh(name,salary||name==='Bono'?'Bonificaciones':name==='Utilidades'||name==='Comisión'?name:'Otros','income'),
+    month,amount:salary?regularNet:0,...(jobId?{jobId}:{})}
 }
 
 export function extraIssue(extras:Entry[]){
@@ -90,9 +91,8 @@ const spansYear=(e:Entry)=>e.month===0&&(e.firstMonth??1)===1&&(e.lastMonth??12)
 
 export function beginGuide(person:Member,year:number):GuideDraft {
   const rest=new Set(person.entries)
-  const salary=person.entries.find(e=>e.kind==='income'&&e.category==='Sueldo'&&spansYear(e))
-  const wage=salary??fresh('Sueldo','Sueldo','income')
-  rest.delete(wage)
+  const [wage=newWage(),...additionalWages]=person.entries.filter(e=>e.kind==='income'&&e.category==='Sueldo'&&spansYear(e))
+  for(const job of [wage,...additionalWages])rest.delete(job)
   // Solo importes netos puntuales. Los sueldos con su propia boleta se editan en Movimientos.
   const extras:Entry[]=[]
   for(const e of rest)if(e.kind==='income'&&e.month>0&&e.month<=12&&!e.payroll&&!e.netSalary&&e.category!=='Sueldo'){
@@ -106,7 +106,7 @@ export function beginGuide(person:Member,year:number):GuideDraft {
     rest.delete(e)
   }
   function row(item:Suggestion,existing?:Entry):GuideRow {
-    const entry=existing??fresh(item.label,item.category,item.section==='income'?'income':'expense')
+    const entry=existing??fresh(item.label,item.category,'expense')
     const [from,to]=entryRange(entry)
     const estimate=entry.estimate
     const daily=item.section==='daily'
@@ -119,7 +119,7 @@ export function beginGuide(person:Member,year:number):GuideDraft {
   const rows=suggestions.map(item=>{
     const labels=[item.label,...(item.aliases??[])].map(simplify)
     const existing=Array.from(rest).find(e=>e.month===0&&!e.payroll&&!e.customFixed&&
-      e.kind===(item.section==='income'?'income':'expense')&&labels.includes(simplify(e.name)))
+      e.kind==='expense'&&labels.includes(simplify(e.name)))
     if(existing)rest.delete(existing)
     return row(item,existing)
   })
@@ -128,7 +128,7 @@ export function beginGuide(person:Member,year:number):GuideDraft {
     rows.push(row({key:'custom-'+e.id,label:e.name,category:e.category,section:'fixed'},e))
     rest.delete(e)
   }
-  return {wage,net:wage.amount,saved:person.saved,extras,rows,dates:dates.sort((a,b)=>a.date.localeCompare(b.date)),untouched:[...rest]}
+  return {wage,additionalWages,net:wage.amount,saved:person.saved,extras,rows,dates:dates.sort((a,b)=>a.date.localeCompare(b.date)),untouched:[...rest]}
 }
 
 export function monthlyAmount(row:GuideRow):number {
@@ -160,13 +160,16 @@ export function datedEntry(row:DateRow):Entry|undefined {
     ...(intervalMonths===undefined?{}:{intervalMonths}),...(desiredDay?{desiredDay}:{})}
 }
 
-export function guideEntries(draft:GuideDraft,payroll?:Payroll):Entry[] {
-  const {wage,net,dates,rows,untouched}=draft
+function fixedSalaries({wage,net,additionalWages}:GuideDraft,payroll?:Payroll):Entry[] {
   const salary={...wage,amount:net}
   delete salary.payroll
-  const entries=untouched.slice()
-  if(payroll)entries.push(withPayroll(salary,payroll))
-  else if(net>0)entries.push(salary)
+  const first=payroll?[withPayroll(salary,payroll)]:net>0?[salary]:[]
+  return [...first,...additionalWages]
+}
+
+export function guideEntries(draft:GuideDraft,payroll?:Payroll,wages=fixedSalaries(draft,payroll)):Entry[] {
+  const {dates,rows,untouched}=draft
+  const entries=[...untouched,...wages]
   for(const e of draft.extras)if(e.amount>0)entries.push({...e,name:e.name.trim()})
   for(const row of rows)if(row.value>0&&row.to>=row.from)entries.push(recurring(row))
   for(const row of dates){
@@ -179,7 +182,7 @@ export function guideEntries(draft:GuideDraft,payroll?:Payroll):Entry[] {
 /** Convertir también las filas nuevas o incompletas sin perder el paso o los identificadores. */
 export function convertGuide(draft:GuideDraft,currency:string,rate:number,from?:string,quotes?:FxRates):GuideDraft{
   const {convert,convertEntry}=budgetConverter(currency,rate,from,quotes)
-  return {...draft,net:convert(draft.net),wage:convertEntry(draft.wage),saved:convert(draft.saved),
+  return {...draft,net:convert(draft.net),wage:convertEntry(draft.wage),additionalWages:draft.additionalWages.map(convertEntry),saved:convert(draft.saved),
     extras:draft.extras.map(convertEntry),
     dates:draft.dates.map(row=>({...row,amount:convert(row.amount)})),
     rows:draft.rows.map(row=>{
