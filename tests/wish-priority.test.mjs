@@ -1,9 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { compareWishes, defaults, readWishes, selectedWishes, upsertWish } from '../src/wishes/list.ts'
+import { compareWishes, defaults, newWish, readWishes, selectedWishes, upsertWish } from '../src/wishes/list.ts'
 
 const wish=(id,priority,purchased=false)=>({
   id,name:id,groupId:'collection',currency:'PEN',price:0,included:false,purchased,priority
+})
+
+test('un deseo nuevo usa el grupo abierto y en Todos sugiere el del último producto añadido',()=>{
+  assert.equal(newWish(defaults,'','PEN').groupId,'collection')
+  const first=upsertWish(defaults,wish('Figura',3))
+  const data=upsertWish(first,{...wish('Polo',1),groupId:'clothes'})
+  assert.equal(newWish(data,'tech','PEN').groupId,'tech')
+  assert.equal(newWish(data,'','PEN').groupId,'clothes')
+  assert.equal(newWish(data,'eliminado','PEN').groupId,'clothes')
+  assert.equal(newWish(data,'clothes','PEN').priority,undefined)
 })
 
 test('solo las prioridades 1, 2 y 3 se conservan al leer o escribir deseos',()=>{

@@ -3,6 +3,22 @@
 .wish-priority svg{color:#8895ad;stroke-width:1.7}
 .wish-priority svg[fill=currentColor]{color:#be7610;fill:#ffb54b}
 .wish-priority button:focus-visible{outline-offset:-2px}
+.wish-group-priority{display:grid;grid-template-columns:minmax(0,1fr) 138px;gap:12px;align-items:end}
+.wish-group-priority:has(.wish-inline){grid-template-columns:minmax(0,1fr)}
+.wish-priority-field{display:grid;gap:8px;font-size:.9rem;font-weight:600;color:#3c4b64}
+.wish-priority-field small{color:var(--muted);font-weight:500;font-size:.81rem;margin-left:4px}
+.wish-priority-field .wish-priority{justify-content:center;border:1px solid #d6ddea;border-radius:10px;background:#fff;height:46px}
+.wish-priority-field .wish-priority button{width:44px;height:44px}
+.wish-priority-field svg{width:22px;height:22px}
+.wish-group-priority:has(.wish-inline) .wish-priority-field{display:flex;justify-content:space-between;align-items:center}
+@media(max-width:490px){
+  .wish-group-priority{grid-template-columns:minmax(0,1fr);gap:10px}
+  .wish-priority-field{display:flex;justify-content:space-between;align-items:center;font-size:.85rem}
+  .wish-priority-field small{font-size:.75rem}
+}
+@media(max-width:360px){
+  .wish-priority-field .wish-priority button{width:37px}
+}
 @media(hover:hover){
   .wish-priority button:hover svg,.wish-priority button:has(~ button:hover) svg{color:#b86d00}
 }

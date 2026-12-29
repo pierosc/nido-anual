@@ -36,7 +36,7 @@ Nido organiza los ingresos y gastos de una o varias personas por año. Permite d
 
 ## Lista de deseos
 
-En **Deseos** guarda productos que comprarías más adelante. Crea grupos y edita sus nombres e íconos con el lápiz. Puedes añadir el precio, la moneda, un enlace y notas. Marca de una a tres estrellas al pie de cada producto. Los pendientes con más estrellas se muestran primero. Si vuelves a tocar la misma estrella, quitas la prioridad.
+En **Deseos** guarda productos que comprarías más adelante. Crea grupos y edita sus nombres e íconos con el lápiz. Al agregar un deseo o pegar una foto, se selecciona el grupo abierto. En «Todos los grupos» se sugiere el del último producto añadido. Puedes cambiarlo antes de guardar y añadir el precio, la moneda, un enlace y notas. Marca de una a tres estrellas en el formulario o al pie del producto. Los pendientes con más estrellas se muestran primero. Si vuelves a tocar la misma estrella, quitas la prioridad.
 
 Pulsa el cesto de un producto para enviarlo a la **Papelera**. Al eliminar un grupo, puedes trasladar sus productos a otro grupo o enviarlos junto con el grupo a la papelera. Usa **Deshacer** para revertir la última eliminación o **Restaurar** para recuperar una entrada de la papelera. Esta aparece solo si hay algo que recuperar. Se mantiene al navegar entre secciones de Nido y se vacía al recargar, cerrar la pestaña o cambiar de cuenta. Puedes vaciarla antes con **Vaciar papelera**.
 

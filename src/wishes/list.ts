@@ -72,6 +72,12 @@ export function readWishes(data?:Wishes):Wishes{
   return {groups,items,currency:data.currency&&currencyList.includes(data.currency)?data.currency:undefined}
 }
 
+export function newWish(data:Wishes,activeGroupId:string,currency:string):Wish{
+  // En «Todos», el primer producto guardado es el más reciente, antes de ordenar por estrellas.
+  const groupId=data.groups.find(group=>group.id===activeGroupId)?.id??data.items[0]?.groupId??data.groups[0].id
+  return {id:crypto.randomUUID(),groupId,name:'',price:0,currency,included:false,purchased:false}
+}
+
 export function upsertWish(data:Wishes,item:Wish):Wishes{
   const name=item.name?.trim()??''
   if(!name&&!item.photo&&!item.photoKey)return data

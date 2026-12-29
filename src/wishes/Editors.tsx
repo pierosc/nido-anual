@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { Check, Link2, Plus, Trash2 } from 'lucide-react'
 import { Amount, Choice, Dialog } from '../controls'
 import { currencyList, symbol } from '../model'
-import { icons, normalize, productLink, upsertWish, type Wish, type WishGroup, type Wishes } from './list'
+import { icons, newWish, normalize, productLink, upsertWish, type Wish, type WishGroup, type Wishes } from './list'
 import { PhotoInput } from './PhotoInput'
+import { Priority } from './Priority'
 
 type Props={data:Wishes,close:()=>void,save:(data:Wishes,groupId?:string)=>boolean,error:string,remove:()=>void}
 const blank=():WishGroup=>({name:'',icon:'🎁',id:crypto.randomUUID()})
@@ -52,9 +53,7 @@ type ProductProps=Props&{
   photos:ReadonlyMap<string,string>,errors:ReadonlySet<string>
 }
 export function ProductEditor({data,item,groupId,currency,close,save,error,signedIn,initial,photos,errors,remove}:ProductProps){
-  const [draft,update]=useState<Wish>(()=>item??{
-    id:crypto.randomUUID(),groupId:groupId||data.groups[0].id,name:'',price:0,currency,included:false,purchased:false
-  })
+  const [draft,update]=useState<Wish>(()=>item??newWish(data,groupId,currency))
   const [group,newGroup]=useState<WishGroup>()
   const [message,fail]=useState('')
   const [busy,wait]=useState(!!initial)
@@ -83,14 +82,20 @@ export function ProductEditor({data,item,groupId,currency,close,save,error,signe
         <input autoFocus={!initial} aria-label="Nombre del producto" aria-describedby="wish-name-hint"
         className="control" maxLength={72} placeholder="Ej. Zapatillas para correr"
         value={draft.name} onChange={e=>patch({name:e.target.value})}/></label>
-      <div>
-        <div className="wish-label"><label>Grupo</label>
-          <button type="button" className="text-button" onClick={()=>{newGroup(group?undefined:blank());fail('')}}>
-            {!group&&<Plus size={15}/>}{group?'Usar grupo existente':'Nuevo grupo'}</button>
+      <div className="wish-group-priority">
+        <div>
+          <div className="wish-label"><label>Grupo</label>
+            <button type="button" className="text-button" onClick={()=>{newGroup(group?undefined:blank());fail('')}}>
+              {!group&&<Plus size={15}/>}{group?'Usar grupo existente':'Nuevo grupo'}</button>
+          </div>
+          {group?<div className="wish-inline"><GroupFields value={group} change={v=>{newGroup(v);fail('')}}/></div>:
+            <Choice label="Grupo del producto" className="control" value={draft.groupId}
+              options={data.groups.map(g=>[g.id,g.icon+' '+g.name])} onSelect={groupId=>patch({groupId})}/>}
         </div>
-        {group?<div className="wish-inline"><GroupFields value={group} change={v=>{newGroup(v);fail('')}}/></div>:
-          <Choice label="Grupo del producto" className="control" value={draft.groupId}
-            options={data.groups.map(g=>[g.id,g.icon+' '+g.name])} onSelect={groupId=>patch({groupId})}/>}
+        <div className="wish-priority-field">
+          <div>Prioridad <small>{['','Baja','Media','Alta'][draft.priority??0]}</small></div>
+          <Priority item={draft} onChange={priority=>patch({priority})}/>
+        </div>
       </div>
       <div className="wish-cost">
         <div><label htmlFor="wish-price">Precio estimado <span>Opcional</span></label>

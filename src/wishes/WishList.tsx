@@ -73,8 +73,11 @@ function Product({item,group,index,edit,change,remove,preview,failed}:CardProps)
   </article>
 }
 
-type Props={book:BudgetState,plans:Saved[],currency:string,trash:TrashEntry[],setTrash:(entries:TrashEntry[])=>void}
-export function WishList({book,plans,currency,trash,setTrash}:Props){
+type Props={
+  book:BudgetState,plans:Saved[],currency:string,trash:TrashEntry[],setTrash:(entries:TrashEntry[])=>void,
+  groupId:string,choose:(id:string)=>void
+}
+export function WishList({book,plans,currency,trash,setTrash,groupId,choose}:Props){
   const data=useMemo(()=>readWishes(book.record.wishes),[book.record.wishes])
   const productData=useMemo(()=>data.groups.length?data:{...data,groups:[fallbackGroup(data)]},[data])
   const {groups,items}=data
@@ -82,7 +85,6 @@ export function WishList({book,plans,currency,trash,setTrash}:Props){
   const {photos,errors,retry}=usePhotos(items)
   const preview=(item:Wish)=>item.photo??(item.photoKey?photos.get(item.photoKey):undefined)
   const failed=(item:Wish)=>!!item.photoKey&&!item.photo&&errors.has(item.photoKey)
-  const [groupId,choose]=useState('')
   const strip=useRef<HTMLDivElement>(null)
   useEffect(()=>{
     const row=strip.current

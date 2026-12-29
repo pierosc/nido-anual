@@ -46,6 +46,7 @@ function Workspace(){
   const [screen,view]=useState<Page>('home')
   // Esta copia solo vive en la pestaña y pertenece a la sesión actual.
   const [trash,setTrash]=useState<TrashEntry[]>([])
+  const [wishGroup,setWishGroup]=useState('')
   const [ledgerMonth,focusLedger]=useState<number>()
   const [guide,setGuide]=useState({person:'',year:0,currency:'PEN'})
   const guideForm=useRef<GuideCurrency>(null)
@@ -241,7 +242,8 @@ function Workspace(){
           open={open} create={create} goals={goals} budget={budget} guide={()=>visit({page:'guide'})}
           help={()=>show('help')} edit={month=>{book.select('');visit({page:'movements',month})}}/>:
         <Welcome help={()=>show('help')} budget={budget} create={()=>create()} wishes={wishes}/>)}
-      {screen==='wishes'&&<WishList book={book} plans={plans} currency={cur} trash={trash} setTrash={setTrash}/>}
+      {screen==='wishes'&&<WishList book={book} plans={plans} currency={cur} trash={trash} setTrash={setTrash}
+        groupId={wishGroup} choose={setWishGroup}/>}
       {screen==='guide'&&<BudgetGuide plans={plans} ref={guideForm} signedIn={account.signedIn} key={guide.person+':'+guide.year}
         budget={{...book.budget,year:guide.year,...(book.budget.year!==guide.year?{actuals:undefined,ignoredMail:undefined}:{})}} person={book.budget.people.find(m=>m.id===guide.person)??book.budget.people[0]}
         home={()=>visit({page:'home'})} close={()=>visit({page:'budget',manual:true})} mark={()=>markDirty(true)}
@@ -296,7 +298,7 @@ function Workspace(){
       <p>En «Con fecha», pulsa + junto a Cumpleaños, Mantenimiento u otra categoría. Indica la fecha, el monto y la frecuencia. Pulsa «Listo» para cerrar la fila. Puedes añadir varios pagos por categoría y revisarlos en el calendario. Al crear otro año, elige «Solo pagos programados» para llevar únicamente los que se repiten.</p>
       <p>Pulsa la campana junto a un pago en Inicio o en el calendario del presupuesto. Elige la hora y abre Google Calendar. Allí añade una notificación y guarda el evento. Cada fecha se agrega por separado.</p>
       <h3>Guarda lo que te gustaría comprar</h3>
-      <p>En Deseos, pega una foto o escribe el nombre del producto. Marca de una a tres estrellas para ordenar tus compras por prioridad. Toca la misma estrella para quitar la prioridad.</p>
+      <p>En Deseos, abre un grupo y pega una foto o agrega un producto por nombre. El formulario selecciona ese grupo. Puedes marcar de una a tres estrellas al crear o editar un deseo y también desde su tarjeta. Toca la misma estrella para quitar la prioridad.</p>
       <p>Usa el lápiz para editar un grupo o producto y el cesto para eliminarlo. Podrás restaurarlo en «Papelera» hasta que recargues o cierres la pestaña.</p>
       <p>Pulsa «Generar wishlist», marca los productos que quieras compartir y revisa la vista previa. Al marcar «Ya lo compré», el artículo pasa a Comprados y deja de aparecer en el generador. Si quieres contar la compra como gasto, confírmala en Movimientos.</p>
       <h3>Compara tu presupuesto con tus movimientos reales</h3>
