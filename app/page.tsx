@@ -1,5 +1,7 @@
+import { fxFactor, loadRates, type FxRates } from '../src/exchange'
+import { salaryCurrencies } from '../src/salaryMoney'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChartColumn, Check, ChevronLeft, CircleHelp, Globe2, House, Target, X } from 'lucide-react'
+import { ChartColumn, Check, ChevronLeft, CircleAlert, CircleHelp, Globe2, House, LoaderCircle, Target, X } from 'lucide-react'
 import { Accounts, AccountMenu, useAccount } from '../src/Account'
 import { BudgetGuide, type GuideCurrency } from '../src/BudgetGuide'
 import { Dashboard } from '../src/Dashboard'
@@ -10,13 +12,13 @@ import { convertBudget } from '../src/budget'
 import { savings } from '../src/planning'
 import { membersFor, useNetwork } from '../src/Network'
 import { InviteDialog } from '../src/Sharing'
-import { asCurrency, currencyList, empty, goalFor, money, type Draft, type Goal, type Listing, type Saved } from '../src/model'
+import { asCurrency, currencyList, empty, goalFor, type Draft, type Goal, type Listing, type Saved } from '../src/model'
 import { Choice, Dialog } from '../src/controls'
 import { GoalWizard } from '../src/GoalWizard'
 import './welcome.css'
 
 const storageKey='nido.savings.v1'
-type Modal = 'help'|'remove'|'currency'|'sync'|'leave'|'unshare'|null
+type Modal = 'help'|'remove'|'sync'|'leave'|'unshare'|null
 type Page = 'home'|'budget'|'goals'|'editor'|'guide'
 type Destination = {page:'home'|'goals'|'budget',manual?:boolean}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
 
@@ -52,22 +54,21 @@ function Workspace(){
   const [modal,show]=useState<Modal>(null)
   const [status,report]=useState('')
   const [error,fail]=useState('')
-  const [pending,hold]=useState<{cur:string,listing?:Listing}>({cur:''})
-  const [rate,setRate]=useState('')
+  const [converting,busy]=useState(false)
+  const [rateError,rateFail]=useState(false)
   const active=plans.find(saved=>saved.id===id)
   const cur=screen==='guide'?guide.currency:screen==='editor'?p.currency:book.budget.currency
-  const exchange=Number(rate.trim().replace(',','.'))
   const hasBudget=book.group.some(member=>member.entries.length>0||member.saved>0)
   const existing=book.budget.people.some(member=>member.entries.length>0||member.saved>0||member.name!=='Tú')||book.budget.people.length>1
   const canSave=Number.isFinite(p.price)&&p.price>0&&p.years>0
-  const currencyOptions=Array.from(new Set([...currencyList,cur]))
+  const currencyOptions=Array.from(new Set([...salaryCurrencies,...currencyList,cur]))
   // La cuenta solo guarda las personas locales. Los aportes compartidos se leen por separado.
   const team=membersFor(network.outgoing,id,p)
   const r=savings(team.length?{...p,people:[...p.people,...team]}:p)
 
   useEffect(()=>{
     if(!status)return
-    const timer=setTimeout(()=>report(''),3700)
+    const timer=setTimeout(()=>{report('');rateFail(false)},3700)
     return ()=>clearTimeout(timer)
   },[status])
   useEffect(()=>{
@@ -90,6 +91,7 @@ function Workspace(){
   function go(to:Destination){
     close()
     report('')
+    rateFail(false)
     markDirty(false)
     if(to.page==='editor'){
       const initial={...empty(book.budget.currency),kind:to.kind||'Casa' as Goal}
@@ -143,11 +145,11 @@ function Workspace(){
       if(!account.signedIn)report('Meta guardada en este navegador.')
     }
   }
-  function applyCurrency(next:string,factor:number,listing?:Listing){
+  function applyCurrency(next:string,factor:number,listing?:Listing,quotes?:FxRates){
     if(screen==='guide'){
-      guideForm.current?.convert(next,factor)
+      guideForm.current?.convert(next,factor,quotes)
       setGuide(previous=>({...previous,currency:next}))
-    }else if(screen!=='editor')book.commit(convertBudget(book.budget,next,factor))
+    }else if(screen!=='editor')book.commit(convertBudget(book.budget,next,factor,quotes))
     else {
       replace(prev=>{
         const result=asCurrency(prev,next,factor,listing)
@@ -160,13 +162,21 @@ function Workspace(){
     if(listing)report('Precio importado. Comprueba los datos del anuncio.')
     else report('Los importes están en '+next+'.')
   }
-  function changeCurrency(next:string,listing?:Listing){
-    if(next===cur&&!listing)return
+  async function changeCurrency(next:string,listing?:Listing){
+    if(converting||next===cur&&!listing)return
+    rateFail(false)
     const noAmounts=screen==='guide'?!guideForm.current?.hasAmounts:screen!=='editor'
       ?book.budget.people.every(member=>!member.entries.length&&!member.saved)
       :!p.people.some(person=>person.saved||person.monthly)&&!p.loan?.insurance&&!p.loan?.fees&&(!p.price||listing)
-    if(next===cur||noAmounts)applyCurrency(next,1,listing)
-    else {hold({cur:next,listing});setRate('');show('currency')}
+    if(next===cur||noAmounts)return applyCurrency(next,1,listing)
+    busy(true)
+    try{
+      const quotes=await loadRates(cur,next)
+      applyCurrency(next,fxFactor(quotes,cur,next),listing,quotes)
+    }catch{
+      rateFail(true)
+      report('No se pudo convertir a '+next+'. Conservamos los importes en '+cur+'. Vuelve a intentarlo.')
+    }finally{busy(false)}
   }
   function useNumbers(){
     const planned=budgetGoal(book.budget,book.selected,p)
@@ -184,7 +194,7 @@ function Workspace(){
   const currencyControl=<Choice label="Moneda" className="currency" options={currencyOptions.map(c=>[c,c+' · '+(c==='CLF'?'Unidad de fomento':new Intl.DisplayNames(['es'],{type:'currency'}).of(c))])}
     value={cur} onSelect={next=>changeCurrency(next)}><Globe2 size={18}/>{cur}</Choice>
   return <>
-    {account.signedIn&&<header className={'topbar '+(screen==='home'?'home-bar':'')}>
+    {account.signedIn&&<header inert={converting} className={'topbar '+(screen==='home'?'home-bar':'')}>
       <div className="wrap top-inner">
         <button className="brand" onClick={()=>visit({page:'home'})} aria-label="Nido, volver al inicio"><img src="./favicon.svg" width="38" height="38" alt=""/>Nido</button>
         <nav aria-label="Principal">
@@ -199,7 +209,7 @@ function Workspace(){
         </div>
       </div>
     </header>}
-    <main className="wrap">
+    <main className="wrap" inert={converting}>
       {!account.signedIn&&screen!=='home'&&<header className="guest-back" aria-label="Barra de la aplicación">
         {screen==='guide'&&existing?
           <button className="text-button" onClick={()=>visit({page:'budget',manual:true})}><ChevronLeft size={17}/>Volver al presupuesto</button>:
@@ -249,12 +259,12 @@ function Workspace(){
     </Dialog>}
     {modal==='help'&&<Dialog title="Cómo funciona Nido" close={close}>
       <h3>Organiza tu año</h3>
-      <p>Usa «Presupuesto guiado» para completar tus ingresos, gastos diarios, pagos fijos y programados de una sola vez. Cambia la moneda desde la barra superior. Ajusta los días por semana de cada gasto. El equivalente mensual usa 52 semanas repartidas en 12 meses. Revisa el resumen y pulsa «Guardar presupuesto».</p>
+      <p>Usa «Presupuesto guiado» para completar tus ingresos, gastos diarios, pagos fijos y programados de una sola vez. Cambia la moneda del presupuesto desde la barra superior. Los importes del año se convierten automáticamente. Ajusta los días por semana de cada gasto. El equivalente mensual usa 52 semanas repartidas en 12 meses. Revisa el resumen y pulsa «Guardar presupuesto».</p>
       <p>En Presupuesto puedes registrar ingresos y gastos por persona. En Pagos fijos, usa el botón + de cualquier categoría para añadir gastos como una suscripción o el pago de la universidad. Puedes definir en qué meses se cobran. El saldo de cada mes ya descuenta esos pagos y los gastos puntuales.</p>
       <h3>Planifica pagos con fecha</h3>
       <p>En «Con fecha» o en el calendario de Pagos programados, indica el concepto, la primera fecha, el monto de cada pago y la frecuencia. Puedes registrar un cumpleaños, un mantenimiento o una renovación. Al crear otro año, elige «Solo pagos programados» para llevar únicamente los que se repiten.</p>
       <h3>Calcula tu sueldo neto en Perú</h3>
-      <p>Elige Ingreso, Sueldo y luego «Sueldo bruto». Ajusta la pensión y las gratificaciones. Cambia el mes de la boleta para revisar el neto de cada pago. Si tu boleta ya muestra lo que recibiste, elige «Ya es neto» para registrarlo directamente.</p>
+      <p>Elige Ingreso, Sueldo y luego «Sueldo bruto». Junto al monto elige la moneda en que te pagan. Nido calcula la planilla en soles y convierte el neto a la moneda del presupuesto con una cotización de referencia. Ajusta la pensión y las gratificaciones. Cambia el mes de la boleta para revisar el neto de cada pago. Si tu boleta ya muestra lo que recibiste, elige «Ya es neto» para registrarlo directamente.</p>
       <h3>Crea tus metas</h3>
       <p>Pulsa «Nueva meta» y selecciona una tarjeta. Dale un nombre e indica el monto o pega el enlace público de un anuncio. Comprueba el precio y la moneda. Añade los aportes, elige un plazo y revisa el resumen antes de guardar. Puedes volver a cualquier paso completado.</p>
       <p>Elige «Al contado» para ahorrar el precio completo o «Cuota inicial» para reunir solo el porcentaje que pagarás al comprar. Los gastos de compra se calculan sobre el precio total y se pagan al inicio.</p>
@@ -288,20 +298,7 @@ function Workspace(){
       <div className="actions"><button className="btn ghost" onClick={close}>Cancelar</button>
         <button className="btn danger" onClick={()=>store(plans.filter(item=>item.id!==toDelete.id))}>Eliminar</button></div>
     </Dialog>}
-    {modal==='currency'&&<Dialog title={'Cambiar de '+cur+' a '+pending.cur} close={close}>
-      {pending.listing&&<p>El precio del anuncio es {money(pending.listing.price,pending.cur)} {pending.cur}.</p>}
-      <p>Si {pending.listing?'tus ahorros y aportes':'las cifras'} ya están en {pending.cur}, conserva los importes. Para convertirlos desde {cur}, indica el tipo de cambio.</p>
-      {screen!=='editor'&&<p>El cambio se aplica a todas las personas del presupuesto de {screen==='guide'?guide.year:book.budget.year}. Las metas guardadas conservan su moneda.{screen==='guide'?' Se aplicará al guardar el formulario.':''}</p>}
-      {screen!=='editor' && pending.cur==='PEN' && book.budget.people.some(person=>person.entries.some(e=>e.payroll)) &&
-        <p>Los sueldos calculados recuperan siempre sus netos originales en soles. El cambio elegido se aplica a los demás importes.</p>}
-      <label>Valor de 1 {cur} en {pending.cur}
-        <input className="control" inputMode="decimal" placeholder="Tipo de cambio" value={rate} onChange={e=>setRate(e.target.value)}/>
-      </label>
-      <div className="actions">
-        <button className="btn ghost" onClick={()=>applyCurrency(pending.cur,1,pending.listing)}>Conservar cifras</button>
-        <button className="btn primary" disabled={!(exchange>0&&exchange<=100000000)} onClick={()=>applyCurrency(pending.cur,exchange,pending.listing)}>Convertir</button>
-      </div>
-    </Dialog>}
-    {status&&<div role="status" className="toast"><Check size={18}/>{status}<button className="clear" aria-label="Cerrar aviso" onClick={()=>report('')}><X size={16}/></button></div>}
+    {converting&&<div role="status" className="toast"><LoaderCircle size={18} className="spin"/>Convirtiendo importes…</div>}
+    {status&&!converting&&<div role="status" className="toast">{rateError?<CircleAlert size={18}/>:<Check size={18}/>}{status}<button className="clear" aria-label="Cerrar aviso" onClick={()=>report('')}><X size={16}/></button></div>}
   </>
 }

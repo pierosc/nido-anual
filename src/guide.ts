@@ -1,3 +1,4 @@
+import type { FxRates } from './exchange'
 import { budgetConverter, entryRange, scheduledDay, withPayroll, type Entry, type Member, type Estimate } from './budget'
 import type { Payroll } from './payroll'
 import type { DateRow } from './GuideDates'
@@ -131,8 +132,8 @@ export function guideEntries(draft:GuideDraft,payroll?:Payroll):Entry[] {
 }
 
 /** Convertir también las filas nuevas o incompletas sin perder el paso o los identificadores. */
-export function convertGuide(draft:GuideDraft,currency:string,rate:number):GuideDraft{
-  const {convert,convertEntry}=budgetConverter(currency,rate)
+export function convertGuide(draft:GuideDraft,currency:string,rate:number,from?:string,quotes?:FxRates):GuideDraft{
+  const {convert,convertEntry}=budgetConverter(currency,rate,from,quotes)
   return {...draft,net:convert(draft.net),wage:convertEntry(draft.wage),saved:convert(draft.saved),
     dates:draft.dates.map(row=>({...row,amount:convert(row.amount)})),
     rows:draft.rows.map(row=>{

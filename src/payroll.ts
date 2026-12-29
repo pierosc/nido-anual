@@ -13,8 +13,9 @@ export type Payroll = {
   uit: number
   /** Soles por unidad de la moneda del presupuesto. */
   exchange: number
-  /** Bruto digitado en la divisa del presupuesto, si se eligió esa opción. */
+  /** Importe original antes de calcular la planilla en soles. En registros antiguos la moneda era la del presupuesto. */
   foreignGross?: number
+  grossCurrency?: string
 }
 const uits: Record<number, number> = {
   2016: 3950, 2017: 4050, 2018: 4150, 2019: 4200, 2020: 4300, 2021: 4400,

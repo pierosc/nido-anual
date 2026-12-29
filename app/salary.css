@@ -9,21 +9,19 @@ dialog:has(.salary-layout) {width:min(860px,94%);max-height:92dvh}
 .salary-layout .choice.control {line-height:1.12}
 .salary-layout label {font-size:.88rem}
 .salary-layout .actions {grid-column:1/-1}
-.salary-mode,.pay-gross,.pay-fx,.pay-reference {grid-column:1/-1}
-.salary-layout .pay-gross:not(:has(.pay-check)) {grid-column:1}
-.pay-gross:not(:has(.pay-check))~.entry-frequency {grid-area:3 / 2}
+.salary-mode,.pay-gross,.pay-reference {grid-column:1/-1}
 .salary-mode>div {display:flex;gap:8px}
 .salary-mode button {
   flex:1;border:1px solid var(--line);min-height:40px;border-radius:10px;
   font-size:.9rem;gap:6px;color:#50617a
 }
 .salary-mode button[aria-pressed=true] {background:#edf3ff;border-color:#85a4ff;color:#2356e2}
-.salary-mode small,.pay-fx small,.pay-reference small {margin-top:7px}
-.pay-amount {display:flex;gap:8px;margin-top:7px}
-.pay-amount .number-wrap {flex:auto}
-.pay-fx .control span {white-space:nowrap}
-.pay-gross .pay-check {margin-top:9px;display:flex;align-items:center;gap:7px;cursor:pointer;color:#2b58c7;font-size:.85rem}
-.pay-check input {accent-color:var(--blue);height:17px;width:17px}
+.salary-mode small,.pay-gross small,.pay-reference small {display:block;margin-top:7px}
+.pay-amount {display:grid;grid-template-columns:minmax(0,1fr) 98px;align-items:start;gap:9px;margin-top:7px}
+.pay-amount .number-wrap,.pay-amount .control {min-width:0;margin:0}
+.pay-amount .pay-unit {width:100%;color:var(--blue);background:#f5f8ff;font-weight:700;gap:5px;justify-content:center}
+.pay-gross .error button {display:inline;font-size:inherit}
+@media(max-width:490px){.pay-amount {grid-template-columns:minmax(0,1fr) 83px;gap:7px}}
 .pay-reference,.ledger-form .pay-warning {background:#fff7e6;padding:12px;border-radius:10px;color:#82541a}
 .salary-slip {
   border:1px solid #d5e3f7;border-radius:17px;padding:18px 20px;

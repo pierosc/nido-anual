@@ -1,3 +1,4 @@
+import type { FxRates } from './exchange'
 import { useImperativeHandle, useRef, useState, type FormEvent, type Ref } from 'react'
 import {
   ArrowLeft, ArrowRight, BusFront, CalendarDays, Check, ChevronDown, CircleAlert,
@@ -10,7 +11,7 @@ import { applyGuide, beginGuide, convertGuide, guideEntries, type GuideDraft, ty
 import { GuideGroups, groupIssue } from './GuideGroups'
 import { GuideField } from './GuideFields'
 import { GuideDates, dateIssue } from './GuideDates'
-import { SalaryInputs, SalaryMode, SalarySlip, useSalary } from './Salary'
+import { SalaryAmount, SalaryInputs, SalaryMode, SalarySlip, useSalary } from './Salary'
 import '../app/guide.css'
 
 const steps=['Ingresos','Día a día','Pagos fijos','Con fecha','Resumen']
@@ -32,7 +33,7 @@ const reminders=[
 const pictures=['plan-mensual','plan-viaje','ahorro-estudios','plan-mensual','ahorro-casa']
 const amount=(n:number,cur:string)=>(n<0?'−':'')+money(Math.abs(n),cur)
 
-export type GuideCurrency={hasAmounts:boolean,convert:(to:string,rate:number)=>void}
+export type GuideCurrency={hasAmounts:boolean,convert:(to:string,rate:number,quotes?:FxRates)=>void}
 type Props={
   ref:Ref<GuideCurrency>, signedIn:boolean,
   budget:Budget, person:Member, home:()=>void, close:()=>void, save:(next:Budget)=>void, mark:()=>void,
@@ -112,25 +113,19 @@ export function BudgetGuide({ref,signedIn,budget:initial,person,mark,save,home,c
   const salary=useSalary(budget,draft.wage)
   const {year}=budget
   const blank=budget.people.every(p=>!p.saved&&!p.entries.length)
-  const hasAmounts=!blank||!!(draft.net||draft.saved||salary.form.gross||draft.rows.some(r=>r.value)||draft.dates.some(d=>d.amount))
+  const hasAmounts=!blank||!!(salary.amount||draft.saved||draft.rows.some(r=>r.value)||draft.dates.some(d=>d.amount))
   useImperativeHandle(ref,()=>({
     hasAmounts,
-    convert:(to,rate)=>{
-      setBudget(convertBudget(budget,to,rate))
-      setDraft(convertGuide(draft,to,rate))
-      if(salary.foreign){
-        const gross=salary.validRate?salary.config.gross:Math.round(salary.form.gross*rate*100)/100
-        salary.update({gross})
-        salary.setForeign(!salary.validRate&&to!=='PEN')
-      }
-      const exchange=to==='PEN'?1:hasAmounts?salary.config.exchange/rate:0
-      salary.setFx(exchange>0?String(+exchange.toFixed(10)):'')
+    convert:(to,rate,quotes)=>{
+      setBudget(convertBudget(budget,to,rate,quotes))
+      setDraft(convertGuide(draft,to,rate,currency,quotes))
+      if(quotes)salary.setQuotes(quotes)
       mark()
     }
   }))
   const review=page===4
   const pay=salary.grossMode&&!salary.error?salary.config:undefined
-  const entries=guideEntries(salary.grossMode?{...draft,net:0}:draft,pay)
+  const entries=guideEntries({...draft,net:salary.converted,wage:{...draft.wage,netSalary:salary.netSalary}},pay)
   const updated=applyGuide(person,draft,entries)
   const totals=summarize([updated])
   const fixedIssue=groupIssue(draft.rows)
@@ -141,14 +136,15 @@ export function BudgetGuide({ref,signedIn,budget:initial,person,mark,save,home,c
   const fields=(part:GuideRow['section'])=>draft.rows.filter(row=>row.section===part).map(row=>
     <GuideField key={row.key} row={row} currency={currency} onChange={changes=>change(row,changes)}/>)
   function next(target:number){
-    const invalidGross=salary.grossMode&&salary.error
-    const badStep=target>0&&invalidGross?0:target>2&&fixedIssue?2:target>3&&issue?3:-1
+    const invalidSalary=salary.error
+    const badStep=target>0&&invalidSalary?0:target>2&&fixedIssue?2:target>3&&issue?3:-1
     const step=badStep<0?target:badStep
     flag(badStep>=0)
     move(step)
     reach(n=>Math.max(n,step))
     if(badStep>=0){
-      focusInvalid(badStep===0?'pay-'+(salary.error==='net'?'other':salary.error):badStep===2?fixedIssue!.id:issue!.id)
+      const payField=!salary.grossMode?'guide-net':salary.error==='net'?'pay-other':salary.error==='uit'?'pay-uit':'pay-gross'
+      focusInvalid(badStep===0?payField:badStep===2?fixedIssue!.id:issue!.id)
     }else {
       window.scrollTo({top:0})
       requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}))
@@ -157,6 +153,7 @@ export function BudgetGuide({ref,signedIn,budget:initial,person,mark,save,home,c
   function submit(event:FormEvent){
     event.preventDefault()
     if(!review)return next(page+1)
+    if(salary.error)return next(4)
     if(noData)return flag(true)
     save({...budget,currency,people:budget.people.map(p=>p.id===person.id?updated:p)})
   }
@@ -194,13 +191,10 @@ export function BudgetGuide({ref,signedIn,budget:initial,person,mark,save,home,c
           <div className="guide-pay ledger-form" onChangeCapture={mark} onClickCapture={e=>{
             if((e.target as Element).closest('.salary-mode button'))mark()
           }}>
-            <SalaryMode s={salary} amount={draft.net}/>
+            <SalaryMode s={salary}/>
             {salary.grossMode?<><SalaryInputs s={salary} attempted={attempt}/>
-              <SalarySlip s={salary} month={0}/></>:<div className="guide-wage">
-                <label htmlFor="guide-net">Sueldo neto mensual</label>
-                <Amount id="guide-net" label="Sueldo neto mensual" prefix={symbol(currency)}
-                  value={draft.net} onValue={net=>patch({net})}/>
-              </div>}
+              <SalarySlip s={salary} month={0}/></>:<SalaryAmount s={salary} id="guide-net" label="Sueldo neto mensual" attempted={attempt}/>}
+
             {fields('income')}
             <div><label htmlFor="guide-saved">Ahorro previo</label>
               <Amount id="guide-saved" label="Ahorro previo" prefix={symbol(currency)} value={draft.saved}
@@ -227,7 +221,7 @@ export function BudgetGuide({ref,signedIn,budget:initial,person,mark,save,home,c
       <div className="guide-actions">
         {page===0&&blank&&<button type="button" className="text-button" onClick={close}>Usar registro manual</button>}
         {page>0&&<button type="button" className="btn ghost" onClick={()=>next(page-1)}><ArrowLeft size={16}/>Atrás</button>}
-        <button type="submit" className="btn primary" disabled={review&&noData}>
+        <button type="submit" className="btn primary" disabled={review&&noData||salary.missing&&!salary.failed}>
           {review?<><Save size={17}/>Guardar presupuesto</>:<>{page===3?'Ver resumen':'Siguiente'}<ArrowRight size={17}/></>}
         </button>
       </div>

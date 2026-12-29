@@ -29,9 +29,10 @@
 .budget-guide .guide-pay {grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 14px}
 .guide-pay .salary-mode>div{max-width:385px}
 .guide-pay .salary-mode button {min-height:42px}
-.guide-pay .salary-slip,.guide-wage{grid-column:1/-1}
+.guide-pay .salary-slip{grid-column:1/-1}
 .guide-pay .salary-slip{padding:18px 23px}
-.guide-pay .guide-wage .control{height:51px;font-size:1.11rem}
+.guide-pay .pay-amount .control{height:48px}
+.guide-pay .pay-amount input{font-size:1.05rem}
 .guide-pay .salary-mode small{margin-top:9px}
 .guide-tip,.guide-warning{display:flex;gap:11px;align-items:flex-start;padding:13px 16px;font-size:.88rem;
   line-height:1.52;background:#f1f6ff;color:#405b87;border-radius:12px;margin-top:20px;overflow-wrap:anywhere}

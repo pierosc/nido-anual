@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { loadRates, type FxRates } from './exchange'
+import { originalSalary, salaryCurrencies, salaryMoney } from './salaryMoney'
 import { Calculator, ChevronDown, Wallet } from 'lucide-react'
 import { Amount, Choice } from './controls'
 import { type Budget, type Entry, monthNames } from './budget'
@@ -11,74 +13,83 @@ const options: [string,string][] = [
   ['prima','Prima · Flujo'], ['profuturo','Profuturo · Flujo'],
 ]
 const pen = (value:number) => 'S/ ' + value.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2})
-const round = (value:number) => Math.round(value * 100 + 1e-7) / 100
-
 export function useSalary(budget: Budget, entry?: Entry) {
+  const [original] = useState(()=>originalSalary(budget.currency,entry))
   const [grossMode, setMode] = useState(entry ? !!entry.payroll : budget.currency === 'PEN')
-  const [form, setForm] = useState(() => {
-    const { foreignGross, ...saved } = entry?.payroll ?? defaultPayroll(budget.year)
-    return {...saved, gross:foreignGross ?? saved.gross}
-  })
-  const [foreign, setForeign] = useState(!!entry?.payroll?.foreignGross)
-  const [fx, setFx] = useState(entry?.payroll ? String(entry.payroll.exchange) : '')
-  const {currency} = budget
-  const exchange = currency === 'PEN' ? 1 : /^\d*([.,]\d+)?$/.test(fx.trim()) ? Number(fx.trim().replace(',','.')) : 0
-  const validRate = Number.isFinite(exchange) && exchange > 0 && exchange <= 1000000
-  const needRate = foreign && !validRate
-  const config = { ...form, exchange, ...(foreign ? {foreignGross:form.gross, gross:needRate ? 0 : round(form.gross * exchange)} : {}) }
+  const [form, setForm] = useState<Payroll>(()=>({
+    ...(entry?.payroll??defaultPayroll(budget.year)),gross:original.gross
+  }))
+  const [net,setNet]=useState(original.net)
+  const [unit,setUnit]=useState(original.unit)
+  const [quotes,setQuotes]=useState<FxRates>()
+  const [failed,setFailed]=useState(false)
+  const [attempt,retry]=useState(0)
+  const {currency}=budget
+  const {config,converted,netSalary,missing,amount}=salaryMoney({original,unit,budget:currency,grossMode,form,net},quotes)
+  useEffect(()=>{
+    if(!missing)return
+    let current=true
+    setFailed(false)
+    loadRates(unit,currency).then(table=>{if(current)setQuotes(table)})
+      .catch(()=>{if(current)setFailed(true)})
+    return ()=>{current=false}
+  },[missing,unit,currency,attempt])
   const update = (part: Partial<Payroll>) => setForm(prev => ({...prev, ...part}))
   const result = payroll(config)
-  const payments = validRate ? netPayments(config) : []
-  const error = !form.gross ? 'gross' : !validRate ? 'fx' : !config.uit ? 'uit' :
+  const payments = missing ? [] : netPayments(config)
+  const error = missing ? 'fx' : !grossMode ? net>0&&converted<=0?'small':'' :
+    !form.gross ? 'gross' : !config.uit ? 'uit' :
     result.months.some(m => m.net <= 0) || payments.some(n => n <= 0 || !Number.isSafeInteger(Math.round(n * 100))) ? 'net' : ''
-  function activate(amount: number) {
-    if (!form.gross && amount) {
-      setForeign(currency !== 'PEN')
-      update({ gross:amount })
-    }
-    setMode(true)
+  function mode(gross:boolean) {
+    if(gross&&!form.gross)update({gross:net})
+    if(!gross&&!net&&form.gross)setNet(form.gross)
+    setMode(gross)
   }
-  return {grossMode, setMode, activate, form, config, update, payments, result, error, currency, foreign,
-    setForeign, fx, setFx, needRate, validRate}
+  return {grossMode, mode, form, config, update, payments, result, error, currency, unit, setUnit,
+    net, setNet, amount, converted, netSalary, missing, failed, setQuotes, retry:()=>retry(n=>n+1)}
 }
 
 type State = ReturnType<typeof useSalary>
-export function SalaryMode({s, amount}:{s:State, amount:number}) {
+export function SalaryMode({s}:{s:State}) {
   return <div className="salary-mode">
     <div role="group" aria-label="Importe del sueldo">
-      <button type="button" aria-pressed={s.grossMode} onClick={() => s.activate(amount)}>
+      <button type="button" aria-pressed={s.grossMode} onClick={() => s.mode(true)}>
         <Calculator size={16}/>Sueldo bruto
       </button>
-      <button type="button" aria-pressed={!s.grossMode} onClick={() => s.setMode(false)}>Ya es neto</button>
+      <button type="button" aria-pressed={!s.grossMode} onClick={() => s.mode(false)}>Ya es neto</button>
     </div>
     {!s.grossMode && <small>¿Quieres calcular los descuentos de quinta categoría y pensión en Perú? Elige «Sueldo bruto».</small>}
   </div>
 }
 
+export function SalaryAmount({s,id,label,attempted,required=false}:{
+  s:State, id:string, label:string, attempted:boolean, required?:boolean
+}){
+  const codes=salaryCurrencies.includes(s.unit)?salaryCurrencies:[...salaryCurrencies,s.unit]
+  const error=attempted&&required&&!s.amount?(s.grossMode?'Indica tu sueldo antes de descuentos.':'Indica un monto mayor que cero.'):
+    s.error==='small'?'El importe convertido es menor que un centavo.':undefined
+  return <div className="pay-gross">
+    <label htmlFor={id}>{label}</label>
+    <div className="pay-amount">
+      <Amount id={id} label={label} required={required} value={s.amount} limit={999999999}
+        onValue={v=>s.grossMode?s.update({gross:v}):s.setNet(v)} prefix={symbol(s.unit)} error={error}/>
+      <Choice label="Moneda del sueldo" className="control pay-unit" value={s.unit}
+        options={codes.map(c=>[c,c])} onSelect={s.setUnit}/>
+    </div>
+    {s.missing?(s.failed?<small role="alert" className="error">No se pudo convertir el sueldo.{' '}
+      <button type="button" className="text-button" onClick={s.retry}>Reintentar</button></small>:
+      <small role="status">Convirtiendo el sueldo…</small>):
+      !!s.amount&&(s.grossMode?s.unit!=='PEN':s.unit!==s.currency)&&<small aria-live="polite">
+        {s.grossMode?pen(s.config.gross)+' brutos en soles':money(s.converted,s.currency)+' '+s.currency+' en tu presupuesto'}
+      </small>}
+  </div>
+}
+
 export function SalaryInputs({s, attempted}:{s:State, attempted:boolean}) {
-  const {form, config, update, currency} = s
+  const {form, config, update} = s
   const r = rates(config)
   return <>
-    <div className="pay-gross">
-      <label htmlFor="pay-gross">Sueldo bruto mensual</label>
-      <div className="pay-amount">
-        <Amount id="pay-gross" label="Sueldo bruto mensual" required value={form.gross} limit={999999999}
-          onValue={gross=>update({gross})} prefix={symbol(s.foreign ? currency : 'PEN')}
-          error={attempted && !form.gross ? 'Indica tu sueldo antes de descuentos.' : undefined}/>
-      </div>
-      {currency !== 'PEN' && <label className="pay-check"><input type="checkbox" checked={!s.foreign}
-        onChange={e=>s.setForeign(!e.target.checked)}/>Recibo mi sueldo en soles</label>}
-    </div>
-    {currency !== 'PEN' && <div className="pay-fx">
-        <label htmlFor="pay-fx">Tipo de cambio para tu presupuesto</label>
-        <div className="control">
-          <span>1 {currency} = S/</span>
-          <input id="pay-fx" aria-label="Tipo de cambio" inputMode="decimal" autoComplete="off"
-            aria-invalid={attempted && !s.validRate} placeholder="Soles por unidad"
-            value={s.fx} onChange={e=>s.setFx(e.target.value)}/>
-        </div>
-        {attempted && !s.validRate && <small className="error" role="alert">Indica el cambio de 1 {currency} en soles.</small>}
-    </div>}
+    <SalaryAmount s={s} id="pay-gross" label="Sueldo bruto mensual" attempted={attempted} required/>
     <div>
       <label>Sistema de pensiones</label>
       <Choice label="Sistema de pensiones" className="control" value={form.pension} options={options}
@@ -123,7 +134,7 @@ export function SalarySlip({s, month}:{s:State, month:number}) {
   const m = result.months[index]
   const pension = p.pension==='onp' ? 'ONP' : 'Fondo AFP'
   const annual = s.payments.reduce((sum, value)=>sum+Math.round(value*100),0) / 100
-  const ready = !s.needRate && p.gross > 0 && p.uit > 0
+  const ready = !s.missing && p.gross > 0 && p.uit > 0
   return <aside className="salary-slip" aria-label="Desglose del sueldo">
     <div className="pay-head"><span><Wallet size={17}/>Perú · {p.year}</span>
       {month ? monthNames[index] : <Choice label="Mes de la boleta" value={String(selected)}
@@ -132,8 +143,8 @@ export function SalarySlip({s, month}:{s:State, month:number}) {
     <div className="pay-net" aria-live="polite">
       <span>Neto estimado de {monthNames[index].toLowerCase()}</span>
       <strong>{ready ? pen(m.net) : 'S/ —'}</strong>
-      {currency !== 'PEN' && ready && s.validRate && <b>{money(s.payments[index], currency)} {currency} en tu presupuesto</b>}
-      {!ready && <small>{s.needRate ? 'Ingresa el tipo de cambio.' : 'Completa los datos para ver tu pago.'}</small>}
+      {currency !== 'PEN' && ready && <b>{money(s.payments[index], currency)} {currency} en tu presupuesto</b>}
+      {!ready && <small>{s.missing ? 'Pendiente de conversión.' : 'Completa los datos para ver tu pago.'}</small>}
     </div>
     <dl>
       <div><dt>Sueldo bruto</dt><dd>{pen(m.gross)}</dd></div>
@@ -145,7 +156,7 @@ export function SalarySlip({s, month}:{s:State, month:number}) {
       <div><dt>Renta de 5.ª categoría</dt><dd>{m.tax > 0 ? '− ' : ''}{pen(m.tax)}</dd></div>
       {m.other > 0 && <div><dt>Otros descuentos</dt><dd>− {pen(m.other)}</dd></div>}
       {!month && <div className="pay-year"><dt>Neto anual</dt>
-        <dd>{ready && s.validRate ? (currency === 'PEN' ? pen(annual) : money(annual,currency) + ' ' + currency) : '—'}</dd></div>}
+        <dd>{ready ? (currency === 'PEN' ? pen(annual) : money(annual,currency) + ' ' + currency) : '—'}</dd></div>}
     </dl>
       <small>{month ? 'Solo se registrará el neto de este mes.' :
       p.benefit==='none' ? 'Se guardarán los 12 pagos netos.' : 'Los pagos de julio y diciembre ya incluyen las gratificaciones.'}

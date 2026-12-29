@@ -1,3 +1,4 @@
+import { fxFactor, type FxRates } from './exchange.ts'
 import { defaultPayroll, netPayments, type Payroll } from './payroll.ts'
 
 export type Estimate = { value:number, frequency:'day'|'week'|'month', days:number }
@@ -26,10 +27,13 @@ export type Entry = {
   lastMonth?: number
   /** Solo para sueldo bruto. El monto de referencia es el primer neto registrado. */
   payroll?: Payroll
+  /** Neto ingresado en otra moneda. amount siempre está en la moneda del presupuesto. */
+  netSalary?: {currency:string, amount:number}
 }
 
 export function withPayroll(entry: Entry, payroll: Payroll): Entry {
-  return { ...entry, payroll, amount: netPayments(payroll)[(entry.month || 1) - 1] }
+  const {netSalary, ...base}=entry
+  return { ...base, payroll, amount: netPayments(payroll)[(entry.month || 1) - 1] }
 }
 
 export function daysInMonth(year: number, month: number) {
@@ -176,12 +180,27 @@ export function summarize(people: Member[]): Summary {
   }
 }
 
-export function budgetConverter(currency:string,rate:number){
+export function budgetConverter(currency:string,rate:number,from?:string,quotes?:FxRates){
   if (!Number.isFinite(rate) || rate <= 0) throw new RangeError('El tipo de cambio debe ser positivo.')
   const convert = (amount: number) => cents(amount * rate) / 100
   function convertEntry(entry:Entry):Entry {
-    if(entry.payroll)return withPayroll(entry,{...entry.payroll,foreignGross:undefined,exchange:currency==='PEN'?1:entry.payroll.exchange/rate})
+    if(entry.payroll){
+      const payroll={...entry.payroll}
+      if(payroll.foreignGross && !payroll.grossCurrency && from)payroll.grossCurrency=from
+      payroll.exchange=currency==='PEN'?1:quotes?fxFactor(quotes,currency,'PEN'):payroll.exchange/rate
+      return withPayroll(entry,payroll)
+    }
     const result={...entry,amount:convert(entry.amount)}
+    if(entry.kind==='income' && entry.category==='Sueldo' && from){
+      const net=entry.netSalary??{currency:from,amount:entry.amount}
+      if(currency===net.currency){
+        result.amount=net.amount
+        delete result.netSalary
+      }else{
+        result.netSalary=net
+        if(quotes?.[net.currency])result.amount=cents(net.amount*fxFactor(quotes,net.currency,currency))/100
+      }
+    }
     if(entry.estimate){
       const value=convert(entry.estimate.value)
       if(value>0)result.estimate={...entry.estimate,value}
@@ -192,8 +211,8 @@ export function budgetConverter(currency:string,rate:number){
   return {convert,convertEntry}
 }
 
-export function convertBudget(budget:Budget,currency:string,rate:number):Budget{
-  const {convert,convertEntry}=budgetConverter(currency,rate)
+export function convertBudget(budget:Budget,currency:string,rate:number,quotes?:FxRates):Budget{
+  const {convert,convertEntry}=budgetConverter(currency,rate,budget.currency,quotes)
   return {
     ...budget, currency,
     people: budget.people.map(person => ({

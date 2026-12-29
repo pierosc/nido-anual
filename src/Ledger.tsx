@@ -6,7 +6,7 @@ import {
 import { MonthlyExpenses, monthOptions, periodLabel, type Template } from './MonthlyExpenses'
 import { BirthdayCalendar, BirthdayForm, type BirthdayDate } from './BirthdayCalendar'
 import { appliesIn, intervalOf, monthNames, occurrences, paymentFrequency, scheduledDay, summarize, withPayroll, type Budget, type Entry, type Member } from './budget'
-import { SalaryInputs, SalaryMode, SalarySlip, useSalary } from './Salary'
+import { SalaryAmount, SalaryInputs, SalaryMode, SalarySlip, useSalary } from './Salary'
 import { netPayments } from './payroll'
 import { focusInvalid, Amount, Choice, Dialog, Heading } from './controls'
 import { money, symbol } from './model'
@@ -92,10 +92,10 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
     e.preventDefault()
     setAttempted(true)
     if (!draft.name.trim() && !isSalary) return focusInvalid('ledger-name')
-    if (gross && salary.error) {
-      return focusInvalid('pay-' + (salary.error === 'net' ? 'other' : salary.error))
+    if (isSalary && salary.error) {
+      return focusInvalid(!gross?'ledger-amount':salary.error==='net'?'pay-other':salary.error==='uit'?'pay-uit':'pay-gross')
     }
-    if (!gross && draft.amount <= 0) return focusInvalid('ledger-amount')
+    if (!gross && (isSalary?salary.net:draft.amount) <= 0) return focusInvalid('ledger-amount')
     if (recurring && count < 1) return
     const next = { ...draft, id: entry?.id ?? crypto.randomUUID(), name: draft.name.trim() || 'Sueldo' }
     if (!recurring || entry?.amount !== next.amount || entry?.name !== next.name) delete next.estimate
@@ -105,6 +105,11 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
     }
     if (gross) return save(person, withPayroll(next, salary.config))
     delete next.payroll
+    delete next.netSalary
+    if(isSalary){
+      next.amount=salary.converted
+      if(salary.netSalary)next.netSalary=salary.netSalary
+    }
     save(person, next)
   }
   return <Dialog title={title} close={close}>
@@ -132,9 +137,10 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
             <Choice className="control" label="Categoría" value={draft.category} options={names.map(name => [name,name])}
               onSelect={category => patch({category})}><span>{draft.category}</span></Choice>
           </div>
-          {isSalary && <SalaryMode s={salary} amount={draft.amount}/>}
-          {!gross && <div className={monthly ? 'cost-amount' : undefined}>
-            <label htmlFor="ledger-amount">{monthly ? 'Monto mensual' : isSalary ? 'Monto neto' : 'Monto'}</label>
+          {isSalary && <SalaryMode s={salary}/>}
+          {isSalary&&!gross&&<SalaryAmount s={salary} id="ledger-amount" label="Monto neto" required attempted={attempted}/>}
+          {!isSalary && <div className={monthly ? 'cost-amount' : undefined}>
+            <label htmlFor="ledger-amount">{monthly ? 'Monto mensual' : 'Monto'}</label>
             <Amount id="ledger-amount" label="Monto" value={draft.amount} prefix={symbol(budget.currency)}
               required error={attempted && draft.amount <= 0 ? 'Indica un monto mayor que cero.' : undefined}
               suffix={monthly ? budget.currency : undefined} onValue={amount => patch({amount})}/>
@@ -167,7 +173,7 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
       {gross && <SalarySlip s={salary} month={draft.month}/>}
       <div className="actions">
         <button type="button" className="btn ghost" onClick={close}>Cancelar</button>
-        <button className="btn primary">{entry ? 'Guardar cambios' : monthly ? 'Guardar gasto mensual' : 'Guardar movimiento'}</button>
+        <button className="btn primary" disabled={isSalary&&salary.missing&&!salary.failed}>{entry ? 'Guardar cambios' : monthly ? 'Guardar gasto mensual' : 'Guardar movimiento'}</button>
       </div>
     </form>
   </Dialog>
