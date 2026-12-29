@@ -60,9 +60,9 @@ export function SalaryMode({s, amount}:{s:State, amount:number}) {
   </div>
 }
 
-export function SalaryInputs({s, attempted}:{s:State, attempted:boolean}) {
+export function SalaryInputs({s, attempted, allowCurrencySwitch=true}:{s:State, attempted:boolean, allowCurrencySwitch?:boolean}) {
   const {form, config, update, budget, currency} = s
-  const canSwitch = budget.currency !== 'PEN' && budget.people.every(p => !p.saved && !p.entries.length)
+  const canSwitch = allowCurrencySwitch && budget.currency !== 'PEN' && budget.people.every(p => !p.saved && !p.entries.length)
   const r = rates(config)
   return <>
     <div className="pay-gross">

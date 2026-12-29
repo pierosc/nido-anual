@@ -1,6 +1,6 @@
 import { Gallery } from './Gallery'
 import { useState } from 'react'
-import { CalendarDays, Download, Minus, Plus, RotateCcw, Users } from 'lucide-react'
+import { CalendarDays, Download, ListChecks, Minus, Plus, RotateCcw, Users } from 'lucide-react'
 import { Choice, Dialog } from './controls'
 import { type BudgetState } from './useBook'
 import { Bars, Distribution, Highlights } from './Overview'
@@ -8,7 +8,7 @@ import { daysInMonth, exportCSV, summarize } from './budget'
 import { Ledger, type LedgerAction } from './Ledger'
 import '../app/budget.css'
 
-export function Dashboard({book,startGoal,cloud}:{book:BudgetState,startGoal:()=>void,cloud:boolean}){
+export function Dashboard({book,startGoal,cloud,guide}:{book:BudgetState,startGoal:()=>void,cloud:boolean,guide:()=>void}){
   const [nextYear,setYear]=useState<number|null>(null)
   const [reset,ask]=useState(false)
   const [action,setAction]=useState<LedgerAction>(null)
@@ -41,7 +41,8 @@ export function Dashboard({book,startGoal,cloud}:{book:BudgetState,startGoal:()=
         {people.length>1 && <Choice label="Filtrar por persona" value={selected} options={[[ '', 'Todas las personas' ], ...people.map(p=>[p.id,p.name] as [string,string])]} onSelect={select}>
           <Users size={18}/><span>{selected?group[0]?.name:'Todas las personas'}</span>
         </Choice>}
-        {hasMovements && <button className="btn primary" onClick={()=>setAction('addEntry')}><Plus size={19}/>Agregar movimiento</button>}
+        <button className="btn primary" onClick={guide}><ListChecks size={19}/>Presupuesto guiado</button>
+        {hasMovements && <button className="btn subtle" onClick={()=>setAction('addEntry')}><Plus size={19}/>Agregar movimiento</button>}
       </div>
     </div>
     {book.warning&&<p className="notice">El navegador bloqueó el guardado. Descarga tu presupuesto antes de salir.</p>}

@@ -1,5 +1,7 @@
 import { defaultPayroll, netPayments, type Payroll } from './payroll.ts'
 
+export type Estimate = { value:number, frequency:'day'|'week'|'month', days:number }
+
 export type Entry = {
   id: string
   name: string
@@ -8,6 +10,8 @@ export type Entry = {
   amount: number
   /** 0 para un movimiento mensual y 1 a 12 para un movimiento puntual. */
   month: number
+  /** Origen del equivalente mensual usado en el presupuesto guiado. */
+  estimate?: Estimate
   /** Gasto de cumpleaños en una fecha del año del presupuesto. */
   birthdayDay?: number
   /** Meses inclusivos de una recurrencia. Si se omiten, abarca todo el año. */
@@ -117,14 +121,22 @@ export function summarize(people: Member[]): Summary {
 export function convertBudget(budget: Budget, currency: string, rate: number): Budget {
   if (!Number.isFinite(rate) || rate <= 0) throw new RangeError('El tipo de cambio debe ser positivo.')
   const convert = (amount: number) => cents(amount * rate) / 100
+  function convertEntry(entry:Entry):Entry {
+    if(entry.payroll)return withPayroll(entry,{...entry.payroll,foreignGross:undefined,exchange:currency==='PEN'?1:entry.payroll.exchange/rate})
+    const result={...entry,amount:convert(entry.amount)}
+    if(entry.estimate){
+      const value=convert(entry.estimate.value)
+      if(value>0)result.estimate={...entry.estimate,value}
+      else delete result.estimate
+    }
+    return result
+  }
   return {
     ...budget, currency,
     people: budget.people.map(person => ({
       ...person,
       saved: convert(person.saved),
-      entries: person.entries.map(entry => entry.payroll ?
-        withPayroll(entry, { ...entry.payroll, foreignGross: undefined, exchange: currency === 'PEN' ? 1 : entry.payroll.exchange / rate }) :
-        { ...entry, amount: convert(entry.amount) }),
+      entries: person.entries.map(convertEntry),
     })),
   }
 }

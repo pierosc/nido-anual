@@ -98,6 +98,7 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
     if (!gross && draft.amount <= 0) return focusInvalid('ledger-amount')
     if (recurring && count < 1) return
     const next = { ...draft, id: entry?.id ?? crypto.randomUUID(), name: draft.name.trim() || 'Sueldo' }
+    if (!recurring || entry?.amount !== next.amount || entry?.name !== next.name) delete next.estimate
     if (!recurring) {
       delete next.firstMonth
       delete next.lastMonth

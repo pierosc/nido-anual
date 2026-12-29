@@ -33,7 +33,7 @@ export function Welcome({signedIn,hasBudget,hasGoals,help,budget,goals,create}:P
       <div>
         <button aria-label={hasBudget?'Ver mi presupuesto':'Crear presupuesto'} onClick={budget}>
           <span className="shortcut-badge"><ChartColumn size={25}/></span>
-          <span><strong>{hasBudget?'Ver mi presupuesto':'Crear presupuesto'}</strong>Revisa cuánto te queda cada mes.</span>
+          <span><strong>{hasBudget?'Ver mi presupuesto':'Crear presupuesto'}</strong>{hasBudget?'Revisa cuánto te queda cada mes.':'Calcula tus ingresos y gastos paso a paso.'}</span>
           <ArrowRight size={19}/>
         </button>
         <button aria-label={hasGoals?'Ver mis metas':'Nueva meta'} onClick={hasGoals?goals:()=>create()}>

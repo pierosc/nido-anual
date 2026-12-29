@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ChartColumn, Check, ChevronLeft, CircleHelp, Globe2, House, Target, X } from 'lucide-react'
 import { Accounts, AccountMenu, useAccount } from '../src/Account'
+import { BudgetGuide } from '../src/BudgetGuide'
 import { Dashboard } from '../src/Dashboard'
 import { Goals } from '../src/Goals'
 import { Welcome } from '../src/Welcome'
@@ -16,8 +17,8 @@ import './welcome.css'
 
 const storageKey='nido.savings.v1'
 type Modal = 'help'|'remove'|'currency'|'sync'|'leave'|'unshare'|null
-type Page = 'home'|'budget'|'goals'|'editor'
-type Destination = {page:Exclude<Page,'editor'>}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
+type Page = 'home'|'budget'|'goals'|'editor'|'guide'
+type Destination = {page:'home'|'goals'|'budget',manual?:boolean}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
 
 function readGoals():Saved[] {
   try{
@@ -36,6 +37,7 @@ function Workspace(){
   const [afterUnshare,continueSave]=useState<{to:Destination,invite:boolean}>()
   const where=account.signedIn?'tu cuenta':'este navegador'
   const [screen,view]=useState<Page>('home')
+  const [guide,setGuide]=useState({person:'',year:0})
   const [plans,setPlans]=useState<Saved[]>(()=>account.signedIn?account.data?.plans??[]:readGoals())
   const book=useBook(account.signedIn,account.data?.book,next=>account.save({book:next,plans}))
   const [p,replace]=useState<Draft>(()=>empty(book.budget.currency))
@@ -55,6 +57,7 @@ function Workspace(){
   const cur=screen==='budget'?book.budget.currency:p.currency
   const exchange=Number(rate.trim().replace(',','.'))
   const hasBudget=book.group.some(member=>member.entries.length>0||member.saved>0)
+  const existing=book.budget.people.some(member=>member.entries.length>0||member.saved>0||member.name!=='Tú')||book.budget.people.length>1
   const canSave=Number.isFinite(p.price)&&p.price>0&&p.years>0
   const currencyOptions=Array.from(new Set([...currencyList,cur]))
   // La cuenta solo guarda las personas locales. Los aportes compartidos se leen por separado.
@@ -93,7 +96,11 @@ function Workspace(){
       replace(plan);choose(to.item?.id??'');rename(to.item?.title??'')
       refresh(n=>n+1)
     }
-    view(to.page)
+    if(to.page==='guide'||(to.page==='budget'&&!existing&&!to.manual&&screen!=='guide'&&screen!=='budget')){
+      setGuide({person:(to.page==='guide'&&to.person)||book.selected||book.budget.people[0].id,
+        year:(to.page==='guide'&&to.year)||book.budget.year})
+      view('guide')
+    }else view(to.page)
     window.scrollTo({top:0})
   }
   function visit(to:Destination){
@@ -161,8 +168,8 @@ function Workspace(){
     close()
     report('Aportes calculados con el saldo mensual medio de '+book.budget.year+'.')
   }
-  const tab=(page:Exclude<Page,'editor'>,label:string,icon:ReactNode)=>{
-    const selected=page===screen||page==='goals'&&screen==='editor'
+  const tab=(page:Exclude<Page,'editor'|'guide'>,label:string,icon:ReactNode)=>{
+    const selected=page===screen||page==='goals'&&screen==='editor'||page==='budget'&&screen==='guide'
     return <button className={selected?'active':''} aria-current={selected?'page':undefined} onClick={()=>visit({page})}>{icon}{label}
       {page==='goals'&&network.incoming.some(i=>i.status==='pending')&&<span className="pending-dot" title="Invitaciones pendientes" aria-hidden="true"/>}
     </button>
@@ -191,8 +198,20 @@ function Workspace(){
         <button className="text-button" onClick={()=>visit({page:'home'})}><ChevronLeft size={17}/>Volver al inicio</button>
         {screen==='budget'&&currencyControl}
       </div>}
-      {screen==='home'&&<Welcome signedIn={account.signedIn} help={()=>show('help')} hasBudget={book.budget.people.some(m=>m.entries.length>0)} hasGoals={!!plans.length||!!network.incoming.length} budget={budget} goals={goals} create={create}/>}
-      {screen==='budget'&&<Dashboard book={book} startGoal={()=>visit({page:'editor',withBudget:true})} cloud={account.signedIn}/>}
+      {screen==='home'&&<Welcome signedIn={account.signedIn} help={()=>show('help')} hasBudget={existing} hasGoals={!!plans.length||!!network.incoming.length} budget={budget} goals={goals} create={create}/>}
+      {screen==='guide'&&<BudgetGuide key={guide.person+':'+guide.year}
+        budget={{...book.budget,year:guide.year}} person={book.budget.people.find(m=>m.id===guide.person)??book.budget.people[0]}
+        home={()=>visit({page:'home'})} close={()=>visit({page:'budget',manual:true})} mark={()=>markDirty(true)}
+        years={Array.from({length:21},(_,i)=>book.budget.year-10+i).filter(y=>y===book.budget.year||!book.years[y])}
+        onYear={year=>visit({page:'guide',year,person:guide.person})}
+        onPerson={person=>visit({page:'guide',person,year:guide.year})}
+        save={next=>{
+          book.commit(next)
+          if(book.selected)book.select(guide.person)
+          go({page:'budget',manual:true})
+          report(account.signedIn?'Presupuesto actualizado.':'Presupuesto guardado en este navegador.')
+        }}/>}
+      {screen==='budget'&&<Dashboard book={book} guide={()=>visit({page:'guide'})} startGoal={()=>visit({page:'editor',withBudget:true})} cloud={account.signedIn}/>}
       {screen==='goals'&&<Goals plans={plans} share={share} open={open} create={()=>create()} cloud={account.signedIn}
         remove={item=>{setToDelete(item);show('remove')}}/>}
       {screen==='editor'&&active&&network.error&&<div className="sharing-error" role="alert">
@@ -222,6 +241,7 @@ function Workspace(){
     </Dialog>}
     {modal==='help'&&<Dialog title="Cómo funciona Nido" close={close}>
       <h3>Organiza tu año</h3>
+      <p>Usa «Presupuesto guiado» para completar tus ingresos, gastos diarios, pagos fijos y cumpleaños de una sola vez. Ajusta los días por semana de cada gasto. El equivalente mensual usa 52 semanas repartidas en 12 meses. Revisa el resumen y pulsa «Guardar presupuesto».</p>
       <p>En Presupuesto puedes registrar ingresos y gastos por persona. En Gastos mensuales, elige un pago como Netflix o la universidad, indica el importe y selecciona el primer y el último mes. El saldo de cada mes ya descuenta esos pagos y los gastos puntuales.</p>
       <h3>Planifica los cumpleaños</h3>
       <p>En Presupuesto, abre el calendario de Cumpleaños. Elige el día, escribe el nombre, quién paga y cuánto piensas gastar. El importe se descuenta ese mes. Al copiar el año, se copian también los cumpleaños.</p>
@@ -245,11 +265,11 @@ function Workspace(){
       <div className="actions"><button className="btn primary" onClick={close}>Entendido</button></div>
     </Dialog>}
     {modal==='leave'&&<Dialog title="Tienes cambios sin guardar" close={close}>
-      <p>Si sales sin guardar, perderás los cambios de esta meta.</p>
+      <p>Si sales sin guardar, perderás los cambios de {screen==='guide'?'este presupuesto':'esta meta'}.</p>
       <div className="actions">
         <button className="btn ghost" onClick={close}>Seguir editando</button>
         <button className="btn ghost" onClick={()=>go(destination)}>Descartar</button>
-        {canSave&&<button className="btn primary" onClick={()=>save(false,destination)}>Guardar y salir</button>}
+        {screen==='editor'&&canSave&&<button className="btn primary" onClick={()=>save(false,destination)}>Guardar y salir</button>}
       </div>
       {error&&<p className="error" role="alert">{error}</p>}
     </Dialog>}
