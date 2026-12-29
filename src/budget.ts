@@ -1,4 +1,5 @@
 import type { AllocationPrefs } from './allocation.ts'
+import type { Actual } from './mail/records'
 import { fxFactor, type FxRates } from './exchange.ts'
 import { paymentFor, payrollForEntries } from './multiPayroll.ts'
 import { defaultPayroll, netPayments, type Payroll } from './payroll.ts'
@@ -87,14 +88,16 @@ function shiftPayment(entry:Entry,from:number,to:number):Entry {
 
 /** Un año nuevo puede heredar solo los compromisos con fecha y repetición. */
 export function copyScheduled(budget:Budget,year:number):Budget{
-  return {...budget,year,people:budget.people.map(person=>({...person,saved:0,
+  const {actuals,ignoredMail,...template}=budget
+  return {...template,year,people:budget.people.map(person=>({...person,saved:0,
     entries:person.entries.filter(entry=>intervalOf(entry)>0).map(entry=>shiftPayment(entry,budget.year,year))
   }))}
 }
 
 export function copyYear(budget: Budget, year: number): Budget {
+  const {actuals,ignoredMail,...template}=budget
   return {
-    ...budget, year,
+    ...template, year,
     people: budget.people.map(person => ({ ...person, entries: person.entries.map(entry => {
       if (entry.payroll) return withPayroll(entry, { ...entry.payroll, year, uit: defaultPayroll(year).uit })
       if (scheduledDay(entry)) return shiftPayment(entry,budget.year,year)
@@ -131,7 +134,10 @@ export type Member = {
   entries: Entry[]
 }
 
-export type Budget = { year: number, currency: string, people: Member[], allocation?: AllocationPrefs }
+export type Budget = {
+  year:number, currency:string, people:Member[], allocation?:AllocationPrefs,
+  actuals?:Actual[], ignoredMail?:string[]
+}
 type Flow = { income: number, expenses: number, balance: number }
 export type Summary = Flow & {
   monthly: number
@@ -223,6 +229,11 @@ export function convertBudget(budget:Budget,currency:string,rate:number,quotes?:
   const {convert,convertEntry}=budgetConverter(currency,rate,budget.currency,quotes)
   return {
     ...budget, currency,
+    ...(budget.actuals&&{actuals:budget.actuals.map(row=>{
+      const original=row.original??{currency:budget.currency,amount:row.amount}
+      const amount=currency===original.currency?original.amount:convert(row.amount)
+      return {...row,amount,original}
+    })}),
     people: budget.people.map(person => ({
       ...person,
       saved: convert(person.saved),

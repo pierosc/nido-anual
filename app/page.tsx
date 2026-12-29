@@ -3,6 +3,7 @@ import { salaryCurrencies } from '../src/salaryMoney'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChartColumn, Check, ChevronLeft, CircleAlert, CircleHelp, Globe2, House, LoaderCircle, ReceiptText, Target, X } from 'lucide-react'
 import { Accounts, AccountMenu, useAccount } from '../src/Account'
+import { MailSession } from '../src/mail/Session'
 import { BudgetGuide, type GuideCurrency } from '../src/BudgetGuide'
 import { Dashboard } from '../src/Dashboard'
 import { Goals } from '../src/Goals'
@@ -31,7 +32,7 @@ function readGoals():Saved[] {
 }
 
 export default function Home(){
-  return <Accounts><Workspace/></Accounts>
+  return <Accounts><MailSession><Workspace/></MailSession></Accounts>
 }
 function Workspace(){
   const account=useAccount()
@@ -64,7 +65,7 @@ function Workspace(){
   const active=plans.find(saved=>saved.id===id)
   const cur=screen==='guide'?guide.currency:screen==='editor'?p.currency:book.budget.currency
   const hasBudget=book.group.some(member=>member.entries.length>0||member.saved>0)
-  const existing=book.budget.people.some(member=>member.entries.length>0||member.saved>0||member.name!=='Tú')||book.budget.people.length>1
+  const existing=!!book.budget.actuals?.length||book.budget.people.some(member=>member.entries.length>0||member.saved>0||member.name!=='Tú')||book.budget.people.length>1
   const canSave=Number.isFinite(p.price)&&p.price>0&&p.years>0
   const currencyOptions=Array.from(new Set([...salaryCurrencies,...currencyList,cur]))
   // La cuenta solo guarda las personas locales. Los aportes compartidos se leen por separado.
@@ -229,7 +230,7 @@ function Workspace(){
           help={()=>show('help')} edit={month=>{book.select('');visit({page:'movements',month})}}/>:
         <Welcome help={()=>show('help')} budget={budget} create={()=>create()}/>)}
       {screen==='guide'&&<BudgetGuide plans={plans} ref={guideForm} signedIn={account.signedIn} key={guide.person+':'+guide.year}
-        budget={{...book.budget,year:guide.year}} person={book.budget.people.find(m=>m.id===guide.person)??book.budget.people[0]}
+        budget={{...book.budget,year:guide.year,...(book.budget.year!==guide.year?{actuals:undefined,ignoredMail:undefined}:{})}} person={book.budget.people.find(m=>m.id===guide.person)??book.budget.people[0]}
         home={()=>visit({page:'home'})} close={()=>visit({page:'budget',manual:true})} mark={()=>markDirty(true)}
         years={Array.from({length:21},(_,i)=>book.budget.year-10+i).filter(y=>y===book.budget.year||!book.years[y])}
         onYear={year=>visit({page:'guide',year,person:guide.person})}
@@ -281,6 +282,8 @@ function Workspace(){
       <h3>Planifica pagos con fecha</h3>
       <p>En «Con fecha», pulsa + junto a Cumpleaños, Mantenimiento u otra categoría. Indica la fecha, el monto y la frecuencia. Pulsa «Listo» para cerrar la fila. Puedes añadir varios pagos por categoría y revisarlos en el calendario. Al crear otro año, elige «Solo pagos programados» para llevar únicamente los que se repiten.</p>
       <p>Pulsa la campana junto a un pago en Inicio o en el calendario del presupuesto. Elige la hora y abre Google Calendar. Allí añade una notificación y guarda el evento. Cada fecha se agrega por separado.</p>
+      <h3>Compara tu presupuesto con tus movimientos reales</h3>
+      <p>En Movimientos, conecta Gmail u Outlook para revisar avisos en este navegador. Cada ingreso o gasto detectado queda pendiente hasta que lo confirmes. Si pagaste en efectivo, pulsa «Registrar movimiento real». Cambia el período para comparar el presupuesto con lo confirmado. Los movimientos planificados se editan por separado al final de la página.</p>
       <h3>Organiza tus sueldos</h3>
       <p>En el primer paso del presupuesto, usa «Agregar sueldo» por cada trabajo fijo. En «Pagos de este trabajo», elige el concepto y el mes de cobro. Si conoces el depósito final, elige «Neto». Para simular un sueldo adicional, selecciona «Pago extra», «Bruto» y «Usar sueldo bruto».</p>
       <p>Los extras brutos requieren un sueldo bruto fijo. Nido calcula la <a href="https://www.sunat.gob.pe/legislacion/renta/regla/cap10.pdf#page=18" target="_blank" rel="noreferrer">quinta adicional</a> comparando el impuesto anual con y sin los extras de ese mes. Verifica en tu boleta si corresponde descontar AFP u ONP. La proyección cuenta el pago una sola vez y ajusta los meses siguientes.</p>

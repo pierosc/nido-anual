@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  ChevronLeft, ChevronRight, ListFilter, Pencil, Plus, Search, Target,
+  BriefcaseBusiness, ChevronLeft, ChevronRight, ListFilter, Pencil, Plus, Search, Target,
   Trash2, Users, X,
 } from 'lucide-react'
 import { MonthlyExpenses, monthOptions, periodLabel, type Template } from './MonthlyExpenses'
@@ -16,7 +16,8 @@ import '../app/ledger.css'
 
 export type LedgerAction = 'addEntry' | 'addIncome' | 'freelance' | 'addMember' | null
 type Props = {
-  ledgerMonth?: number
+  ledgerMonth: number
+  changePeriod: (month:number)=>void
   movements: boolean
   children?: ReactNode
   budget: Budget
@@ -240,15 +241,14 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save, freelan
   </Dialog>
 }
 
-export function Ledger({ children, budget, movements, ledgerMonth, selected, select, commit, startGoal, action, setAction }: Props) {
+export function Ledger({ children, budget, movements, ledgerMonth, changePeriod, selected, select, commit, startGoal, action, setAction }: Props) {
   const [monthly, setMonthly] = useState<Template | null>(null)
   const [birthday, setBirthday] = useState<BirthdayDate | null>(null)
   const [calendarMonth, setCalendarMonth] = useState<number | null>(null)
   const [editor, edit] = useState<Editor | null>(null)
   const [search, setSearch] = useState('')
   const [kind, setKind] = useState('')
-  const panel = useRef<HTMLElement>(null)
-  const [period, setPeriod] = useState(String(ledgerMonth??''))
+  const period = ledgerMonth ? String(ledgerMonth) : ''
   const [page, setPage] = useState(0)
   const { people, currency } = budget
   const amount = (value:number) => (value < 0 ? '−' : '') + money(Math.abs(value), currency)
@@ -273,13 +273,10 @@ export function Ledger({ children, budget, movements, ledgerMonth, selected, sel
   const pages = Math.ceil(entries.length / pageSize)
   const current = Math.max(0, Math.min(page, pages - 1))
   const start = current * pageSize
-  useEffect(() => setPage(0), [selected])
-  useEffect(()=>{
-    if(ledgerMonth) panel.current?.focus({preventScroll:true})
-  },[ledgerMonth])
+  useEffect(() => setPage(0), [selected,ledgerMonth])
 
   function close() { setBirthday(null); setMonthly(null); edit(null); setAction(null) }
-  function resetFilters() { setPeriod(''); setKind(''); setSearch(''); setPage(0) }
+  function resetFilters(month=0) { changePeriod(month); setKind(''); setSearch(''); setPage(0) }
   function saveMember(person: Member) {
     const next = editor ? people.map(p => p.id === person.id ? person : p) : [...people, person]
     commit({ ...budget, people: next })
@@ -303,7 +300,7 @@ export function Ledger({ children, budget, movements, ledgerMonth, selected, sel
     if (scheduledDay(entry)) setCalendarMonth(entry.month)
     if (selected && owner !== selected) select(owner)
     if (!editor || editor.person.id !== owner) {
-      resetFilters()
+      resetFilters(ledgerMonth&&!appliesIn(entry,ledgerMonth)?entry.month:ledgerMonth)
       // En la vista conjunta, mostrar la página en la que quedó el movimiento.
       if (!selected) {
         const first = next.slice(0, next.findIndex(person => person.id === owner))
@@ -321,7 +318,8 @@ export function Ledger({ children, budget, movements, ledgerMonth, selected, sel
       const entries=linkedExtras ? detachJob(kept,entry.id,person.entries) : kept
       commit({ ...budget, people: people.map(p => p.id !== person.id ? p : { ...p,entries }) })
     } else if (people.length > 1) {
-      commit({ ...budget, people: people.filter(p => p.id !== person.id) })
+      commit({ ...budget, people: people.filter(p => p.id !== person.id),
+        actuals:budget.actuals?.filter(row=>row.personId!==person.id) })
       if (selected === person.id) select('')
     }
     close()
@@ -396,7 +394,14 @@ export function Ledger({ children, budget, movements, ledgerMonth, selected, sel
       </>}
     </section>
     </>}
-    {movements && <section className="panel ledger-panel" id="ledger-entries" ref={panel} tabIndex={-1} aria-label="Movimientos">
+    {movements && <section className="panel ledger-panel" id="ledger-entries" aria-label="Movimientos presupuestados">
+      <div className="mail-head planned-heading">
+        <h2>Movimientos presupuestados</h2>
+        <div className="movements-add">
+          <button className="btn subtle" onClick={()=>setAction('freelance')}><BriefcaseBusiness size={18}/>Ingreso freelance</button>
+          <button className="btn subtle" onClick={()=>setAction('addEntry')}><Plus size={18}/>Agregar al plan</button>
+        </div>
+      </div>
       <div className="ledger-filters">
         <div className="control"><Search size={17}/><input aria-label="Buscar movimientos" placeholder="Buscar concepto, categoría o persona"
           value={search} onChange={e => { setSearch(e.target.value); setPage(0) }}/>
@@ -405,7 +410,7 @@ export function Ledger({ children, budget, movements, ledgerMonth, selected, sel
         <Choice label="Filtrar por tipo" className="control" value={kind}
           options={[['','Todos los tipos'],['income','Ingresos'],['expense','Gastos']]} onSelect={v => { setKind(v); setPage(0) }}/>
         <Choice label="Filtrar por mes" className="control" value={period}
-          options={months.map((name, i) => i ? [String(i),name] : ['','Todo el año'])} onSelect={v => { setPeriod(v); setPage(0) }}/>
+          options={months.map((name, i) => i ? [String(i),name] : ['','Todo el año'])} onSelect={v => changePeriod(+v)}/>
       </div>
       {entries.length ? <>
         <table className="ledger-table ledger-entries">
@@ -432,14 +437,14 @@ export function Ledger({ children, budget, movements, ledgerMonth, selected, sel
           </div>}
         </div>
       </> : <div className="ledger-empty">
-        {kind || search || period ? <>Sin resultados <button className="text-button" onClick={resetFilters}><ListFilter size={16}/>Quitar filtros</button></> :
-          <span>Todavía no hay movimientos. Pulsa «Agregar movimiento» para registrar un ingreso o gasto.</span>}
+        {kind || search || period ? <>Sin resultados <button className="text-button" onClick={()=>resetFilters()}><ListFilter size={16}/>Quitar filtros</button></> :
+          <span>Todavía no hay movimientos. Pulsa «Agregar al plan» para presupuestar un ingreso o gasto.</span>}
       </div>}
     </section>}
     {editor?.remove ? <Dialog title={editor.entry&&intervalOf(editor.entry)>0 ? 'Eliminar pago programado' : editor.entry ? 'Eliminar movimiento' : 'Eliminar persona'} close={close}>
       <p>{editor.entry&&scheduledDay(editor.entry) ? 'Se eliminará «' + editor.entry.name + '» con todas sus fechas de ' + budget.year + ' por un total de ' + amount(editor.entry.amount*occurrences(editor.entry,budget.year).length) + '.' :
         editor.entry ? 'Se eliminará «' + editor.entry.name + '» de ' + editor.person.name + (editor.entry.month ? '.' : ' de todos los meses del periodo.') :
-        'Se eliminará a ' + editor.person.name + ' y todos sus movimientos de ' + budget.year + '.'} No se puede deshacer.</p>
+        'Se eliminará a ' + editor.person.name + ' y todos sus movimientos reales y presupuestados de ' + budget.year + '.'} No se puede deshacer.</p>
       {linkedExtras&&<p>Los pagos adicionales se conservarán como ingresos independientes en sus meses de cobro, con el último neto estimado.</p>}
       <div className="actions">
         <button className="btn ghost" onClick={close}>Cancelar</button>

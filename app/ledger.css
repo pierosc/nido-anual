@@ -262,8 +262,7 @@
   .movements-add .btn {flex:1}
   .movements-header .annual-actions .choice {justify-content:center}
   .movements-header .annual-actions .choice span {max-width:100%;margin-right:auto}
-  .movements-header:not(:has(.annual-actions>.choice:nth-child(2))) {display:grid;grid-template-columns:minmax(0,1fr) auto}
-  .movements-header:not(:has(.annual-actions>.choice:nth-child(2))) .annual-actions {display:contents}
+  .movements-header .annual-actions .choice:nth-child(3) {grid-column:1/-1}
   .movements-header .annual-actions .choice:first-child {align-self:start}
 }
 @media(max-width:600px){

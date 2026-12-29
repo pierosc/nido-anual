@@ -1,0 +1,80 @@
+import type { Provider } from './read'
+
+export const labels={gmail:'Gmail',outlook:'Outlook'}
+export const callback=new URL('outlook.html',document.baseURI).href
+const ids={
+  gmail:import.meta.env.VITE_GMAIL_CLIENT_ID?.trim(),
+  outlook:import.meta.env.VITE_OUTLOOK_CLIENT_ID?.trim(),
+}
+export function validClient(provider:Provider,id:string){
+  return provider==='gmail'?/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test(id):
+    /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)
+}
+export function clientId(provider:Provider){
+  return ids[provider]||''
+}
+
+type Grant={token:string,expires:number}
+export type MailClient={authorize:()=>Promise<Grant>,close:()=>void}
+
+type GoogleResult={access_token?:string,expires_in:number,scope:string,error?:string}
+type GoogleAccounts={
+  initTokenClient:(options:{
+    client_id:string,scope:string,include_granted_scopes:boolean,prompt:string,
+    callback:(response:GoogleResult)=>void,error_callback:()=>void
+  })=>{requestAccessToken:()=>void}
+}
+function googleAccounts(){
+  return (window as Window&{google?:{accounts?:{oauth2?:GoogleAccounts}}}).google?.accounts?.oauth2
+}
+
+async function googleClient(id:string):Promise<MailClient>{
+  const scope='https://www.googleapis.com/auth/gmail.readonly'
+  if(!googleAccounts())await new Promise<void>((ok,fail)=>{
+    const script=document.createElement('script')
+    const timer=window.setTimeout(()=>{script.remove();fail()},15000)
+    script.src='https://accounts.google.com/gsi/client'
+    script.async=true
+    script.onload=()=>{clearTimeout(timer);ok()}
+    script.onerror=()=>{clearTimeout(timer);script.remove();fail()}
+    document.head.appendChild(script)
+  })
+  const google=googleAccounts()
+  if(!google)throw Error('No se cargó el acceso a Gmail.')
+  return {
+    authorize:()=>new Promise<Grant>((resolve,reject)=>{
+      const client=google.initTokenClient({
+        client_id:id,scope,include_granted_scopes:false,prompt:'select_account',
+        callback:result=>{
+          if(result.error||!result.access_token||!result.scope?.split(' ').includes(scope)||!(result.expires_in>0)){
+            reject(new Error('No se concedió lectura de Gmail.'))
+            return
+          }
+          resolve({token:result.access_token,expires:Date.now()+result.expires_in*1000})
+        },
+        error_callback:()=>reject(new Error('No se completó la conexión.'))
+      })
+      client.requestAccessToken()
+    }),
+    close:()=>{}
+  }
+}
+
+export async function prepare(provider:Provider,id:string):Promise<MailClient>{
+  if(!validClient(provider,id))throw Error('Identificador de aplicación no válido.')
+  if(provider==='gmail')return googleClient(id)
+  const {PublicClientApplication}=await import('@azure/msal-browser')
+  const app=new PublicClientApplication({
+    auth:{clientId:id,authority:'https://login.microsoftonline.com/common',redirectUri:callback},
+    cache:{cacheLocation:'memoryStorage'}
+  })
+  await app.initialize()
+  return {
+    authorize:async()=>{
+      const res=await app.acquireTokenPopup({scopes:['https://graph.microsoft.com/Mail.Read'],prompt:'select_account'})
+      if(!res.accessToken||!res.expiresOn)throw Error('No se concedió lectura de Outlook.')
+      return {token:res.accessToken,expires:res.expiresOn.getTime()}
+    },
+    close:()=>{void app.clearCache().catch(()=>{})}
+  }
+}

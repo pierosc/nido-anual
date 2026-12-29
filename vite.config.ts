@@ -4,5 +4,5 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   base: './',
   plugins: [react()],
-  build: { outDir: 'docs' }
+  build: { outDir: 'docs', rollupOptions:{input:['index.html','outlook.html']} }
 })

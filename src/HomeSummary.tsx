@@ -13,6 +13,7 @@ import { useNetwork } from './Network'
 import { Bars, Highlights } from './Overview'
 import { paymentFor, payrollForEntries } from './multiPayroll'
 import { SavingsSplit } from './SavingsSplit'
+import { Comparison } from './mail/Comparison'
 import { SharedDialog } from './Sharing'
 import type { BudgetState } from './useBook'
 import { useDistribution, type DistributionPlan } from './useDistribution'
@@ -154,7 +155,7 @@ export function HomeSummary(props:Props){
   const {year,currency,people}=budget
   const {incoming,error,refresh}=useNetwork()
   const hasEntries=people.some(p=>p.entries.length)
-  const hasPeople=people.length>1||people.some(p=>p.saved||p.name!=='Tú')
+  const hasPeople=!!budget.actuals?.length||people.length>1||people.some(p=>p.saved||p.name!=='Tú')
   const month=period.annual?undefined:period.month
   const summary=summarize(people)
   const plan=useDistribution(budget,summary,plans)
@@ -186,6 +187,7 @@ export function HomeSummary(props:Props){
           {hasPeople&&<button className="text-button" onClick={view}>Ver mi presupuesto</button>}
         </div>
       </section>}
+    <Comparison budget={budget} month={month??0} selected="" compact/>
     <div className={hasEntries?'analytics':'home-single'}>
       {!hasEntries&&!plan.goals.length?<section className="shortcuts">
         <div className="graphhead"><h2>¿Para qué quieres ahorrar?</h2>

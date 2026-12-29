@@ -1,11 +1,13 @@
 import { Gallery } from './Gallery'
-import { useState } from 'react'
-import { BriefcaseBusiness, CalendarDays, ChevronLeft, Download, ListChecks, Minus, Plus, ReceiptText, RotateCcw, Users } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { CalendarDays, ChevronLeft, Download, ListChecks, Minus, Plus, ReceiptText, RotateCcw, Users } from 'lucide-react'
 import { Choice, Dialog } from './controls'
 import { type BudgetState } from './useBook'
 import { Bars, Distribution, Highlights } from './Overview'
-import { copyScheduled, intervalOf, daysInMonth, exportCSV, summarize } from './budget'
+import { copyScheduled, intervalOf, daysInMonth, exportCSV, monthNames, summarize } from './budget'
 import { Ledger, type LedgerAction } from './Ledger'
+import { Activity } from './mail/Activity'
+import { todayInLima } from './mail/records'
 import '../app/budget.css'
 
 type Props={
@@ -19,9 +21,12 @@ export function Dashboard({book,startGoal,cloud,guide,ledgerMonth,movements,swit
   const [action,setAction]=useState<LedgerAction>(null)
   const {budget,group,selected,select,commit,yearStart}=book
   const {year,currency,people}=budget
-  const [initialYear]=useState(year)
+  const activity=useRef<{manual:()=>void}>(null)
+  const [filter,setFilter]=useState({year,month:ledgerMonth??(year===Number(todayInLima().slice(0,4))?Number(todayInLima().slice(5,7)):0)})
+  const period=year===filter.year?filter.month:0
+  const changePeriod=(month:number)=>setFilter({year,month})
   const hasMovements=group.some(p=>p.entries.length>0)
-  const hasData=people.length>1 || people.some(p=>p.entries.length || p.saved || p.name!=='Tú')
+  const hasData=!!budget.actuals?.length||people.length>1 || people.some(p=>p.entries.length || p.saved || p.name!=='Tú')
   const years=Array.from(new Set([...Object.keys(book.years).map(Number),...Array.from({length:21},(_,n)=>year-10+n)])).sort((a,b)=>a-b)
   const summary=summarize(group)
   function download(){
@@ -47,12 +52,13 @@ export function Dashboard({book,startGoal,cloud,guide,ledgerMonth,movements,swit
         <Choice label="Año del presupuesto" value={String(year)} options={years.map(y=>[String(y),y+(book.years[y]?' · Guardado':'')])} onSelect={v=>{if(book.years[+v] || !hasData)yearStart(+v);else setYear(+v)}}>
           <CalendarDays size={18}/>{year}
         </Choice>
+        {movements&&<Choice label="Período de movimientos reales" value={String(period)} onSelect={m=>changePeriod(+m)}
+          options={['Todo el año',...monthNames].map((name,i)=>[String(i),name])}/>}
         {people.length>1 && <Choice label="Filtrar por persona" value={selected} options={[[ '', 'Todas las personas' ], ...people.map(p=>[p.id,p.name] as [string,string])]} onSelect={select}>
           <Users size={18}/><span>{selected?group[0]?.name:'Todas las personas'}</span>
         </Choice>}
         {movements?<div className="movements-add">
-          <button className="btn subtle" onClick={()=>setAction('freelance')}><BriefcaseBusiness size={18}/>Ingreso freelance</button>
-          <button className="btn primary" onClick={()=>setAction('addEntry')}><Plus size={18}/>Agregar movimiento</button>
+          <button className="btn primary" onClick={()=>activity.current?.manual()}><Plus size={18}/>Registrar movimiento real</button>
         </div>:<>
           <button className="btn primary" onClick={guide}><ListChecks size={19}/>Presupuesto guiado</button>
           {!cloud&&<button className="btn subtle" onClick={switchPage}><ReceiptText size={18}/>Movimientos</button>}
@@ -61,6 +67,8 @@ export function Dashboard({book,startGoal,cloud,guide,ledgerMonth,movements,swit
     </div>
     {book.warning&&<p className="notice">El navegador bloqueó el guardado. Descarga tu presupuesto antes de salir.</p>}
     <div className={movements?'dashboard movements-page':'dashboard'}>
+      {movements&&<Activity ref={activity} key={'activity-'+year} budget={budget} selected={selected} commit={commit} select={select}
+        month={period} change={changePeriod}/>}
       {!movements&&(hasMovements ? <Highlights summary={summary} cur={currency}/> : <section className="ledger-welcome">
         <Gallery start={2}/>
         <h2>Registra tu primer movimiento</h2>
@@ -70,7 +78,7 @@ export function Dashboard({book,startGoal,cloud,guide,ledgerMonth,movements,swit
           <button className="btn ledger-first-cost" onClick={()=>setAction('addEntry')}><Minus size={18}/>Registrar gasto</button>
         </div>
       </section>)}
-      <Ledger key={year} movements={movements} ledgerMonth={initialYear===year?ledgerMonth:undefined} budget={budget} selected={selected} select={select} commit={commit}
+      <Ledger key={year} movements={movements} ledgerMonth={movements?period:0} changePeriod={changePeriod} budget={budget} selected={selected} select={select} commit={commit}
         startGoal={startGoal} action={action} setAction={setAction}>
         {!movements&&hasMovements && <div className="analytics">
           <Bars summary={summary} cur={currency}/>
@@ -88,12 +96,12 @@ export function Dashboard({book,startGoal,cloud,guide,ledgerMonth,movements,swit
       </div>}
     </div>
     {reset && <Dialog title={'Reiniciar '+year} close={()=>ask(false)}>
-      <p>Se eliminarán las personas y los movimientos de {year}. Se conservarán los demás años y tus planes de ahorro.</p>
+      <p>Se eliminarán las personas y los movimientos reales y presupuestados de {year}. Se conservarán los demás años y tus planes de ahorro.</p>
       <div className="actions"><button className="btn ghost" onClick={()=>ask(false)}>Cancelar</button>
         <button className="btn danger" onClick={()=>{book.clear();ask(false)}}>Reiniciar año</button></div>
     </Dialog>}
     {nextYear!==null&&<Dialog title={'Presupuesto de '+nextYear} close={()=>setYear(null)}>
-      <p>Puedes empezar en blanco o copiar todos los datos de {year}, incluidos tus ahorros previos y los gastos puntuales.</p>
+      <p>Puedes empezar en blanco o copiar el plan de {year}, incluidos tus ahorros previos y los gastos puntuales. Los movimientos reales quedan en su año original.</p>
       {people.some(p=>p.entries.some(e=>intervalOf(e)>0))&&<>
         <p>También puedes traer solo los pagos con fecha que se repiten. Se mantendrán los intervalos y se ajustarán las fechas de los meses cortos.</p>
         <button className="btn subtle copy-payments" onClick={()=>{book.commit(copyScheduled(budget,nextYear));book.select('');setYear(null)}}>
