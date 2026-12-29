@@ -34,6 +34,14 @@ Nido organiza los ingresos y gastos de una o varias personas por año. Permite d
 - Para tasas de ahorro y de aumento de precios se usan tasas efectivas anuales convertidas a mensuales. Los aportes se suman a fin de mes. El crédito se estima con el precio del mes de compra, descontando la inicial. Los gastos se suman al ahorro necesario y se pagan por separado.
 - El simulador usa cuotas mensuales vencidas, TEA fija y doce períodos iguales al año. Parte de un ejemplo editable del 8% a 20 años. Los seguros y cargos se modelan como importes mensuales constantes. La última cuota puede variar por redondeo. El cronograma se puede descargar en CSV. Consulta las [fórmulas de Banco Pichincha](https://www.pichincha.pe/sites/default/files/2026-03/Formulas-y-ejemplos-hipotecario-mi-vivienda%20v18.03.26.pdf#page=2) y la [guía de la SBS](https://www.sbs.gob.pe/usuarios/aprende-con-la-sbs/aprende-sobre-creditos). El resultado es una estimación y no representa una oferta bancaria.
 
+## Lista de deseos
+
+En **Deseos** guarda productos que comprarías más adelante. Crea grupos, edita sus nombres e íconos con el lápiz o traslada sus productos al eliminar un grupo. Puedes añadir una foto JPG, PNG o WebP, el precio, la moneda, un enlace y notas. La foto se reduce en el navegador a una miniatura sin los metadatos originales. Si la cuenta se acerca al límite de tamaño, Nido avisa antes de añadir más datos.
+
+Marca los corazones y pulsa **Crear imagen** para ver la selección de todos los grupos. El título es editable. Los precios se ocultan de forma predeterminada, y los enlaces y las notas quedan fuera de la imagen. La descarga es un PNG de 1080 px de ancho por cada página de hasta seis deseos. Si el navegador permite compartir archivos, también aparece **Compartir**.
+
+**Ya lo compré** retira el producto de la wishlist y conserva su ficha en **Comprados**. Puedes revertir la compra. Los totales pendientes suman solo productos con precio y distinguen cada moneda. El cambio de moneda en Deseos fija la moneda inicial de los próximos productos. La lista se conserva al cambiar de año y es independiente del presupuesto y de los movimientos reales.
+
 ## Movimientos reales y avisos por correo
 
 En **Movimientos**, elige un mes o todo el año. **Revisar avisos** sugiere gastos e ingresos a partir de notificaciones de compras, pagos, transferencias o depósitos. Usa el lápiz para corregir el concepto, tipo, monto, moneda, fecha, categoría o persona. Un aviso solo afecta al total real al confirmarlo. Si ya hay una operación del mismo tipo, fecha e importe se pide revisar la posible coincidencia. También se puede **Pegar correo** o **Registrar movimiento real**.

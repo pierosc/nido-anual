@@ -1,15 +1,17 @@
 import {useState} from 'react'
 import {copyYear,summarize,type Budget} from './budget'
 import {example,type Draft} from './model'
+import type {Wishes} from './wishes/list'
 
 const storage='nido.annual.v1'
 const currentYear=new Date().getFullYear()
-type Book={year:number;years:Record<string,Budget>}
+export type Book={year:number;years:Record<string,Budget>;wishes?:Wishes}
 const blank=(year:number,currency:string):Budget=>({year,currency,people:[{id:'tu',name:'Tú',entries:[],saved:0}]})
 function initial():Book{
   try {
     const saved=JSON.parse(localStorage.getItem(storage)||'null')
-    if(saved?.years?.[saved.year]?.people?.length) return saved
+    if(saved?.years?.[saved.year]?.people?.length ||
+      (Number.isInteger(saved?.year)&&saved.years&&Object.keys(saved.years).length===0&&saved.wishes)) return saved
   }catch{ /* el navegador puede bloquear datos locales */ }
   return {year:currentYear,years:{}}
 }
@@ -43,7 +45,7 @@ export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Boo
   }
   function commit(updated:Budget){
     if(!updated.people.some(p=>p.id===selected))select('')
-    persist({year:updated.year,years:{...book.years,[updated.year]:updated}})
+    persist({...book,year:updated.year,years:{...book.years,[updated.year]:updated}})
   }
   function yearStart(year:number,copy=false){
     const result=book.years[year] || (copy?copyYear(budget,year):blank(year,budget.currency))
@@ -54,7 +56,8 @@ export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Boo
     select('')
     commit(blank(budget.year,budget.currency))
   }
-  return {budget,record:book,years:book.years,group,selected,select,commit,yearStart,clear,warning}
+  const saveWishes=(wishes:Wishes)=>persist({...book,wishes})
+  return {budget,record:book,years:book.years,group,selected,select,commit,yearStart,clear,warning,saveWishes}
 }
 export type BudgetState=ReturnType<typeof useBook>
 

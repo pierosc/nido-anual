@@ -1,12 +1,14 @@
 import { fxFactor, loadRates, type FxRates } from '../src/exchange'
 import { salaryCurrencies } from '../src/salaryMoney'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChartColumn, Check, ChevronLeft, CircleAlert, CircleHelp, Globe2, House, LoaderCircle, ReceiptText, Target, X } from 'lucide-react'
+import { ChartColumn, Check, ChevronLeft, CircleAlert, CircleHelp, Globe2, Heart, House, LoaderCircle, ReceiptText, Target, X } from 'lucide-react'
 import { Accounts, AccountMenu, useAccount } from '../src/Account'
 import { MailSession } from '../src/mail/Session'
 import { BudgetGuide, type GuideCurrency } from '../src/BudgetGuide'
 import { Dashboard } from '../src/Dashboard'
 import { Goals } from '../src/Goals'
+import { WishList } from '../src/wishes/WishList'
+import { readWishes } from '../src/wishes/list'
 import { HomeSummary, type Period } from '../src/HomeSummary'
 import { Welcome } from '../src/Welcome'
 import { useBook, budgetGoal } from '../src/useBook'
@@ -21,8 +23,8 @@ import './welcome.css'
 
 const storageKey='nido.savings.v1'
 type Modal = 'help'|'remove'|'sync'|'leave'|'unshare'|null
-type Page = 'home'|'budget'|'movements'|'goals'|'editor'|'guide'
-type Destination = {page:'home'|'goals'|'budget',manual?:boolean}|{page:'movements',month?:number}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
+type Page = 'home'|'budget'|'movements'|'goals'|'editor'|'guide'|'wishes'
+type Destination = {page:'home'|'goals'|'budget'|'wishes',manual?:boolean}|{page:'movements',month?:number}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
 
 function readGoals():Saved[] {
   try{
@@ -63,7 +65,7 @@ function Workspace(){
   const [converting,busy]=useState(false)
   const [rateError,rateFail]=useState(false)
   const active=plans.find(saved=>saved.id===id)
-  const cur=screen==='guide'?guide.currency:screen==='editor'?p.currency:book.budget.currency
+  const cur=screen==='guide'?guide.currency:screen==='editor'?p.currency:screen==='wishes'?book.record.wishes?.currency||book.budget.currency:book.budget.currency
   const hasBudget=book.group.some(member=>member.entries.length>0||member.saved>0)
   const existing=!!book.budget.actuals?.length||book.budget.people.some(member=>member.entries.length>0||member.saved>0||member.name!=='Tú')||book.budget.people.length>1
   const canSave=Number.isFinite(p.price)&&p.price>0&&p.years>0
@@ -121,6 +123,7 @@ function Workspace(){
   const create=(kind?:Goal)=>visit({page:'editor',kind})
   const open=(item:Saved)=>visit({page:'editor',item})
   const goals=()=>visit({page:'goals'})
+  const wishes=()=>visit({page:'wishes'})
   const budget=()=>visit({page:'budget'})
   function store(next:Saved[]){
     try{
@@ -171,9 +174,14 @@ function Workspace(){
   }
   async function changeCurrency(next:string,listing?:Listing){
     if(converting||next===cur&&!listing)return
+    if(screen==='wishes'){
+      book.saveWishes({...readWishes(book.record.wishes),currency:next})
+      report('Los nuevos deseos usarán '+next+'. Los productos guardados conservan su moneda.')
+      return
+    }
     rateFail(false)
     const noAmounts=screen==='guide'?!guideForm.current?.hasAmounts:screen!=='editor'
-      ?book.budget.people.every(member=>!member.entries.length&&!member.saved)
+      ?!book.budget.actuals?.length&&book.budget.people.every(member=>!member.entries.length&&!member.saved)
       :!p.people.some(person=>person.saved||person.monthly)&&!p.loan?.insurance&&!p.loan?.fees&&(!p.price||listing)
     if(next===cur||noAmounts)return applyCurrency(next,1,listing)
     busy(true)
@@ -209,6 +217,7 @@ function Workspace(){
           {tab('budget','Presupuesto',<ChartColumn/>)}
           {tab('movements','Movimientos',<ReceiptText/>)}
           {tab('goals','Metas de ahorro',<Target/>)}
+          {tab('wishes','Deseos',<Heart/>)}
         </nav>
         <div className="tools">
           <button className="help" aria-label="Cómo funciona" onClick={()=>show('help')}><CircleHelp size={19}/><span>Cómo funciona</span></button>
@@ -225,10 +234,11 @@ function Workspace(){
         {currencyControl}
       </header>}
       {screen==='home'&&(account.signedIn||existing||plans.length||Object.keys(book.years).length>1?
-        <HomeSummary book={book} plans={plans} signedIn={account.signedIn} period={period} change={setPeriod}
+        <HomeSummary book={book} plans={plans} signedIn={account.signedIn} period={period} change={setPeriod} wishes={wishes}
           open={open} create={create} goals={goals} budget={budget} guide={()=>visit({page:'guide'})}
           help={()=>show('help')} edit={month=>{book.select('');visit({page:'movements',month})}}/>:
-        <Welcome help={()=>show('help')} budget={budget} create={()=>create()}/>)}
+        <Welcome help={()=>show('help')} budget={budget} create={()=>create()} wishes={wishes}/>)}
+      {screen==='wishes'&&<WishList book={book} plans={plans} currency={cur}/>}
       {screen==='guide'&&<BudgetGuide plans={plans} ref={guideForm} signedIn={account.signedIn} key={guide.person+':'+guide.year}
         budget={{...book.budget,year:guide.year,...(book.budget.year!==guide.year?{actuals:undefined,ignoredMail:undefined}:{})}} person={book.budget.people.find(m=>m.id===guide.person)??book.budget.people[0]}
         home={()=>visit({page:'home'})} close={()=>visit({page:'budget',manual:true})} mark={()=>markDirty(true)}
@@ -282,6 +292,8 @@ function Workspace(){
       <h3>Planifica pagos con fecha</h3>
       <p>En «Con fecha», pulsa + junto a Cumpleaños, Mantenimiento u otra categoría. Indica la fecha, el monto y la frecuencia. Pulsa «Listo» para cerrar la fila. Puedes añadir varios pagos por categoría y revisarlos en el calendario. Al crear otro año, elige «Solo pagos programados» para llevar únicamente los que se repiten.</p>
       <p>Pulsa la campana junto a un pago en Inicio o en el calendario del presupuesto. Elige la hora y abre Google Calendar. Allí añade una notificación y guarda el evento. Cada fecha se agrega por separado.</p>
+      <h3>Guarda lo que te gustaría comprar</h3>
+      <p>En Deseos, crea grupos o cambia sus nombres con el lápiz. Añade una foto y un precio si los tienes. Marca con el corazón lo que quieras incluir en la imagen de tu wishlist. Al marcar «Ya lo compré», el artículo sale de la wishlist y queda en Comprados. Si quieres contar la compra como gasto, confírmala en Movimientos.</p>
       <h3>Compara tu presupuesto con tus movimientos reales</h3>
       <p>En Movimientos, conecta Gmail u Outlook para revisar avisos en este navegador. Cada ingreso o gasto detectado queda pendiente hasta que lo confirmes. Si pagaste en efectivo, pulsa «Registrar movimiento real». Cambia el período para comparar el presupuesto con lo confirmado. Los movimientos planificados se editan por separado al final de la página.</p>
       <h3>Organiza tus sueldos</h3>

@@ -19,12 +19,13 @@
 .shortcuts .goal-options{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:18px;gap:13px}
 .shortcuts .option-card span{font-size:.94rem;padding:13px}
 .local-start p{font-size:.985rem;color:var(--muted);margin:6px 0 18px}
-.local-start>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.local-start>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .local-start button{background:white;justify-content:flex-start;gap:17px;text-align:left;min-height:108px;
   padding:22px;border-radius:17px;border:1px solid var(--line);box-shadow:0 2px 7px #142e5106}
 .local-start button:hover{transform:translateY(-2px);box-shadow:0 7px 18px #203e720e;border-color:#bdceef}
 .shortcut-badge{display:grid;place-items:center;flex-shrink:0;width:52px;height:52px;border-radius:15px;color:var(--blue);background:#eaf0ff}
 .local-start button+button .shortcut-badge{color:#098875;background:#dcf8f1}
+.local-start button:last-child .shortcut-badge{color:#c44273;background:#ffebf3}
 .local-start button>span+span{font-size:.94rem;color:#63738c;font-weight:450}
 .local-start strong{display:block;color:var(--ink);font:760 1.11rem var(--title);letter-spacing:-.5px;margin-bottom:5px}
 .local-start button>svg{margin-left:auto;color:var(--blue)}

@@ -21,7 +21,7 @@ import '../app/home.css'
 
 export type Period={month:number,annual:boolean}
 type Props={
-  book:BudgetState, plans:Saved[], signedIn:boolean, period:Period, change:(next:Period)=>void,
+  book:BudgetState, plans:Saved[], signedIn:boolean, period:Period, change:(next:Period)=>void, wishes:()=>void,
   edit:(month:number)=>void, help:()=>void, open:(item:Saved)=>void, create:(kind?:Goal)=>void, goals:()=>void, budget:()=>void, guide:()=>void
 }
 
@@ -167,7 +167,7 @@ export function HomeSummary(props:Props){
         <div className="home-subheading">
           {people.length>1&&<span>Todas las personas</span>}
           {hasEntries&&<button className="text-button" onClick={view}>Ver mi presupuesto <ArrowRight size={15}/></button>}
-          {!signedIn&&<><span>Solo en este navegador</span>
+          {!signedIn&&<><button className="text-button" aria-label="Deseos" onClick={props.wishes}>Lista de deseos <ArrowRight size={15}/></button><span>Solo en este navegador</span>
             <button className="text-button" onClick={props.help}>Cómo funciona</button></>}
         </div>
       </div>

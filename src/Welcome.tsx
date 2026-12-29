@@ -1,10 +1,10 @@
 import { Gallery } from './Gallery'
-import {ChartColumn,Target,ArrowRight,CircleHelp} from 'lucide-react'
+import {ChartColumn,Target,ArrowRight,CircleHelp,Heart} from 'lucide-react'
 import { AccountMenu } from './Account'
 
-type Props={help:()=>void, budget:()=>void, create:()=>void}
+type Props={help:()=>void, budget:()=>void, create:()=>void, wishes:()=>void}
 
-export function Welcome({help,budget,create}:Props){
+export function Welcome({help,budget,create,wishes}:Props){
   return <div className="welcome public-welcome">
     <section className="cover">
       <Gallery/>
@@ -29,6 +29,11 @@ export function Welcome({help,budget,create}:Props){
         <button aria-label="Nueva meta" onClick={create}>
           <span className="shortcut-badge"><Target size={25}/></span>
           <span><strong>Nueva meta</strong>Calcula cuánto tardarás en llegar.</span>
+          <ArrowRight size={19}/>
+        </button>
+        <button aria-label="Deseos" onClick={wishes}>
+          <span className="shortcut-badge"><Heart size={24}/></span>
+          <span><strong>Lista de deseos</strong>Organiza tus próximas compras.</span>
           <ArrowRight size={19}/>
         </button>
       </div>

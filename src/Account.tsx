@@ -2,14 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { ClerkFailed, ClerkLoaded, ClerkLoading, ClerkProvider, SignInButton, SignOutButton, UserButton, useSession } from '@clerk/react'
 import { esMX } from '@clerk/localizations/es-MX'
 import { CircleAlert, CloudCheck, CloudOff, LoaderCircle, LogIn, UserRound } from 'lucide-react'
-import type { Budget } from './budget'
+import type { Book } from './useBook'
 import type { Saved } from './model'
 import { Dialog } from './controls'
 import { NetworkProvider } from './Network'
 import '../app/account.css'
 
 export type AccountData = {
-  book: { year: number, years: Record<string, Budget> }
+  book: Book
   plans: Saved[]
 }
 

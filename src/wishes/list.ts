@@ -1,0 +1,87 @@
+import { currencyList, money } from '../model.ts'
+
+export type WishGroup={id:string,name:string,icon:string}
+export type Wish={
+  id:string,groupId:string,name:string,price:number,currency:string,photo?:string,url?:string,note?:string,
+  included:boolean,purchased:boolean
+}
+export type Wishes={groups:WishGroup[],items:Wish[],currency?:string}
+export const icons=['🧸','📱','☕','👕','🎁','🎮','🎧','💻','📚','🎨','👟','👜','💄','⌚','📷','🪴','🛋️','🛠️','🚲','⚽','🐾','🎸','✈️','⭐']
+export const defaults:Wishes={groups:[
+  {id:'collection',name:'Colección',icon:'🧸'},
+  {id:'tech',name:'Tecnología',icon:'📱'},
+  {id:'home',name:'Electrodomésticos',icon:'☕'},
+  {id:'clothes',name:'Ropa',icon:'👕'},
+],items:[]}
+
+export const normalize=(text:string)=>text.normalize('NFD').replace(/\p{M}/gu,'').trim().replace(/\s+/g,' ').toLowerCase()
+
+export function productLink(raw?:string){
+  const text=raw?.trim()
+  if(!text||text.length>2048||/[\u0000-\u0020]/.test(text))return ''
+  try{
+    const url=new URL(/^[\w+.-]+:/.test(text)?text:'https://'+text)
+    if(!['https:','http:'].includes(url.protocol)||!url.hostname.includes('.')||url.username||url.password)return ''
+    return url.href.length<=2048?url.href:''
+  }catch{return ''}
+}
+
+export function readWishes(data?:Wishes):Wishes{
+  if(!Array.isArray(data?.groups)||!Array.isArray(data.items))return defaults
+  const ids=new Set<string>()
+  const groups=data.groups.filter(g=>{
+    if(!g||typeof g.id!=='string'||!g.id||ids.has(g.id)||typeof g.name!=='string'||!g.name.trim())return false
+    ids.add(g.id)
+    return true
+  }).map(g=>({...g,icon:icons.includes(g.icon)?g.icon:'🎁'}))
+  if(!groups.length)return defaults
+  const products=new Set<string>()
+  const items=data.items.filter(i=>{
+    if(!i||typeof i.id!=='string'||!i.id||products.has(i.id)||typeof i.name!=='string'||!i.name.trim())return false
+    products.add(i.id)
+    return true
+  }).map(i=>({
+    ...i,groupId:ids.has(i.groupId)?i.groupId:groups[0].id,
+    price:Number.isFinite(i.price)&&i.price>0?i.price:0,
+    currency:currencyList.includes(i.currency)?i.currency:'PEN',
+    photo:typeof i.photo==='string'&&/^data:image\/(?:webp|jpeg|png);base64,[a-z0-9+/=]+$/i.test(i.photo)?i.photo:undefined,
+    note:typeof i.note==='string'?i.note:undefined,url:typeof i.url==='string'?productLink(i.url)||undefined:undefined,
+    included:!!i.included&&!i.purchased,purchased:!!i.purchased
+  }))
+  return {groups,items,currency:data.currency&&currencyList.includes(data.currency)?data.currency:undefined}
+}
+
+export function upsertWish(data:Wishes,item:Wish):Wishes{
+  const row={...item,name:item.name.trim(),included:item.included&&!item.purchased}
+  const exists=data.items.some(i=>i.id===row.id)
+  return {...data,items:exists?data.items.map(i=>i.id===row.id?row:i):[row,...data.items]}
+}
+
+export function removeGroup(data:Wishes,id:string,destination:string):Wishes{
+  const groups=data.groups.filter(g=>g.id!==id)
+  if(!groups.length||data.items.some(i=>i.groupId===id)&&!groups.some(g=>g.id===destination))return data
+  return {...data,groups,items:data.items.map(i=>i.groupId===id?{...i,groupId:destination}:i)}
+}
+
+export function selectedWishes(data:Wishes){
+  return data.groups.flatMap(group=>data.items.filter(i=>i.groupId===group.id&&i.included&&!i.purchased)
+    .map(item=>({name:item.name,group:group.name,price:priceLabel(item),photo:item.photo,icon:group.icon})))
+}
+
+export function priceLabel({price,currency}:Pick<Wish,'price'|'currency'>){
+  if(!price)return ''
+  return money(price,currency)+(['PEN','EUR','GBP'].includes(currency)?'':' '+currency)
+}
+
+export function pendingTotal(items:Wish[]){
+  const totals=new Map<string,number>()
+  for(const i of items)if(!i.purchased&&i.price>0)totals.set(i.currency,(totals.get(i.currency)??0)+Math.round(i.price*100))
+  return Array.from(totals,([currency,value])=>priceLabel({currency,price:value/100})).join(' + ')
+}
+
+// El estado de la cuenta viaja como una única solicitud. Conserva espacio para futuros movimientos.
+export function canSaveWishes(next:Wishes,previous:Wishes|undefined,book:object,plans:unknown[]){
+  const size=(value:unknown)=>new TextEncoder().encode(JSON.stringify(value)).length
+  if(previous&&size(next)<=size(previous))return true
+  return size({revision:2147483647,data:{book:{...book,wishes:next},plans}})<=900*1024
+}
