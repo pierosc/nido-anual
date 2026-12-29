@@ -40,7 +40,7 @@ export function daysInMonth(year: number, month: number) {
   return new Date(year, month, 0).getDate()
 }
 
-export const paymentCategories=['Cumpleaños','Salud','Mantenimiento','Seguros','Educación','Impuestos','Viajes','Celebraciones','Otros']
+export const paymentCategories=['Cumpleaños','Mantenimiento','Seguros','Impuestos','Salud','Educación','Viajes','Celebraciones','Mascotas','Otros']
 
 export function scheduledDay(entry:Entry){
   return entry.kind==='expense' ? entry.birthdayDay??entry.paymentDay : undefined

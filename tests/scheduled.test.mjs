@@ -4,7 +4,7 @@ import {
   appliesIn, convertBudget, copyScheduled, copyYear, exportCSV,
   intervalOf, occurrences, scheduledDay, summarize,
 } from '../src/budget.ts'
-import { applyGuide, beginGuide, guideEntries } from '../src/guide.ts'
+import { applyGuide, beginGuide, dateIssue, guideEntries, newPayment, paymentField } from '../src/guide.ts'
 import { budgetGoal } from '../src/useBook.ts'
 
 const person = (...entries) => ({id:'ana', name:'Ana', saved:500, entries})
@@ -144,4 +144,48 @@ test('convertir moneda redondea cada cuota y deja intactas sus fechas', () => {
   assert.equal(summarize(converted.people).expenses,50.05)
   assert.deepEqual(occurrences(cost,2028),occurrences(entry,2028))
   assert.equal(entry.amount,40.03)
+})
+
+test('el paso de pagos es opcional y las filas incompletas se validan por identificador',()=>{
+  const draft=beginGuide(person(),2028)
+  assert.deepEqual(draft.dates,[])
+  const row=newPayment('Cumpleaños')
+  assert.equal(row.intervalMonths,12)
+  assert.equal(newPayment('Seguros').intervalMonths,6)
+  assert.equal(newPayment('Otros').intervalMonths,0)
+  draft.dates.push(row)
+  assert.equal(dateIssue(draft.dates,2028),undefined)
+  assert.deepEqual(guideEntries(draft),[])
+  row.amount=45
+  assert.equal(dateIssue(draft.dates,2028).id,paymentField(row,'name'))
+  row.name='Ana'
+  row.date='2027-01-01'
+  assert.equal(dateIssue(draft.dates,2028).id,paymentField(row,'date'))
+  row.date='2028-02-29'
+  row.amount=0
+  assert.equal(dateIssue(draft.dates,2028).id,paymentField(row,'amount'))
+  row.amount=10
+  assert.equal(dateIssue(draft.dates,2028),undefined)
+})
+
+test('cada cumpleaños conserva su propio gasto al añadir, mover o quitar otro del mismo grupo',()=>{
+  const owner=person(legacy)
+  const draft=beginGuide(owner,2028)
+  const other={...newPayment('Cumpleaños'),name:'Luis',date:'2028-02-29',amount:75}
+  draft.dates.push(other)
+  const first=save(owner,draft)
+  assert.equal(first.entries.length,2)
+  assert.equal(summarize([first]).months[1].expenses,175)
+  assert.deepEqual(save(first,beginGuide(first,2028)),first)
+  const edit=beginGuide(first,2028)
+  const row=edit.dates.find(d=>d.id===other.id)
+  Object.assign(row,{category:'Familia',date:'2028-06-15',intervalMonths:0})
+  const changed=save(first,edit)
+  assert.deepEqual(changed.entries[0],legacy)
+  assert.equal(changed.entries[1].paymentDay,15)
+  assert.equal(changed.entries[1].birthdayDay,undefined)
+  assert.equal(summarize([changed]).months[5].expenses,75)
+  assert.deepEqual(copyScheduled(budget(...changed.entries),2029).people[0].entries.map(e=>e.id),[legacy.id])
+  edit.dates=edit.dates.filter(d=>d.id!==other.id)
+  assert.deepEqual(save(changed,edit),owner)
 })

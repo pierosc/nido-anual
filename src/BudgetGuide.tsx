@@ -7,12 +7,12 @@ import {
 import { convertBudget, monthNames, scheduledDay, summarize, type Budget, type Entry, type Member, type Summary } from './budget'
 import { money, symbol } from './model'
 import { Amount, Choice, focusInvalid } from './controls'
-import { applyGuide, beginGuide, convertGuide, extraIssue, guideEntries, type GuideDraft, type GuideRow } from './guide'
+import { applyGuide, beginGuide, convertGuide, dateIssue, extraIssue, guideEntries, type GuideDraft, type GuideRow } from './guide'
 import { ExtraIncome } from './ExtraIncome'
 import { monthOptions } from './MonthlyExpenses'
 import { GuideGroups, groupIssue } from './GuideGroups'
 import { GuideField } from './GuideFields'
-import { GuideDates, dateIssue } from './GuideDates'
+import { GuideDates } from './GuideDates'
 import { SalaryAmount, SalaryInputs, SalaryMode, SalarySlip, useSalary } from './Salary'
 import '../app/guide.css'
 
@@ -23,7 +23,7 @@ const descriptions=[
   '',
   'Elige cómo sueles calcular cada gasto. Incluye en comida solo lo que no hayas contado en el mercado.',
   'Indica cuánto pagas al mes. Usa el botón + de cada categoría para añadir gastos. Pulsa «Todo el año» para ajustar los meses.',
-  '', 'Revisa los importes antes de guardar. Puedes volver a una sección para corregirla.',
+  'Usa el botón + de cada categoría para agregar un pago. Puedes añadir varios cumpleaños o saltar este paso.', 'Revisa los importes antes de guardar. Puedes volver a una sección para corregirla.',
 ]
 const reminders=[
   'Cambia de mes para ver cuándo recibes tus gratificaciones y otros ingresos.',

@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import {
   CarFront, CircleAlert, Gift, GraduationCap, HeartPulse, House, Layers, PawPrint, PlugZap,
-  Plus, ReceiptText, ShoppingBasket, Tickets, Trash2, WalletCards, X, type LucideIcon,
+  ReceiptText, ShoppingBasket, Tickets, Trash2, WalletCards, type LucideIcon,
 } from 'lucide-react'
-import { Amount, focusInvalid } from './controls'
+import { Amount } from './controls'
 import { GuidePeriod } from './GuideFields'
 import { createFixedRow, type GuideRow } from './guide'
 import { symbol } from './model'
-import '../app/guide-groups.css'
+import { CategoryHeader, categoryKey, NewCategory } from './GuideCategory'
 
 type Props={
   rows:GuideRow[], update:(all:GuideRow[])=>void, currency:string, error?:string
@@ -22,7 +22,6 @@ const categories=new Map<string,[LucideIcon,string]>([
   ['Mascotas',[PawPrint,'orange']], ['Otros',[ReceiptText,'violet']],
   ['Transporte',[CarFront,'blue']], ['Alimentación',[ShoppingBasket,'green']], ['Regalos',[Gift,'rose']],
 ])
-const categoryKey=(str:string)=>str.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 const custom=(row:GuideRow)=>row.key.startsWith('custom-')
 const nameField=(row:GuideRow)=>'bill-name-'+row.entry.id
 const amountField=(row:GuideRow)=>'bill-amount-'+row.entry.id
@@ -84,48 +83,6 @@ function Bill({row,index,category,currency,issue,change,remove}:{
   </div>
 }
 
-function NewCategory({groups,add}:{groups:Group[],add:(category:string)=>void}) {
-  const [value,setValue]=useState<string|null>(null)
-  const [error,setError]=useState('')
-  const has=(name:string)=>groups.some(g=>categoryKey(g.name)===categoryKey(name))
-  const presets=Array.from(categories.keys()).filter(name=>!has(name))
-  function create(name:string){
-    const category=name.trim().replace(/\s+/g,' ')
-    if(!category||has(category)){
-      setError(!category?'Escribe una categoría.':'Esta categoría ya existe. Usa su botón + para añadir un gasto.')
-      focusInvalid('new-bill-category')
-      return
-    }
-    add(category)
-    setValue(null)
-    setError('')
-  }
-  if(value===null)return <button type="button" className="btn subtle add-bill-category" onClick={()=>setValue('')}>
-    <Plus size={17}/>Agregar categoría
-  </button>
-  return <div className="new-bill-category">
-    <div>
-      <label htmlFor="new-bill-category">Nombre de la categoría</label>
-      <button type="button" className="icon-button" aria-label="Cancelar categoría"
-        onClick={()=>{setError('');setValue(null)}}><X size={18}/></button>
-    </div>
-    <div className="bill-new-input">
-      <input id="new-bill-category" className="control" placeholder="Ej. Familia" autoFocus autoComplete="off"
-        maxLength={40} value={value} aria-invalid={!!error} aria-describedby={error?'bill-category-error':undefined}
-        onChange={e=>{setError('');setValue(e.target.value)}}
-        onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();create(value)}}}/>
-      <button className="btn primary" type="button" onClick={()=>create(value)}>Crear categoría</button>
-    </div>
-    {error&&<small className="bill-error" role="alert" id="bill-category-error"><CircleAlert size={15}/>{error}</small>}
-    {presets.length>0&&<div className="bill-presets">
-      {presets.map(name=><button type="button" key={name} onClick={()=>create(name)}>
-        <Plus size={14}/>{name}
-      </button>)}
-    </div>}
-    <small>La categoría se guarda junto con su primer gasto.</small>
-  </div>
-}
-
 export function GuideGroups({rows,update,currency,error}:Props){
   const groups=makeGroups(rows)
   const issue=error?groupIssue(rows):undefined
@@ -140,19 +97,13 @@ export function GuideGroups({rows,update,currency,error}:Props){
         const label='Agregar gasto en '+name
         let count=0
         return <section className="bill-group" aria-label={name} key={name}>
-          <div className="bill-group-head">
-            <span className={'bill-icon '+tone}><Icon size={18}/></span>
-            <h3>{name}</h3>
-            <button type="button" className="icon-button" title={label} aria-label={label} onClick={()=>add(name)}>
-              <Plus size={19}/>
-            </button>
-          </div>
+          <CategoryHeader name={name} icon={Icon} tone={tone} label={label} add={()=>add(name)}/>
           {items.map(row=><Bill key={row.entry.id} row={row} category={name} index={custom(row)?++count:0}
             issue={issue} currency={currency} change={patch=>update(rows.map(item=>item===row?{...item,...patch}:item))}
             remove={()=>update(rows.filter(item=>item!==row))}/>)}
         </section>
       })}
     </div>
-    <NewCategory groups={groups} add={add}/>
+    <NewCategory groups={groups} add={add} choices={Array.from(categories.keys())}/>
   </div>
 }

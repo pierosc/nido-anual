@@ -1,7 +1,32 @@
 import type { FxRates } from './exchange'
-import { budgetConverter, entryRange, scheduledDay, withPayroll, type Entry, type Member, type Estimate } from './budget'
+import { budgetConverter, daysInMonth, entryRange, scheduledDay, withPayroll, type Entry, type Member, type Estimate } from './budget'
 import type { Payroll } from './payroll'
-import type { DateRow } from './GuideDates'
+export type DateRow = {
+  id:string, name:string, date:string, amount:number, category?:string, intervalMonths?:number, desiredDay?:number
+}
+
+export function newPayment(category:string):DateRow {
+  const annual=['Cumpleaños','Mantenimiento','Impuestos'].includes(category)
+  return {id:crypto.randomUUID(),name:'',date:'',amount:0,category,
+    intervalMonths:annual?12:category==='Seguros'?6:0}
+}
+export const emptyPayment=(row:DateRow)=>!row.name.trim()&&!row.date&&!row.amount
+export const paymentField=(row:DateRow,part:string)=>'scheduled-'+row.id+'-'+part
+export function paymentIssue(row:DateRow, year:number) {
+  if (!row.name.trim()) return {id:paymentField(row,'name'),message:row.category==='Cumpleaños'?'Escribe un nombre.':'Escribe el concepto.'}
+  const [y,m,d] = row.date.split('-').map(Number)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(row.date) || y !== year || m < 1 || m > 12 || d < 1 || d > daysInMonth(y,m))
+    return {id:paymentField(row,'date'),message:'Elige una fecha de ' + year + '.'}
+  if (!Number.isFinite(row.amount) || row.amount <= 0)
+    return {id:paymentField(row,'amount'),message:'Indica el importe por pago.'}
+}
+export function dateIssue(rows:DateRow[], year:number) {
+  for (const row of rows) {
+    if(emptyPayment(row))continue
+    const issue=paymentIssue(row,year)
+    if(issue)return issue
+  }
+}
 
 type Section = 'income'|'daily'|'fixed'|'birthday'
 type Suggestion = { key:string, label:string, category:string, section:Section, frequency?:Estimate['frequency'], days?:number, aliases?:string[] }
