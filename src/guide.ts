@@ -1,4 +1,4 @@
-import { entryRange, withPayroll, type Entry, type Member, type Estimate } from './budget'
+import { budgetConverter, entryRange, scheduledDay, withPayroll, type Entry, type Member, type Estimate } from './budget'
 import type { Payroll } from './payroll'
 import type { DateRow } from './GuideDates'
 
@@ -26,18 +26,26 @@ const suggestions:Suggestion[]=[
   {key:'school',label:'Universidad',category:'Educación',section:'fixed'},
   {key:'loans',label:'Cuotas y deudas',category:'Deudas',section:'fixed',aliases:['Préstamos','Deudas']},
   {key:'netflix',label:'Netflix',category:'Suscripciones',section:'fixed'},
+  {key:'chatgpt',label:'ChatGPT',category:'Suscripciones',section:'fixed',aliases:['Chat GPT']},
+  {key:'spotify',label:'Spotify',category:'Suscripciones',section:'fixed'},
   {key:'apps',label:'Otras suscripciones',category:'Suscripciones',section:'fixed'},
   {key:'gym',label:'Gimnasio',category:'Salud',section:'fixed'},
   {key:'health',label:'Salud y seguros',category:'Salud',section:'fixed'},
-  {key:'pets',label:'Mascotas',category:'Otros',section:'fixed'},
+  {key:'pets',label:'Mascotas',category:'Mascotas',section:'fixed'},
   {key:'extra',label:'Otros gastos fijos',category:'Otros',section:'fixed'},
-  {key:'reserve',label:'Otros cumpleaños sin fecha',category:'Cumpleaños',section:'birthday'},
+  {key:'reserve',label:'Reserva mensual sin fecha',category:'Otros',section:'birthday',aliases:['Otros cumpleaños sin fecha']},
 ]
 
 const simplify=(name:string)=>name.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 const fresh=(name:string,category:string,kind:Entry['kind']):Entry=>({
   name, category, kind, amount:0, month:0, id:crypto.randomUUID()
 })
+export function createFixedRow(category:string,name=''):GuideRow {
+  const entry={...fresh(name,category,'expense'),customFixed:true}
+  return {key:'custom-'+entry.id,label:name,category,section:'fixed',entry,from:1,to:12,
+    value:0,frequency:'month',days:7}
+}
+
 const pad=(n:number)=>String(n).padStart(2,'0')
 const spansYear=(e:Entry)=>e.month===0&&(e.firstMonth??1)===1&&(e.lastMonth??12)===12
 
@@ -47,8 +55,9 @@ export function beginGuide(person:Member,year:number):GuideDraft {
   const wage=salary??fresh('Sueldo','Sueldo','income')
   rest.delete(wage)
   const dates:DateRow[]=[]
-  for(const e of rest)if(e.kind==='expense'&&e.birthdayDay&&e.month){
-    dates.push({id:e.id,name:e.name,amount:e.amount,date:year+'-'+pad(e.month)+'-'+pad(e.birthdayDay)})
+  for(const e of rest)if(scheduledDay(e)&&e.month){
+    dates.push({id:e.id,name:e.name,amount:e.amount,date:year+'-'+pad(e.month)+'-'+pad(scheduledDay(e)!),
+      category:e.category,intervalMonths:e.intervalMonths,...(e.desiredDay?{desiredDay:e.desiredDay}:{})})
     rest.delete(e)
   }
   function row(item:Suggestion,existing?:Entry):GuideRow {
@@ -64,7 +73,7 @@ export function beginGuide(person:Member,year:number):GuideDraft {
   }
   const rows=suggestions.map(item=>{
     const labels=[item.label,...(item.aliases??[])].map(simplify)
-    const existing=Array.from(rest).find(e=>e.month===0&&!e.payroll&&
+    const existing=Array.from(rest).find(e=>e.month===0&&!e.payroll&&!e.customFixed&&
       e.kind===(item.section==='income'?'income':'expense')&&labels.includes(simplify(e.name)))
     if(existing)rest.delete(existing)
     return row(item,existing)
@@ -89,11 +98,21 @@ export function monthlyAmount(row:GuideRow):number {
 function recurring(row:GuideRow):Entry {
   const {entry,value,days,frequency,from,to}=row
   const result={...entry,amount:monthlyAmount(row)}
+  if(row.key.startsWith('custom-'))result.name=entry.name.trim()
   if(row.section==='daily'&&frequency!=='month')result.estimate={value,days,frequency}
   else delete result.estimate
   if(from!==1||entry.firstMonth)result.firstMonth=from
   if(to!==12||entry.lastMonth)result.lastMonth=to
   return result
+}
+
+export function datedEntry(row:DateRow):Entry|undefined {
+  const {id,date,name,amount,category='Cumpleaños',intervalMonths,desiredDay}=row
+  const [,month,day]=date.split('-').map(Number)
+  if(!name.trim()||!month||!day||amount<=0)return
+  return {id,name:name.trim(),month,amount,kind:'expense',category,
+    ...(category==='Cumpleaños'?{birthdayDay:day}:{paymentDay:day}),
+    ...(intervalMonths===undefined?{}:{intervalMonths}),...(desiredDay?{desiredDay}:{})}
 }
 
 export function guideEntries(draft:GuideDraft,payroll?:Payroll):Entry[] {
@@ -104,13 +123,25 @@ export function guideEntries(draft:GuideDraft,payroll?:Payroll):Entry[] {
   if(payroll)entries.push(withPayroll(salary,payroll))
   else if(net>0)entries.push(salary)
   for(const row of rows)if(row.value>0&&row.to>=row.from)entries.push(recurring(row))
-  for(const {id,date,name,amount} of dates){
-    const [,month,birthdayDay]=date.split('-').map(Number)
-    if(name.trim()&&month&&birthdayDay&&amount>0)entries.push({
-      id,name:name.trim(),month,birthdayDay,amount,kind:'expense',category:'Cumpleaños'
-    })
+  for(const row of dates){
+    const item=datedEntry(row)
+    if(item)entries.push(item)
   }
   return entries
+}
+
+/** Convertir también las filas nuevas o incompletas sin perder el paso o los identificadores. */
+export function convertGuide(draft:GuideDraft,currency:string,rate:number):GuideDraft{
+  const {convert,convertEntry}=budgetConverter(currency,rate)
+  return {...draft,net:convert(draft.net),wage:convertEntry(draft.wage),saved:convert(draft.saved),
+    dates:draft.dates.map(row=>({...row,amount:convert(row.amount)})),
+    rows:draft.rows.map(row=>{
+      const current=convertEntry(recurring(row))
+      if(row.frequency!=='month'&&!current.estimate&&current.amount>0)
+        return {...row,entry:current,value:current.amount,frequency:'month'}
+      return {...row,entry:current,value:convert(row.value)}
+    }),
+    untouched:draft.untouched.map(convertEntry)}
 }
 
 export function applyGuide(person:Member,draft:GuideDraft,entries:Entry[]):Member {

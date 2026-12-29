@@ -4,7 +4,7 @@ import { CalendarDays, Download, ListChecks, Minus, Plus, RotateCcw, Users } fro
 import { Choice, Dialog } from './controls'
 import { type BudgetState } from './useBook'
 import { Bars, Distribution, Highlights } from './Overview'
-import { daysInMonth, exportCSV, summarize } from './budget'
+import { copyScheduled, intervalOf, daysInMonth, exportCSV, summarize } from './budget'
 import { Ledger, type LedgerAction } from './Ledger'
 import '../app/budget.css'
 
@@ -79,7 +79,13 @@ export function Dashboard({book,startGoal,cloud,guide}:{book:BudgetState,startGo
         <button className="btn danger" onClick={()=>{book.clear();ask(false)}}>Reiniciar año</button></div>
     </Dialog>}
     {nextYear!==null&&<Dialog title={'Presupuesto de '+nextYear} close={()=>setYear(null)}>
-      <p>Puedes empezar en blanco o copiar los datos de {year}, incluidos los ahorros previos y los movimientos de un solo mes.</p>
+      <p>Puedes empezar en blanco o copiar todos los datos de {year}, incluidos tus ahorros previos y los gastos puntuales.</p>
+      {people.some(p=>p.entries.some(e=>intervalOf(e)>0))&&<>
+        <p>También puedes traer solo los pagos con fecha que se repiten. Se mantendrán los intervalos y se ajustarán las fechas de los meses cortos.</p>
+        <button className="btn subtle copy-payments" onClick={()=>{book.commit(copyScheduled(budget,nextYear));book.select('');setYear(null)}}>
+          <CalendarDays size={17}/>Solo pagos programados
+        </button>
+      </>}
       {daysInMonth(nextYear,2)===28 && people.some(person=>person.entries.some(e=>e.month===2 && e.birthdayDay===29)) &&
         <p>Los cumpleaños del 29 de febrero pasarán al 28 de febrero de {nextYear}.</p>}
       {people.some(person=>person.entries.some(e=>e.payroll)) &&

@@ -14,6 +14,13 @@ export type Entry = {
   estimate?: Estimate
   /** Gasto de cumpleaños en una fecha del año del presupuesto. */
   birthdayDay?: number
+  /** El mes de la primera fecha está en month. Cero indica un único pago. */
+  paymentDay?: number
+  intervalMonths?: number
+  /** Día elegido antes de ajustar la primera fecha a un mes más corto al copiar el año. */
+  desiredDay?: number
+  /** Gasto mensual creado en una categoría propia. */
+  customFixed?: boolean
   /** Meses inclusivos de una recurrencia. Si se omiten, abarca todo el año. */
   firstMonth?: number
   lastMonth?: number
@@ -29,12 +36,58 @@ export function daysInMonth(year: number, month: number) {
   return new Date(year, month, 0).getDate()
 }
 
+export const paymentCategories=['Cumpleaños','Salud','Mantenimiento','Seguros','Educación','Impuestos','Viajes','Celebraciones','Otros']
+
+export function scheduledDay(entry:Entry){
+  return entry.kind==='expense' ? entry.birthdayDay??entry.paymentDay : undefined
+}
+export function intervalOf(entry:Entry):number {
+  if(!scheduledDay(entry))return 0
+  const n=entry.intervalMonths??(entry.birthdayDay?12:0)
+  return Number.isInteger(n)&&n>=0&&n<=12?n:0
+}
+export function paymentFrequency(n:number){
+  return n===0?'Una sola vez':n===1?'Cada mes':n===12?'Cada año':'Cada '+n+' meses'
+}
+export const paymentIntervals:[string,string][]=[0,12,2,3,4,6,1,5,7,8,9,10,11].map(n=>[String(n),paymentFrequency(n)])
+
+export function occurrences(entry:Entry,year:number){
+  const day=scheduledDay(entry)
+  const dates:{month:number,day:number}[]=[]
+  if(!day||!Number.isInteger(entry.month)||entry.month<1||entry.month>12)return dates
+  const interval=intervalOf(entry)
+  for(let month=entry.month;month<=12;month+=interval||12){
+    dates.push({month,day:Math.min(entry.desiredDay??day,daysInMonth(year,month))})
+  }
+  return dates
+}
+
+function shiftPayment(entry:Entry,from:number,to:number):Entry {
+  const interval=intervalOf(entry)
+  const wanted=entry.desiredDay??scheduledDay(entry)!
+  // Mantener la fase al cruzar diciembre incluso si el intervalo no divide 12.
+  const offset=entry.month-1-12*(to-from)
+  const month=interval&&to!==from?((offset%interval)+interval)%interval+1:entry.month
+  const day=Math.min(wanted,daysInMonth(to,month))
+  const shifted={...entry,month,...(entry.birthdayDay?{birthdayDay:day}:{paymentDay:day})}
+  if(day!==wanted)shifted.desiredDay=wanted
+  else delete shifted.desiredDay
+  return shifted
+}
+
+/** Un año nuevo puede heredar solo los compromisos con fecha y repetición. */
+export function copyScheduled(budget:Budget,year:number):Budget{
+  return {...budget,year,people:budget.people.map(person=>({...person,saved:0,
+    entries:person.entries.filter(entry=>intervalOf(entry)>0).map(entry=>shiftPayment(entry,budget.year,year))
+  }))}
+}
+
 export function copyYear(budget: Budget, year: number): Budget {
   return {
     ...budget, year,
     people: budget.people.map(person => ({ ...person, entries: person.entries.map(entry => {
       if (entry.payroll) return withPayroll(entry, { ...entry.payroll, year, uit: defaultPayroll(year).uit })
-      if (entry.birthdayDay) return { ...entry, birthdayDay: Math.min(entry.birthdayDay, daysInMonth(year, entry.month)) }
+      if (scheduledDay(entry)) return shiftPayment(entry,budget.year,year)
       return entry
     }) })),
   }
@@ -46,7 +99,11 @@ export const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio'
 /** El intervalo vacío [1, 0] evita contabilizar fechas inválidas. */
 export function entryRange(entry: Entry): [number, number] {
   const {month, firstMonth = 1, lastMonth = 12} = entry
-  if (month !== 0) return Number.isInteger(month) && month >= 1 && month <= 12 ? [month, month] : [1, 0]
+  if (month !== 0) {
+    if(!Number.isInteger(month)||month<1||month>12)return [1,0]
+    const interval=intervalOf(entry)
+    return [month,interval?month+Math.floor((12-month)/interval)*interval:month]
+  }
   if (!Number.isInteger(firstMonth) || !Number.isInteger(lastMonth) ||
       firstMonth < 1 || lastMonth > 12 || firstMonth > lastMonth) return [1, 0]
   return [firstMonth, lastMonth]
@@ -54,7 +111,7 @@ export function entryRange(entry: Entry): [number, number] {
 
 export function appliesIn(entry: Entry, month: number): boolean {
   const [first, last] = entryRange(entry)
-  return Number.isInteger(month) && month >= first && month <= last
+  return Number.isInteger(month) && month >= first && month <= last && (month-first)%(intervalOf(entry)||1)===0
 }
 
 export type Member = {
@@ -95,12 +152,13 @@ export function summarize(people: Member[]): Summary {
       const amount = cents(entry.amount)
       const [first, last] = entryRange(entry)
       if ((!amount && !entry.payroll) || first > last) continue
+      const stride=intervalOf(entry)||1
       if (kind === 'expense') {
         const category = entry.category.trim() || 'Otros'
-        costs.set(category, (costs.get(category) ?? 0) + amount * (last - first + 1))
+        costs.set(category, (costs.get(category) ?? 0) + amount * ((last - first)/stride + 1))
       } else if (kind !== 'income') continue
       const payments = kind === 'income' && entry.payroll ? netPayments(entry.payroll) : null
-      for (let month = first; month <= last; month++) {
+      for (let month = first; month <= last; month+=stride) {
         monthly[month - 1]![kind === 'income' ? 'income' : 'expenses'] += payments ? cents(payments[month - 1]) : amount
       }
     }
@@ -118,7 +176,7 @@ export function summarize(people: Member[]): Summary {
   }
 }
 
-export function convertBudget(budget: Budget, currency: string, rate: number): Budget {
+export function budgetConverter(currency:string,rate:number){
   if (!Number.isFinite(rate) || rate <= 0) throw new RangeError('El tipo de cambio debe ser positivo.')
   const convert = (amount: number) => cents(amount * rate) / 100
   function convertEntry(entry:Entry):Entry {
@@ -131,6 +189,11 @@ export function convertBudget(budget: Budget, currency: string, rate: number): B
     }
     return result
   }
+  return {convert,convertEntry}
+}
+
+export function convertBudget(budget:Budget,currency:string,rate:number):Budget{
+  const {convert,convertEntry}=budgetConverter(currency,rate)
   return {
     ...budget, currency,
     people: budget.people.map(person => ({

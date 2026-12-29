@@ -19,10 +19,9 @@ export function useSalary(budget: Budget, entry?: Entry) {
     const { foreignGross, ...saved } = entry?.payroll ?? defaultPayroll(budget.year)
     return {...saved, gross:foreignGross ?? saved.gross}
   })
-  const [local, setLocal] = useState(false)
   const [foreign, setForeign] = useState(!!entry?.payroll?.foreignGross)
   const [fx, setFx] = useState(entry?.payroll ? String(entry.payroll.exchange) : '')
-  const currency = local ? 'PEN' : budget.currency
+  const {currency} = budget
   const exchange = currency === 'PEN' ? 1 : /^\d*([.,]\d+)?$/.test(fx.trim()) ? Number(fx.trim().replace(',','.')) : 0
   const validRate = Number.isFinite(exchange) && exchange > 0 && exchange <= 1000000
   const needRate = foreign && !validRate
@@ -39,12 +38,8 @@ export function useSalary(budget: Budget, entry?: Entry) {
     }
     setMode(true)
   }
-  function setCurrency(useLocal: boolean) {
-    setLocal(useLocal)
-    if (useLocal) setForeign(false)
-  }
   return {grossMode, setMode, activate, form, config, update, payments, result, error, currency, foreign,
-    setForeign, local, setCurrency, fx, setFx, needRate, validRate, budget}
+    setForeign, fx, setFx, needRate, validRate}
 }
 
 type State = ReturnType<typeof useSalary>
@@ -60,9 +55,8 @@ export function SalaryMode({s, amount}:{s:State, amount:number}) {
   </div>
 }
 
-export function SalaryInputs({s, attempted, allowCurrencySwitch=true}:{s:State, attempted:boolean, allowCurrencySwitch?:boolean}) {
-  const {form, config, update, budget, currency} = s
-  const canSwitch = allowCurrencySwitch && budget.currency !== 'PEN' && budget.people.every(p => !p.saved && !p.entries.length)
+export function SalaryInputs({s, attempted}:{s:State, attempted:boolean}) {
+  const {form, config, update, currency} = s
   const r = rates(config)
   return <>
     <div className="pay-gross">
@@ -71,13 +65,11 @@ export function SalaryInputs({s, attempted, allowCurrencySwitch=true}:{s:State, 
         <Amount id="pay-gross" label="Sueldo bruto mensual" required value={form.gross} limit={999999999}
           onValue={gross=>update({gross})} prefix={symbol(s.foreign ? currency : 'PEN')}
           error={attempted && !form.gross ? 'Indica tu sueldo antes de descuentos.' : undefined}/>
-        {currency !== 'PEN' && <Choice label="Moneda del sueldo" className="control"
-          options={[['PEN','PEN'],[currency,currency]]} value={s.foreign ? currency : 'PEN'}
-          onSelect={value=>s.setForeign(value !== 'PEN')}/>}
       </div>
+      {currency !== 'PEN' && <label className="pay-check"><input type="checkbox" checked={!s.foreign}
+        onChange={e=>s.setForeign(!e.target.checked)}/>Recibo mi sueldo en soles</label>}
     </div>
-    {budget.currency !== 'PEN' && <div className="pay-fx">
-      {currency !== 'PEN' && <>
+    {currency !== 'PEN' && <div className="pay-fx">
         <label htmlFor="pay-fx">Tipo de cambio para tu presupuesto</label>
         <div className="control">
           <span>1 {currency} = S/</span>
@@ -86,9 +78,6 @@ export function SalaryInputs({s, attempted, allowCurrencySwitch=true}:{s:State, 
             value={s.fx} onChange={e=>s.setFx(e.target.value)}/>
         </div>
         {attempted && !s.validRate && <small className="error" role="alert">Indica el cambio de 1 {currency} en soles.</small>}
-      </>}
-      {canSwitch && <label className="pay-check"><input type="checkbox" checked={s.local}
-        onChange={e=>s.setCurrency(e.target.checked)}/>Usar soles en este presupuesto vacío</label>}
     </div>}
     <div>
       <label>Sistema de pensiones</label>

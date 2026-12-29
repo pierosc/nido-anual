@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { MonthlyExpenses, monthOptions, periodLabel, type Template } from './MonthlyExpenses'
 import { BirthdayCalendar, BirthdayForm, type BirthdayDate } from './BirthdayCalendar'
-import { appliesIn, monthNames, summarize, withPayroll, type Budget, type Entry, type Member } from './budget'
+import { appliesIn, intervalOf, monthNames, occurrences, paymentFrequency, scheduledDay, summarize, withPayroll, type Budget, type Entry, type Member } from './budget'
 import { SalaryInputs, SalaryMode, SalarySlip, useSalary } from './Salary'
 import { netPayments } from './payroll'
 import { focusInvalid, Amount, Choice, Dialog, Heading } from './controls'
@@ -68,7 +68,7 @@ function MemberForm({ person, budget, close, save }: {
 
 function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
   monthly: Template | null,
-  budget: Budget, owner: string, entry?: Entry, income: boolean, close: () => void, save: (id: string, entry: Entry, currency?: string) => void
+  budget: Budget, owner: string, entry?: Entry, income: boolean, close: () => void, save: (id: string, entry: Entry) => void
 }) {
   const [person, setPerson] = useState(owner || budget.people[0]?.id || '')
   const [draft, setDraft] = useState<Entry>(entry || { id: '', name: monthly?.name ?? '', amount: 0, month: 0,
@@ -87,7 +87,7 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
   const title = monthly ? (entry ? 'Editar gasto mensual' : 'Agregar gasto mensual') :
     (entry ? 'Editar movimiento' : 'Agregar movimiento')
   const names = Array.from(new Set([...categories[draft.kind], ...budget.people.flatMap(p =>
-    p.entries.filter(item => item.kind === draft.kind && !item.birthdayDay).map(item => item.category))]))
+    p.entries.filter(item => item.kind === draft.kind && !scheduledDay(item)).map(item => item.category))]))
   function submit(e: FormEvent) {
     e.preventDefault()
     setAttempted(true)
@@ -103,7 +103,7 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
       delete next.firstMonth
       delete next.lastMonth
     }
-    if (gross) return save(person, withPayroll(next, salary.config), salary.currency)
+    if (gross) return save(person, withPayroll(next, salary.config))
     delete next.payroll
     save(person, next)
   }
@@ -205,7 +205,7 @@ export function Ledger({ children, budget, selected, select, commit, startGoal, 
     if (selected && !editor) select(person.id)
     close()
   }
-  function saveEntry(owner: string, entry: Entry, nextCurrency = currency) {
+  function saveEntry(owner: string, entry: Entry) {
     const next = people.map(person => {
       const source = editor?.person.id === person.id
       if (source && person.id === owner) {
@@ -215,8 +215,8 @@ export function Ledger({ children, budget, selected, select, commit, startGoal, 
       if (person.id === owner) return { ...person, entries: [entry, ...person.entries] }
       return person
     })
-    commit({ ...budget, currency: nextCurrency, people: next })
-    if (entry.birthdayDay) setCalendarMonth(entry.month)
+    commit({ ...budget, people: next })
+    if (scheduledDay(entry)) setCalendarMonth(entry.month)
     if (selected && owner !== selected) select(owner)
     if (!editor || editor.person.id !== owner) {
       resetFilters()
@@ -241,13 +241,21 @@ export function Ledger({ children, budget, selected, select, commit, startGoal, 
     }
     close()
   }
+  function frequency(entry:Entry){
+    if(!scheduledDay(entry))return periodLabel(entry,'Cada mes')
+    const dates=occurrences(entry,budget.year)
+    const when=dates.find(date=>date.month===+period)??dates[0]
+    if(!when)return 'Revisar fecha'
+    return <>{when.day} de {monthNames[when.month-1].toLowerCase()}
+      <small className="pay-label">{paymentFrequency(intervalOf(entry))}{dates.length>1?' · '+dates.length+' pagos':''}</small></>
+  }
   function buttons({person, entry}:Row, asMonthly = false) {
     const name = entry?.birthdayDay ? 'cumpleaños de ' + entry.name : entry ? entry.name + ' de ' + person.name : person.name
     return <div className="ledger-buttons">
       <button className="icon-button" aria-label={'Editar ' + name} title="Editar"
         onClick={() => {
           if (asMonthly && entry) setMonthly(entry)
-          if (entry?.birthdayDay) setBirthday({month:entry.month, birthdayDay:entry.birthdayDay})
+          if (entry && scheduledDay(entry)) setBirthday({month:entry.month, birthdayDay:scheduledDay(entry)!})
           edit({person, entry, remove: false})
         }}><Pencil size={16}/></button>
       {(entry || people.length > 1) && <button className="icon-button remove" aria-label={'Eliminar ' + name} title="Eliminar"
@@ -322,7 +330,7 @@ export function Ledger({ children, budget, selected, select, commit, startGoal, 
               <th scope="row">{entry.name}</th>
               <td>{person.name}</td>
               <td>{entry.category}</td>
-              <td>{entry.birthdayDay ? entry.birthdayDay + ' de ' + monthNames[entry.month-1].toLowerCase() : periodLabel(entry, 'Cada mes')}</td>
+              <td>{frequency(entry)}</td>
               <td className={entry.kind === 'income' ? 'ledger-positive' : 'ledger-expense'}>
                 {entry.kind === 'income' ? '+' : '−'}{money(entry.payroll && period ? netPayments(entry.payroll)[+period - 1] : entry.amount,currency)}
                 {entry.payroll && <small className="pay-label">Neto de {monthNames[(+period || entry.month || 1)-1]?.toLowerCase()}</small>}</td>
@@ -342,8 +350,8 @@ export function Ledger({ children, budget, selected, select, commit, startGoal, 
           'Agrega tus ingresos y gastos para completar el presupuesto.'}
       </div>}
     </section>}
-    {editor?.remove ? <Dialog title={editor.entry?.birthdayDay ? 'Eliminar cumpleaños' : editor.entry ? 'Eliminar movimiento' : 'Eliminar persona'} close={close}>
-      <p>{editor.entry?.birthdayDay ? 'Se eliminará el cumpleaños de ' + editor.entry.name + ' y su gasto de ' + amount(editor.entry.amount) + ' en ' + budget.year + '.' :
+    {editor?.remove ? <Dialog title={editor.entry&&intervalOf(editor.entry)>0 ? 'Eliminar pago programado' : editor.entry ? 'Eliminar movimiento' : 'Eliminar persona'} close={close}>
+      <p>{editor.entry&&scheduledDay(editor.entry) ? 'Se eliminará «' + editor.entry.name + '» con todas sus fechas de ' + budget.year + ' por un total de ' + amount(editor.entry.amount*occurrences(editor.entry,budget.year).length) + '.' :
         editor.entry ? 'Se eliminará «' + editor.entry.name + '» de ' + editor.person.name + (editor.entry.month ? '.' : ' de todos los meses del periodo.') :
         'Se eliminará a ' + editor.person.name + ' y todos sus movimientos de ' + budget.year + '.'} No se puede deshacer.</p>
       <div className="actions">

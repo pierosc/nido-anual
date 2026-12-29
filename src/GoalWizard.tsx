@@ -18,12 +18,12 @@ const questions={kind:'¿Para qué quieres ahorrar?',price:'¿Cuál es el monto 
 type Props={
   team:Draft['people'], invite?:()=>void, inviteNeedsSave:boolean,
   plan:Draft, patch:(change:Partial<Draft>)=>void, result:Savings, active?:Saved, preselected:boolean,
-  title:string, rename:(value:string)=>void, currency:ReactNode, onListing:(listing:Listing)=>void,
+  title:string, rename:(value:string)=>void, onListing:(listing:Listing)=>void,
   canSave:boolean, save:(copy?:boolean)=>void, goals:()=>void, open:(item:Saved)=>void, create:()=>void,
   plans:Saved[], help:()=>void, budgetYear?:number, sync:()=>void, error:string
 }
 
-export function GoalWizard({plan:p,team,invite,inviteNeedsSave,patch,result:r,active,preselected,title,rename,currency,onListing,
+export function GoalWizard({plan:p,team,invite,inviteNeedsSave,patch,result:r,active,preselected,title,rename,onListing,
   canSave,save,goals,open,plans,create,help,budgetYear,sync,error}:Props) {
   const together=team.length?{...p,people:[...p.people,...team]}:p
   const financing=withLoan(p)
@@ -107,7 +107,7 @@ export function GoalWizard({plan:p,team,invite,inviteNeedsSave,patch,result:r,ac
     </div>
     {step==='kind'&&<GoalOptions selected={visited.includes('price')?p.kind:undefined} onChoose={select}/>}
     {step==='price'&&<div className="wizard-price">
-      <div className="money-line"><strong>{p.kind}</strong>{currency}</div>
+      <div className="money-line"><strong>{p.kind}</strong></div>
       <GoalInputs plan={p} patch={patch} onListing={onListing} title={title} rename={rename}
         issue={attempt==='price'&&invalidPrice?'Escribe un monto mayor que cero para continuar.':undefined}/>
     </div>}

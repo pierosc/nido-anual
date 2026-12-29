@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { applyGuide, beginGuide, guideEntries, monthlyAmount } from '../src/guide.ts'
+import { applyGuide, beginGuide, convertGuide, createFixedRow, guideEntries, monthlyAmount } from '../src/guide.ts'
 import { convertBudget, copyYear, exampleBudget, summarize, withPayroll } from '../src/budget.ts'
 import { defaultPayroll, netPayments } from '../src/payroll.ts'
 import { budgetGoal } from '../src/useBook.ts'
@@ -160,4 +160,31 @@ test('un unitario convertido muy pequeño no borra un equivalente mensual positi
   const result = save(converted, beginGuide(converted, 2028))
   assert.equal(result.entries.length, 1)
   assert.equal(result.entries[0].amount, 0.01)
+})
+
+test('cambiar la moneda de un borrador conserva los plazos y los pagos incompletos sin tocar el original', () => {
+  const owner = person(cost('one','Evento',120,2))
+  const draft = beginGuide(owner, 2028)
+  draft.net = 3000
+  draft.saved = 400
+  field(draft, 'work').value = 12
+  const extra = createFixedRow('Suscripciones','Revista')
+  draft.rows.push({...extra, value:15, from:3, to:6})
+  draft.dates.push({id:'future',category:'Seguros',name:'Seguro',date:'',amount:120,intervalMonths:3})
+  const before = structuredClone(draft)
+  const usd = convertGuide(draft, 'USD', 0.25)
+  assert.deepEqual(draft, before)
+  assert.equal(usd.net, 750)
+  assert.equal(usd.saved, 100)
+  assert.equal(field(usd,'work').value, 3)
+  assert.equal(monthlyAmount(field(usd,'work')), 65)
+  assert.deepEqual(usd.dates, [{...draft.dates[0],amount:30}])
+  assert.equal(usd.untouched[0].amount, 30)
+  usd.dates[0].date = '2028-01-31'
+  const result = save(owner, usd)
+  const bill = result.entries.find(e=>e.id===extra.entry.id)
+  assert.deepEqual([bill.amount,bill.category,bill.firstMonth,bill.lastMonth], [3.75,'Suscripciones',3,6])
+  const totals = summarize([result])
+  assert.equal(totals.expenses, 65*12 + 3.75*4 + 30 + 30*4)
+  assert.equal(totals.months[3].expenses, 98.75)
 })

@@ -34,7 +34,7 @@ export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Boo
   const [book,setBook]=useState<Book>(()=>cloud?source??{year:currentYear,years:{}}:initial())
   const [selected,select]=useState('')
   const [warning,warn]=useState(false)
-  const budget=book.years[book.year]??blank(book.year,'USD')
+  const budget=book.years[book.year]??blank(book.year,'PEN')
   const group=budget.people.filter(p=>!selected||p.id===selected)
   function persist(next:Book){
     setBook(next)

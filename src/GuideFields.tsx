@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import {
-  BusFront, CalendarRange, CarFront, Coffee, Dumbbell, GraduationCap, HeartPulse, House, PawPrint,
-  PlugZap, ReceiptText, ShoppingBasket, Smartphone, Tickets, Tv, Utensils, WalletCards, Wifi, type LucideIcon
+  BusFront, CalendarRange, CarFront, Coffee, ReceiptText, ShoppingBasket, Utensils, type LucideIcon
 } from 'lucide-react'
 import { Amount, Choice } from './controls'
 import { monthNames } from './budget'
@@ -9,9 +8,7 @@ import { monthlyAmount, type GuideRow } from './guide'
 import { money, symbol } from './model'
 
 const icons:Record<string,LucideIcon>={
-  work:BusFront,food:Utensils,groceries:ShoppingBasket,fun:Coffee,transport:CarFront,
-  rent:House,bills:PlugZap,internet:Wifi,phone:Smartphone,school:GraduationCap,
-  loans:WalletCards,netflix:Tv,apps:Tickets,gym:Dumbbell,health:HeartPulse,pets:PawPrint
+  work:BusFront,food:Utensils,groceries:ShoppingBasket,fun:Coffee,transport:CarFront
 }
 const hints:Record<string,string>={
   work:'Suma la ida y la vuelta.', food:'Por ejemplo, el menú o la cena.', groceries:'Lo que compras para cocinar.',
@@ -27,7 +24,6 @@ export function GuideField({row,currency,onChange}:{
   const {key,frequency,value,from,to,days:count}=row
   const Icon=icons[key]??ReceiptText
   const name=row.entry.name
-  const [period,toggle]=useState(from!==1||to!==12)
   const daily=row.section==='daily'
   const id='guide-'+row.entry.id
   const amount=<Amount id={id} label={row.label} value={value} prefix={symbol(currency)}
@@ -49,14 +45,21 @@ export function GuideField({row,currency,onChange}:{
     </div>
   </div>
 
-  if(row.section!=='fixed')return <div><label htmlFor={id}>{row.label}</label>{amount}</div>
-  return <div className="guide-fixed">
-    <div className="guide-fixed-name"><Icon size={16}/><label htmlFor={id}>{name}</label></div>
-    {amount}
-    {(value>0||period)&&<button type="button" className="guide-period" aria-expanded={period}
+  return <div><label htmlFor={id}>{row.label}</label>{amount}</div>
+}
+
+export function GuidePeriod({row,onChange}:{
+  row:GuideRow, onChange:(changes:Partial<GuideRow>)=>void
+}){
+  const {value,from,to}=row
+  const name=row.entry.name.trim()||'este gasto'
+  const [period,toggle]=useState(from!==1||to!==12)
+  if(!value&&!period)return null
+  return <div className="guide-bill-period">
+    <button type="button" className="guide-period" aria-expanded={period}
       aria-label={'Meses de '+name} onClick={()=>toggle(!period)}>
       <CalendarRange size={14}/>{from===1&&to===12?'Todo el año':monthNames[from-1]+' – '+monthNames[to-1]}
-    </button>}
+    </button>
     {period&&<div className="guide-range">
       <div>Desde<Choice className="control" label={'Desde para '+name} options={months} value={String(from)}
         onSelect={m=>onChange({from:+m,to:Math.max(+m,to)})}/></div>

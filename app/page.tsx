@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChartColumn, Check, ChevronLeft, CircleHelp, Globe2, House, Target, X } from 'lucide-react'
 import { Accounts, AccountMenu, useAccount } from '../src/Account'
-import { BudgetGuide } from '../src/BudgetGuide'
+import { BudgetGuide, type GuideCurrency } from '../src/BudgetGuide'
 import { Dashboard } from '../src/Dashboard'
 import { Goals } from '../src/Goals'
 import { Welcome } from '../src/Welcome'
@@ -37,7 +37,8 @@ function Workspace(){
   const [afterUnshare,continueSave]=useState<{to:Destination,invite:boolean}>()
   const where=account.signedIn?'tu cuenta':'este navegador'
   const [screen,view]=useState<Page>('home')
-  const [guide,setGuide]=useState({person:'',year:0})
+  const [guide,setGuide]=useState({person:'',year:0,currency:'PEN'})
+  const guideForm=useRef<GuideCurrency>(null)
   const [plans,setPlans]=useState<Saved[]>(()=>account.signedIn?account.data?.plans??[]:readGoals())
   const book=useBook(account.signedIn,account.data?.book,next=>account.save({book:next,plans}))
   const [p,replace]=useState<Draft>(()=>empty(book.budget.currency))
@@ -54,7 +55,7 @@ function Workspace(){
   const [pending,hold]=useState<{cur:string,listing?:Listing}>({cur:''})
   const [rate,setRate]=useState('')
   const active=plans.find(saved=>saved.id===id)
-  const cur=screen==='budget'?book.budget.currency:p.currency
+  const cur=screen==='guide'?guide.currency:screen==='editor'?p.currency:book.budget.currency
   const exchange=Number(rate.trim().replace(',','.'))
   const hasBudget=book.group.some(member=>member.entries.length>0||member.saved>0)
   const existing=book.budget.people.some(member=>member.entries.length>0||member.saved>0||member.name!=='Tú')||book.budget.people.length>1
@@ -88,6 +89,7 @@ function Workspace(){
   function close(){show(null);fail('')}
   function go(to:Destination){
     close()
+    report('')
     markDirty(false)
     if(to.page==='editor'){
       const initial={...empty(book.budget.currency),kind:to.kind||'Casa' as Goal}
@@ -97,7 +99,7 @@ function Workspace(){
       refresh(n=>n+1)
     }
     if(to.page==='guide'||(to.page==='budget'&&!existing&&!to.manual&&screen!=='guide'&&screen!=='budget')){
-      setGuide({person:(to.page==='guide'&&to.person)||book.selected||book.budget.people[0].id,
+      setGuide({currency:book.budget.currency,person:(to.page==='guide'&&to.person)||book.selected||book.budget.people[0].id,
         year:(to.page==='guide'&&to.year)||book.budget.year})
       view('guide')
     }else view(to.page)
@@ -142,7 +144,10 @@ function Workspace(){
     }
   }
   function applyCurrency(next:string,factor:number,listing?:Listing){
-    if(screen==='budget')book.commit(convertBudget(book.budget,next,factor))
+    if(screen==='guide'){
+      guideForm.current?.convert(next,factor)
+      setGuide(previous=>({...previous,currency:next}))
+    }else if(screen!=='editor')book.commit(convertBudget(book.budget,next,factor))
     else {
       replace(prev=>{
         const result=asCurrency(prev,next,factor,listing)
@@ -156,7 +161,8 @@ function Workspace(){
     else report('Los importes están en '+next+'.')
   }
   function changeCurrency(next:string,listing?:Listing){
-    const noAmounts=screen==='budget'
+    if(next===cur&&!listing)return
+    const noAmounts=screen==='guide'?!guideForm.current?.hasAmounts:screen!=='editor'
       ?book.budget.people.every(member=>!member.entries.length&&!member.saved)
       :!p.people.some(person=>person.saved||person.monthly)&&!p.loan?.insurance&&!p.loan?.fees&&(!p.price||listing)
     if(next===cur||noAmounts)applyCurrency(next,1,listing)
@@ -188,18 +194,20 @@ function Workspace(){
         </nav>
         <div className="tools">
           <button className="help" aria-label="Cómo funciona" onClick={()=>show('help')}><CircleHelp size={19}/><span>Cómo funciona</span></button>
-          {screen==='budget'&&currencyControl}
+          {currencyControl}
           <AccountMenu/>
         </div>
       </div>
     </header>}
     <main className="wrap">
-      {!account.signedIn&&(screen==='goals'||screen==='budget')&&<div className="guest-back">
-        <button className="text-button" onClick={()=>visit({page:'home'})}><ChevronLeft size={17}/>Volver al inicio</button>
-        {screen==='budget'&&currencyControl}
-      </div>}
+      {!account.signedIn&&screen!=='home'&&<header className="guest-back" aria-label="Barra de la aplicación">
+        {screen==='guide'&&existing?
+          <button className="text-button" onClick={()=>visit({page:'budget',manual:true})}><ChevronLeft size={17}/>Volver al presupuesto</button>:
+          <button className="text-button" onClick={()=>visit({page:'home'})}><ChevronLeft size={17}/>Volver al inicio</button>}
+        {currencyControl}
+      </header>}
       {screen==='home'&&<Welcome signedIn={account.signedIn} help={()=>show('help')} hasBudget={existing} hasGoals={!!plans.length||!!network.incoming.length} budget={budget} goals={goals} create={create}/>}
-      {screen==='guide'&&<BudgetGuide key={guide.person+':'+guide.year}
+      {screen==='guide'&&<BudgetGuide ref={guideForm} signedIn={account.signedIn} key={guide.person+':'+guide.year}
         budget={{...book.budget,year:guide.year}} person={book.budget.people.find(m=>m.id===guide.person)??book.budget.people[0]}
         home={()=>visit({page:'home'})} close={()=>visit({page:'budget',manual:true})} mark={()=>markDirty(true)}
         years={Array.from({length:21},(_,i)=>book.budget.year-10+i).filter(y=>y===book.budget.year||!book.years[y])}
@@ -221,7 +229,7 @@ function Workspace(){
         team={team} invite={network.enabled?()=>active&&!dirty?share(active):save(false,{page:'goals'},true):undefined}
         inviteNeedsSave={!active||dirty} title={title} rename={v=>{rename(v);markDirty(true)}} patch={patch} result={r} canSave={canSave}
         plans={plans} open={open} goals={goals} create={()=>create()} save={save} error={error}
-        currency={currencyControl} onListing={listing=>changeCurrency(listing.currency,listing)}
+        onListing={listing=>changeCurrency(listing.currency,listing)}
         help={()=>show('help')} budgetYear={hasBudget?book.budget.year:undefined} sync={()=>show('sync')}/>}
     </main>
     {sharing&&<InviteDialog item={sharing} close={()=>share(null)}/>}
@@ -241,10 +249,10 @@ function Workspace(){
     </Dialog>}
     {modal==='help'&&<Dialog title="Cómo funciona Nido" close={close}>
       <h3>Organiza tu año</h3>
-      <p>Usa «Presupuesto guiado» para completar tus ingresos, gastos diarios, pagos fijos y cumpleaños de una sola vez. Ajusta los días por semana de cada gasto. El equivalente mensual usa 52 semanas repartidas en 12 meses. Revisa el resumen y pulsa «Guardar presupuesto».</p>
-      <p>En Presupuesto puedes registrar ingresos y gastos por persona. En Gastos mensuales, elige un pago como Netflix o la universidad, indica el importe y selecciona el primer y el último mes. El saldo de cada mes ya descuenta esos pagos y los gastos puntuales.</p>
-      <h3>Planifica los cumpleaños</h3>
-      <p>En Presupuesto, abre el calendario de Cumpleaños. Elige el día, escribe el nombre, quién paga y cuánto piensas gastar. El importe se descuenta ese mes. Al copiar el año, se copian también los cumpleaños.</p>
+      <p>Usa «Presupuesto guiado» para completar tus ingresos, gastos diarios, pagos fijos y programados de una sola vez. Cambia la moneda desde la barra superior. Ajusta los días por semana de cada gasto. El equivalente mensual usa 52 semanas repartidas en 12 meses. Revisa el resumen y pulsa «Guardar presupuesto».</p>
+      <p>En Presupuesto puedes registrar ingresos y gastos por persona. En Pagos fijos, usa el botón + de cualquier categoría para añadir gastos como una suscripción o el pago de la universidad. Puedes definir en qué meses se cobran. El saldo de cada mes ya descuenta esos pagos y los gastos puntuales.</p>
+      <h3>Planifica pagos con fecha</h3>
+      <p>En «Con fecha» o en el calendario de Pagos programados, indica el concepto, la primera fecha, el monto de cada pago y la frecuencia. Puedes registrar un cumpleaños, un mantenimiento o una renovación. Al crear otro año, elige «Solo pagos programados» para llevar únicamente los que se repiten.</p>
       <h3>Calcula tu sueldo neto en Perú</h3>
       <p>Elige Ingreso, Sueldo y luego «Sueldo bruto». Ajusta la pensión y las gratificaciones. Cambia el mes de la boleta para revisar el neto de cada pago. Si tu boleta ya muestra lo que recibiste, elige «Ya es neto» para registrarlo directamente.</p>
       <h3>Crea tus metas</h3>
@@ -283,7 +291,8 @@ function Workspace(){
     {modal==='currency'&&<Dialog title={'Cambiar de '+cur+' a '+pending.cur} close={close}>
       {pending.listing&&<p>El precio del anuncio es {money(pending.listing.price,pending.cur)} {pending.cur}.</p>}
       <p>Si {pending.listing?'tus ahorros y aportes':'las cifras'} ya están en {pending.cur}, conserva los importes. Para convertirlos desde {cur}, indica el tipo de cambio.</p>
-      {screen==='budget' && pending.cur==='PEN' && book.budget.people.some(person=>person.entries.some(e=>e.payroll)) &&
+      {screen!=='editor'&&<p>El cambio se aplica a todas las personas del presupuesto de {screen==='guide'?guide.year:book.budget.year}. Las metas guardadas conservan su moneda.{screen==='guide'?' Se aplicará al guardar el formulario.':''}</p>}
+      {screen!=='editor' && pending.cur==='PEN' && book.budget.people.some(person=>person.entries.some(e=>e.payroll)) &&
         <p>Los sueldos calculados recuperan siempre sus netos originales en soles. El cambio elegido se aplica a los demás importes.</p>}
       <label>Valor de 1 {cur} en {pending.cur}
         <input className="control" inputMode="decimal" placeholder="Tipo de cambio" value={rate} onChange={e=>setRate(e.target.value)}/>

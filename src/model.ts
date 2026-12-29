@@ -21,7 +21,7 @@ export function empty(currency:string): Draft {
   return {...example, currency, price:0, strategy:'deadline', people:[{name:'Tú',saved:0,monthly:0}]}
 }
 const currencies: Record<string, string> = {
-  USD:'$', PEN:'S/', MXN:'$', EUR:'€', COP:'$', CLP:'$', CLF:'UF', ARS:'$', BRL:'R$', BOB:'Bs', UYU:'$', PYG:'₲', CRC:'₡', GTQ:'Q', DOP:'$', HNL:'L', NIO:'C$', PAB:'B/.', VES:'Bs.', CUP:'$', GBP:'£', CAD:'$', CHF:'Fr.', AUD:'$', JPY:'¥'
+  PEN:'S/', USD:'$', MXN:'$', EUR:'€', COP:'$', CLP:'$', CLF:'UF', ARS:'$', BRL:'R$', BOB:'Bs', UYU:'$', PYG:'₲', CRC:'₡', GTQ:'Q', DOP:'$', HNL:'L', NIO:'C$', PAB:'B/.', VES:'Bs.', CUP:'$', GBP:'£', CAD:'$', CHF:'Fr.', AUD:'$', JPY:'¥'
 }
 export const currencyList = Object.keys(currencies)
 export const symbol = (cur: string) => currencies[cur] ?? cur

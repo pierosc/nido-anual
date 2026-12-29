@@ -1,37 +1,40 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useImperativeHandle, useRef, useState, type FormEvent, type Ref } from 'react'
 import {
-  ArrowLeft, ArrowRight, BusFront, Cake, CalendarDays, Check, ChevronDown, CircleAlert,
-  Globe2, Lightbulb, Pencil, PiggyBank, ReceiptText, Save, UserRound, Wallet
+  ArrowLeft, ArrowRight, BusFront, CalendarDays, Check, ChevronDown, CircleAlert,
+  Lightbulb, Pencil, PiggyBank, ReceiptText, Save, UserRound, Wallet
 } from 'lucide-react'
-import { monthNames, summarize, type Budget, type Entry, type Member, type Summary } from './budget'
-import { currencyList, money, symbol } from './model'
+import { convertBudget, monthNames, scheduledDay, summarize, type Budget, type Entry, type Member, type Summary } from './budget'
+import { money, symbol } from './model'
 import { Amount, Choice, focusInvalid } from './controls'
-import { applyGuide, beginGuide, guideEntries, type GuideDraft, type GuideRow } from './guide'
+import { applyGuide, beginGuide, convertGuide, guideEntries, type GuideDraft, type GuideRow } from './guide'
+import { GuideGroups, groupIssue } from './GuideGroups'
 import { GuideField } from './GuideFields'
 import { GuideDates, dateIssue } from './GuideDates'
 import { SalaryInputs, SalaryMode, SalarySlip, useSalary } from './Salary'
 import '../app/guide.css'
 
-const steps=['Ingresos','Día a día','Pagos fijos','Cumpleaños','Resumen']
+const steps=['Ingresos','Día a día','Pagos fijos','Con fecha','Resumen']
 const prompts=['¿Cuánto recibes al mes?','¿Cuánto gastas en tu día a día?','¿Qué pagas todos los meses?',
-  '¿Qué cumpleaños tienes este año?','Así queda tu presupuesto']
+  '¿Qué pagos tienes programados?','Así queda tu presupuesto']
 const descriptions=[
   'Usa montos aproximados. Puedes dejar en cero lo que no aplique y volver a cualquier paso.',
   'Elige cómo sueles calcular cada gasto. Incluye en comida solo lo que no hayas contado en el mercado.',
-  'Indica el importe mensual de cada pago. Si solo pagas algunos meses, pulsa «Todo el año» para elegirlos.',
+  'Indica cuánto pagas al mes. Usa el botón + de cada categoría para añadir gastos. Pulsa «Todo el año» para ajustar los meses.',
   '', 'Revisa los importes antes de guardar. Puedes volver a una sección para corregirla.',
 ]
 const reminders=[
   'En los próximos pasos descontaremos tus gastos habituales y los de fechas especiales.',
   '¿Trabajas algunos días desde casa? Cuenta solo los días que te desplazas.',
   'Revisa los cobros automáticos de tu tarjeta. Las suscripciones pequeñas también se suman.',
-  'Los cumpleaños con fecha se descuentan en su mes. Aquí ves el promedio de los 12 meses.',
+  'Cada pago se descuenta en el mes que toca. Aquí ves el promedio de los 12 meses.',
   'Abre «Ver los 12 meses» para detectar los meses en que queda menos dinero.',
 ]
 const pictures=['plan-mensual','plan-viaje','ahorro-estudios','plan-mensual','ahorro-casa']
 const amount=(n:number,cur:string)=>(n<0?'−':'')+money(Math.abs(n),cur)
 
+export type GuideCurrency={hasAmounts:boolean,convert:(to:string,rate:number)=>void}
 type Props={
+  ref:Ref<GuideCurrency>, signedIn:boolean,
   budget:Budget, person:Member, home:()=>void, close:()=>void, save:(next:Budget)=>void, mark:()=>void,
   onPerson:(id:string)=>void, onYear:(year:number)=>void, years:number[]
 }
@@ -44,7 +47,7 @@ function Balance({totals,currency,person,step,year}:{
     <div className="guide-art"><img alt="" src={'./'+pictures[step]+'.webp'}/></div>
     <div className="guide-balance-body">
       <h2><PiggyBank size={21}/>Tu mes en promedio</h2>
-      <small>{person} · {year} · {currency}</small>
+      <small>{person} · {year}</small>
       <dl>
         <div><dt>Ingresos</dt><dd>{cash(totals.income/12)}</dd></div>
         <div><dt>Gastos</dt><dd>{cash(totals.expenses/12)}</dd></div>
@@ -68,7 +71,7 @@ function Review({currency,person,totals,draft,entries,edit}:{
     {icon:Wallet,name:'Ingresos',entries:entries.filter(e=>e.kind==='income')},
     {icon:BusFront,name:'Día a día',entries:entries.filter(e=>section.get(e.id)==='daily')},
     {icon:ReceiptText,name:'Pagos fijos',entries:entries.filter(e=>section.get(e.id)==='fixed')},
-    {icon:Cake,name:'Cumpleaños',entries:entries.filter(e=>e.birthdayDay||section.get(e.id)==='birthday')},
+    {icon:CalendarDays,name:'Pagos programados',entries:entries.filter(e=>scheduledDay(e)||section.get(e.id)==='birthday')},
   ]
   const held=draft.untouched.filter(e=>e.kind==='expense')
   const activeIds=new Set(entries.map(e=>e.id))
@@ -98,21 +101,39 @@ function Review({currency,person,totals,draft,entries,edit}:{
   </>
 }
 
-export function BudgetGuide({budget,person,mark,save,home,close,onPerson,onYear,years}:Props){
+export function BudgetGuide({ref,signedIn,budget:initial,person,mark,save,home,close,onPerson,onYear,years}:Props){
+  const [budget,setBudget]=useState(initial)
   const [draft,setDraft]=useState(()=>beginGuide(person,budget.year))
-  const [currency,setCurrency]=useState(budget.currency)
+  const currency=budget.currency
   const [page,move]=useState(0)
   const [visited,reach]=useState(0)
   const [attempt,flag]=useState(false)
   const heading=useRef<HTMLHeadingElement>(null)
-  const salary=useSalary({...budget,currency},draft.wage)
+  const salary=useSalary(budget,draft.wage)
   const {year}=budget
   const blank=budget.people.every(p=>!p.saved&&!p.entries.length)
+  const hasAmounts=!blank||!!(draft.net||draft.saved||salary.form.gross||draft.rows.some(r=>r.value)||draft.dates.some(d=>d.amount))
+  useImperativeHandle(ref,()=>({
+    hasAmounts,
+    convert:(to,rate)=>{
+      setBudget(convertBudget(budget,to,rate))
+      setDraft(convertGuide(draft,to,rate))
+      if(salary.foreign){
+        const gross=salary.validRate?salary.config.gross:Math.round(salary.form.gross*rate*100)/100
+        salary.update({gross})
+        salary.setForeign(!salary.validRate&&to!=='PEN')
+      }
+      const exchange=to==='PEN'?1:hasAmounts?salary.config.exchange/rate:0
+      salary.setFx(exchange>0?String(+exchange.toFixed(10)):'')
+      mark()
+    }
+  }))
   const review=page===4
   const pay=salary.grossMode&&!salary.error?salary.config:undefined
   const entries=guideEntries(salary.grossMode?{...draft,net:0}:draft,pay)
   const updated=applyGuide(person,draft,entries)
   const totals=summarize([updated])
+  const fixedIssue=groupIssue(draft.rows)
   const issue=dateIssue(draft.dates,year)
   const noData=!entries.length&&!draft.saved&&!person.entries.length&&!person.saved
   const patch=(changes:Partial<GuideDraft>)=>{mark();setDraft(old=>({...old,...changes}))}
@@ -121,13 +142,13 @@ export function BudgetGuide({budget,person,mark,save,home,close,onPerson,onYear,
     <GuideField key={row.key} row={row} currency={currency} onChange={changes=>change(row,changes)}/>)
   function next(target:number){
     const invalidGross=salary.grossMode&&salary.error
-    const badStep=target>0&&invalidGross?0:target>3&&issue?3:-1
+    const badStep=target>0&&invalidGross?0:target>2&&fixedIssue?2:target>3&&issue?3:-1
     const step=badStep<0?target:badStep
     flag(badStep>=0)
     move(step)
     reach(n=>Math.max(n,step))
     if(badStep>=0){
-      focusInvalid(badStep===0?'pay-'+(salary.error==='net'?'other':salary.error):issue!.id)
+      focusInvalid(badStep===0?'pay-'+(salary.error==='net'?'other':salary.error):badStep===2?fixedIssue!.id:issue!.id)
     }else {
       window.scrollTo({top:0})
       requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}))
@@ -141,7 +162,8 @@ export function BudgetGuide({budget,person,mark,save,home,close,onPerson,onYear,
   }
   return <div className="budget-guide">
     <div className="guide-options">
-      <button className="text-button" onClick={blank?home:close}><ArrowLeft size={16}/>{blank?'Volver al inicio':'Volver al presupuesto'}</button>
+      {signedIn?<button className="text-button" onClick={blank?home:close}><ArrowLeft size={16}/>{blank?'Volver al inicio':'Volver al presupuesto'}</button>:
+        <strong>Presupuesto guiado</strong>}
       <div>
         {budget.people.length>1&&<Choice label="Persona del presupuesto guiado" value={person.id}
           options={budget.people.map(p=>[p.id,p.name])} onSelect={onPerson}>
@@ -150,9 +172,7 @@ export function BudgetGuide({budget,person,mark,save,home,close,onPerson,onYear,
         {blank&&years.length>1?<Choice label="Año del presupuesto" value={String(year)}
           options={years.map(y=>[String(y),String(y)])} onSelect={y=>onYear(+y)}>
           <CalendarDays size={16}/>{year}</Choice>:<span><CalendarDays size={16}/>{year}</span>}
-        {blank?<Choice label="Moneda" value={currency} options={currencyList.map(c=>[c,c])}
-          onSelect={c=>{setCurrency(c);mark();next(0)}}>
-          <Globe2 size={16}/>{currency}</Choice>:<span><Globe2 size={16}/>{currency}</span>}
+
       </div>
     </div>
     <ol className="wizard-steps guide-steps" aria-label="Pasos del presupuesto">
@@ -175,10 +195,10 @@ export function BudgetGuide({budget,person,mark,save,home,close,onPerson,onYear,
             if((e.target as Element).closest('.salary-mode button'))mark()
           }}>
             <SalaryMode s={salary} amount={draft.net}/>
-            {salary.grossMode?<><SalaryInputs s={salary} attempted={attempt} allowCurrencySwitch={false}/>
+            {salary.grossMode?<><SalaryInputs s={salary} attempted={attempt}/>
               <SalarySlip s={salary} month={0}/></>:<div className="guide-wage">
                 <label htmlFor="guide-net">Sueldo neto mensual</label>
-                <Amount id="guide-net" label="Sueldo neto mensual" prefix={symbol(currency)} suffix={currency}
+                <Amount id="guide-net" label="Sueldo neto mensual" prefix={symbol(currency)}
                   value={draft.net} onValue={net=>patch({net})}/>
               </div>}
             {fields('income')}
@@ -193,11 +213,11 @@ export function BudgetGuide({budget,person,mark,save,home,close,onPerson,onYear,
           <div className="guide-routines">{fields('daily')}</div>
           <div className="guide-tip"><Lightbulb size={18}/>Para estimar un mes usamos 52 semanas entre 12 meses. Puedes ajustar los días de trabajo y de comida por separado.</div>
         </>}
-        {page===2&&<div className="guide-fixed-grid">{fields('fixed')}</div>}
+        {page===2&&<GuideGroups rows={draft.rows} update={rows=>patch({rows})} currency={currency} error={attempt?fixedIssue?.id:undefined}/>}
         {page===3&&<>
           <GuideDates rows={draft.dates} year={year} currency={currency} update={dates=>patch({dates})} error={attempt?issue?.id:undefined}/>
           <div className="guide-undated">{fields('birthday')}
-            <p>¿Aún te faltan fechas? Reserva un monto al mes solo para los cumpleaños que faltan. Al anotarlos arriba, ajusta esta reserva.</p>
+            <p>Para imprevistos o regalos que aún no tienen fecha. Al programarlos, ajusta esta reserva para evitar contarlos dos veces.</p>
           </div>
         </>}
         {review&&<Review person={person} currency={currency} entries={entries} totals={totals} draft={draft} edit={next}/>}

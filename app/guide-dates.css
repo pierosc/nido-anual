@@ -1,53 +1,48 @@
-.guide-dates {container-type:inline-size;min-width:0}
-.guide-dates>p {margin:0 0 16px;font-size:.91rem;color:var(--muted);line-height:1.45}
-.guide-date-row {
-  position:relative;display:grid;align-items:start;gap:11px;
-  grid-template-columns:minmax(0,1.2fr) minmax(176px,1fr) minmax(0,.9fr);
-  padding-right:49px
+.guide-dates{container-type:inline-size;min-width:0}
+.guide-dates>p,.guide-dates>small{display:block;margin:0;font-size:.92rem;line-height:1.48;color:var(--muted)}
+.guide-dates>small{margin-top:11px;font-size:.835rem}
+.payment-suggestions,.guide-date-confirm,.guide-date-total,.scheduled-title,.scheduled-preview{
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px
 }
-.guide-date-row+.guide-date-row {margin-top:11px}
-.guide-date-row>div {min-width:0}
-.guide-date-row label {line-height:20px}
-.guide-date-row .control {padding:0 11px;gap:6px}
-.guide-date-row input[type="date"] {min-width:0;max-width:100%;display:block}
-.guide-date-row input[type="date"]::-webkit-date-and-time-value {text-align:left;line-height:44px}
-.guide-date-row input[aria-invalid="true"].control {border-color:#cc3e53;background:#fffafb}
-.guide-date-row input[aria-invalid="true"].control:focus {box-shadow:0 0 0 3px #cc3e5326}
-.guide-date-row .field-error {
-  display:flex;align-items:flex-start;gap:5px;color:#af2940;margin-top:7px;
-  font-size:.84rem;line-height:1.35;font-weight:570
+.payment-suggestions{margin:16px 0 19px}
+.payment-suggestions button{border:1px solid #dce5fc;border-radius:30px;padding:8px 12px;gap:6px;font-size:.86rem;color:var(--deep)}
+.payment-suggestions button:hover{background:var(--pale);border-color:#b6cafd}
+.guide-scheduled{padding:16px 17px 18px;border:1px solid var(--line);border-radius:15px;background:#f8faff}
+.guide-scheduled+.guide-scheduled{margin-top:14px}
+.scheduled-title{justify-content:space-between;font-size:.9rem;color:var(--deep);min-height:24px}
+.scheduled-title .remove{height:28px;width:32px}
+.scheduled-main,.scheduled-terms{display:grid;gap:12px;margin-top:11px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.scheduled-terms{grid-template-columns:minmax(174px,1fr) minmax(0,1.07fr) minmax(0,1fr)}
+.guide-scheduled :is(.scheduled-main,.scheduled-terms)>div{min-width:0}
+.guide-scheduled label{font-size:.865rem}
+.guide-dates .control{gap:5px;padding:0 10px;font-size:.94rem}
+.guide-dates .choice{font-weight:550}
+.guide-dates input[type="date"]{max-width:100%;display:block}
+.guide-dates input[type="date"]::-webkit-date-and-time-value{text-align:left;line-height:40px}
+.guide-dates input[aria-invalid="true"].control{border-color:#cc3e53;background:#fffafb}
+.guide-dates .field-error{display:flex;align-items:flex-start;gap:5px;color:#af2940;margin-top:7px;font-size:.84rem;line-height:1.35}
+.scheduled-preview{border-top:1px solid #e2e8f5;margin-top:16px;padding-top:12px;justify-content:space-between;font-size:.835rem;color:#566884}
+.scheduled-preview b{color:var(--deep);font-weight:670}
+.guide-date-total,.guide-date-confirm{justify-content:space-between;padding:15px;border-radius:12px;background:#ecf3ff;color:var(--deep);
+ font-size:.92rem;font-weight:600;margin-top:16px;overflow-wrap:anywhere}
+.guide-date-total strong{margin-left:auto;font-size:1.06rem}
+.guide-date-confirm{justify-content:flex-end;background:#fff2f2;color:var(--base)}
+.guide-date-confirm span{margin-right:auto}
+.guide-date-confirm .btn{min-height:35px}
+.copy-payments{margin-top:12px}
+@container (width < 545px) {
+ .guide-scheduled{padding:12px 12px 15px}
+ .scheduled-main,.scheduled-terms{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+ .scheduled-main>div:first-child,.scheduled-terms>div:first-child{grid-column:1/-1}
+ .scheduled-main>div:last-child{grid-column:1/-1}
+ .scheduled-terms{grid-template-columns:minmax(0,1.23fr) minmax(0,1fr)}
+ .guide-dates .control{padding:0 8px;font-size:.87rem;gap:3px}
+ .guide-scheduled label{font-size:.8rem}
+ .guide-dates .control input{font-size:1rem}
+ .payment-suggestions button{font-size:.805rem;padding:8px 10px}
 }
-.guide-date-row>.remove {position:absolute;right:0;top:31px;width:40px;height:40px}
-.guide-date-row>.remove[aria-expanded="true"] {color:#b73045;background:#fff1f1}
-.guide-date-confirm,.guide-date-total {
-  display:flex;align-items:center;flex-wrap:wrap;gap:10px;
-  border-radius:12px;padding:12px 14px;color:var(--base);font-size:.9rem
-}
-.guide-date-confirm {
-  grid-column:1/-1;margin-right:-49px;background:#fff5f5;
-  overflow-wrap:anywhere;justify-content:flex-end
-}
-.guide-date-confirm span {margin-right:auto}
-.guide-date-confirm button {min-height:36px}
-.guide-date-confirm .btn {padding:0 13px;font-size:.88rem}
-.guide-date-total {margin-top:16px;background:#fff5f0;font-weight:550}
-.guide-date-total svg {color:#dc5b30}
-.guide-date-total strong {color:var(--ink);font-size:1.04rem;overflow-wrap:anywhere;margin-left:auto}
-@container (width > 540px) {
-  .guide-date-row+.guide-date-row label {display:none}
-  .guide-date-row+.guide-date-row label+.control,.guide-date-row+.guide-date-row label+.number-wrap {margin-top:0}
-  .guide-date-row+.guide-date-row>.remove {top:3px}
-}
-@container (width <= 540px) {
-  .guide-date-row {padding:0;grid-template-columns:minmax(169px,1fr) minmax(0,1fr)}
-  .guide-date-row+.guide-date-row {padding-top:16px;margin-top:16px;border-top:1px solid var(--line)}
-  .guide-date-row+.guide-date-row>.remove {top:47px}
-  .guide-date-name {grid-column:1/-1}
-  .guide-date-name:has(~ .remove) {margin-right:49px}
-  .guide-date-confirm {margin-right:0}
-  .guide-date-row .control {padding:0 9px}
-}
-@container (width < 300px) {
-  .guide-date-row {grid-template-columns:minmax(0,1fr)}
-  .guide-date-total {gap:6px;padding:11px}
+@container (width < 335px){
+ .scheduled-terms{grid-template-columns:minmax(0,1fr)}
+ .guide-dates .control{font-size:.96rem}
+ .guide-scheduled label{font-size:.855rem}
 }

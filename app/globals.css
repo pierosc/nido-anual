@@ -211,8 +211,8 @@ dialog::backdrop {background:rgba(13,27,59,.38);backdrop-filter:blur(3px)}
 .modal-inner p+p,.modal-inner label+p,.modal-inner p+label,.modal-inner textarea {margin-top:12px}
 .modal-inner .actions {margin-top:24px;gap:5px;flex-wrap:wrap}
 .modal-inner textarea {height:auto;padding:12px;resize:vertical}
-.toast {position:fixed;max-width:92vw;bottom:30px;left:50%;transform:translateX(-50%);border-radius:12px;color:white;background:#152544;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px #0d1b3e26;padding:14px 18px;font-size:.93rem;width:max-content;z-index:4}
-.toast button {color:white}
+.toast {pointer-events:none;position:fixed;max-width:92vw;bottom:30px;left:50%;transform:translateX(-50%);border-radius:12px;color:white;background:#152544;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px #0d1b3e26;padding:14px 18px;font-size:.93rem;width:max-content;z-index:4}
+.toast button {pointer-events:auto;color:white}
 .empty {display:flex;align-items:center;flex-direction:column;text-align:center;gap:17px;padding:56px 22px}
 .empty>svg {color:var(--blue)}
 .plan-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding-bottom:25px}
