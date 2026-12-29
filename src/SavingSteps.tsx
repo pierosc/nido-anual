@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, ChartColumn, Clock3, PiggyBank } from 'lucide-react'
+import { ArrowRight, CalendarDays, ChartColumn, Clock3, PiggyBank, UserPlus } from 'lucide-react'
 import { Amount } from './controls'
 import { People } from './Inputs'
 import { dateAt, money, span, type Draft } from './model'
@@ -6,7 +6,9 @@ import { type Savings } from './planning'
 
 type Props={plan:Draft,patch:(value:Partial<Draft>)=>void,r:Savings,issue?:string}
 
-export function SavingMethod({plan:p,patch,r,budgetYear,sync,issue}:Props & {budgetYear?:number,sync:()=>void}){
+export function SavingMethod({plan:p,patch,r,budgetYear,sync,issue,team,shareable,invite}:Props & {
+  budgetYear?:number,sync:()=>void,team:Draft['people'],shareable:boolean,invite?:()=>void
+}){
   const deadline=p.strategy==='deadline'
   const cash=(value:number)=>money(value,p.currency)
   return <>
@@ -20,6 +22,14 @@ export function SavingMethod({plan:p,patch,r,budgetYear,sync,issue}:Props & {bud
     </div>
     <div className="wizard-people">
       <People plan={p} patch={patch} issue={issue}/>
+      {shareable&&<div className="wizard-team">
+        {team.map(person=><div className="team-row" key={person.name}>
+          <strong>{person.name}</strong><span>{cash(person.saved)} ahorrados{deadline?'':' · '+cash(person.monthly)+'/mes'}</span>
+        </div>)}
+        {team.length>0&&<small>Cada persona invitada actualiza sus importes desde su cuenta.</small>}
+        {invite?<button type="button" className="text-button" onClick={invite}><UserPlus size={17}/>Invitar por usuario</button>
+          :<small>En el resumen podrás guardar e invitar a alguien por su @usuario. Cuenta a cada persona una sola vez.</small>}
+      </div>}
       {budgetYear&&<button className="text-button budget-link" onClick={sync}><ChartColumn size={17}/>Usar presupuesto de {budgetYear}</button>}
       <div className="people-total" aria-live="polite">
         <span>Ahorrado <strong>{cash(r.saved)}</strong></span>

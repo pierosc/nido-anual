@@ -9,11 +9,18 @@ const year=v=>Number.isInteger(v) && v>=1000 && v<=9999
 const people=v=>Array.isArray(v) && v.length>0 && v.length<=500
 const distinct=items=>new Set(items.map(item=>item.id)).size===items.length
 
-function member(p){
+function validBirthday(e,year){
+  if(e.birthdayDay===undefined)return true
+  return e.kind==='expense' && Number.isInteger(e.birthdayDay) && e.month>=1 &&
+    e.birthdayDay>=1 && e.birthdayDay<=new Date(Date.UTC(year,e.month,0)).getUTCDate()
+}
+
+function member(p,year){
   return isObject(p) && id(p.id) && text(p.name) && amount(p.saved) &&
     Array.isArray(p.entries) && p.entries.length<=10000 && p.entries.every(e=>
       isObject(e) && id(e.id) && text(e.name) && text(e.category) && amount(e.amount) &&
-      (e.kind==='income' || e.kind==='expense') && Number.isInteger(e.month) && e.month>=0 && e.month<=12
+      (e.kind==='income' || e.kind==='expense') && Number.isInteger(e.month) && e.month>=0 && e.month<=12 &&
+      validBirthday(e,year)
     ) && distinct(p.entries)
 }
 
@@ -24,7 +31,7 @@ function bookOk(b){
   return keys.every(key=>{
     const budget=b.years[key]
     return isObject(budget)&&year(budget.year)&&String(budget.year)===key&&currency(budget.currency)&&
-      people(budget.people)&&budget.people.every(member)&&distinct(budget.people)
+      people(budget.people)&&budget.people.every(p=>member(p,budget.year))&&distinct(budget.people)
   })
 }
 

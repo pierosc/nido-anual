@@ -1,0 +1,97 @@
+.birthday-panel {container:birthday / inline-size;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.birthday-header,.birthday-actions,.birthday-switch,.birthday-agenda h3,.birthday-empty {display:flex;align-items:center;gap:13px}
+.birthday-header .tile {background:#fff0ec;color:#d45f43;width:44px;height:44px;border-radius:14px}
+.birthday-header p {font-size:.92rem;color:var(--muted);margin-top:5px;line-height:1.45}
+.birthday-header p b {font-weight:600}
+.birthday-header p strong {color:var(--ink)}
+.birthday-actions {margin-left:auto;gap:20px;flex:none}
+.birthday-actions .btn {min-height:39px;padding:0 15px;font-size:.93rem}
+.birthday-content {
+  margin-top:20px;border-top:1px solid var(--line);padding-top:20px;
+  display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr);gap:26px
+}
+.birthday-panel small {display:block;color:var(--muted);font-size:.84rem;line-height:1.45}
+.birthday-month {align-self:start;background:#f6f9ff;border-radius:16px;padding:13px 17px}
+.birthday-month>small {margin-top:9px;text-align:center}
+.birthday-switch,.birthday-agenda h3 {justify-content:space-between}
+.birthday-switch .icon-button {background:white;border:1px solid var(--line);color:var(--blue)}
+.birthday-switch .choice {min-height:34px;font-size:1rem;font-weight:700}
+.birthday-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 0}
+.birthday-grid span {text-align:center;font-size:.8rem;font-weight:650;color:var(--muted);padding:5px 0}
+.birthday-grid button {border-radius:9px;color:#314362;font-weight:540;min-height:37px;position:relative}
+.birthday-grid button[aria-current=date] {box-shadow:inset 0 0 0 1px #7098ff;color:var(--deep)}
+.birthday-grid .birthday-mark {background:#ffe3d9;color:#9e411e;font-weight:720}
+.birthday-grid .birthday-mark:after {
+  content:'';position:absolute;bottom:3px;left:calc(50% - 2.5px);width:5px;height:5px;
+  background:#d85f42;border-radius:50%
+}
+.birthday-grid button:hover,.birthday-grid button:focus-visible {background:var(--blue);color:white}
+.birthday-agenda h3 {font-size:1rem;letter-spacing:-.2px;min-height:34px}
+.birthday-agenda h3 strong {color:var(--deep);font-size:1.14rem}
+.birthday-empty {
+  flex-direction:column;justify-content:center;text-align:center;
+  color:var(--muted);font-size:.95rem;gap:9px;padding:24px 12px;border:1px dashed #d4def1;border-radius:12px;
+  margin:10px 0 18px
+}
+.birthday-empty svg {color:#8198c4}
+.birthday-agenda ul,.birthday-other {padding:0;list-style:none;overflow:auto;margin:6px 0 16px;max-height:288px}
+.birthday-agenda li {
+  display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto auto;
+  gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:.96rem
+}
+.birthday-agenda li strong {font-weight:670;text-align:right;max-width:15ch}
+.birthday-badge {
+  display:grid;place-items:center;background:#fff1eb;color:#a04121;border-radius:11px;
+  font-weight:740;width:46px;height:48px;padding:5px;font-size:1rem
+}
+.birthday-badge small {font-size:.76rem;font-weight:600;color:inherit}
+.birthday-other {margin-top:0;max-height:175px}
+.birthday-other button {
+  display:grid;grid-template-columns:9em minmax(0,1fr) auto 16px;align-items:center;
+  text-align:left;width:100%;min-height:39px;border-bottom:1px solid var(--line);font-size:.89rem
+}
+.birthday-other button span {color:var(--muted);font-weight:500}
+.birthday-other button svg {color:var(--blue)}
+.birthday-other button:focus-visible {outline-offset:-3px}
+.birthday-form .control[type=date] {display:block;max-width:100%;appearance:none;line-height:1}
+.birthday-form .error {margin-top:6px}
+.birthday-form small.birthday-note {padding:12px 14px;background:#f1f6ff;color:#355887;border-radius:10px}
+@container birthday (max-width:825px) {
+  .birthday-header {flex-wrap:wrap}
+  .birthday-header>div:first-of-type {flex:1 0 calc(100% - 60px)}
+  .birthday-actions {margin:0;justify-content:space-between;width:100%;gap:10px}
+  .birthday-content {gap:16px}
+  .birthday-month {padding:12px}
+  .birthday-agenda li {grid-template-columns:auto 1fr auto;gap:3px 10px}
+  .birthday-agenda li .birthday-badge {grid-row:1/3}
+  .birthday-agenda li strong {grid-area:2/2;text-align:left;max-width:none}
+  .birthday-agenda .ledger-buttons {grid-area:1/3/3}
+  .birthday-other button {grid-template-columns:1fr auto 15px;gap:3px 10px;padding:8px 0}
+  .birthday-other button span {grid-area:2/1;font-size:.81rem}
+  .birthday-other button svg {grid-area:1/3/3}
+}
+@container birthday (max-width:650px) {
+  .birthday-content {grid-template-columns:minmax(0,1fr)}
+  .birthday-header p {font-size:.86rem}
+  .birthday-actions button,.birthday-actions .btn {font-size:.85rem;gap:5px}
+  .birthday-actions .btn {padding:0 10px}
+}
+@container birthday (max-width:370px) {
+  .birthday-header {gap:10px}
+  .birthday-header .tile {width:36px;height:36px;border-radius:10px}
+  .birthday-actions {flex-wrap:wrap;gap:6px}
+  .birthday-actions button,.birthday-actions .btn {font-size:.8rem;gap:4px;padding:0 6px;min-height:38px;flex:1 0 auto}
+  .birthday-actions button svg {width:14px}
+  .birthday-month {padding:10px}
+  .birthday-grid {gap:3px}
+  .birthday-grid button {min-height:34px}
+  .birthday-switch {gap:6px}
+  .birthday-switch .choice {font-size:.9rem}
+}
+@container birthday (max-width:315px) {
+  .birthday-actions {display:grid;grid-template-columns:1fr}
+  .birthday-actions button,.birthday-actions .btn {font-size:.86rem}
+}
+@media(max-width:360px) {
+  .birthday-form .actions .btn {padding:0 8px;font-size:.82rem}
+}

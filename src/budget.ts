@@ -8,6 +8,8 @@ export type Entry = {
   amount: number
   /** 0 para un movimiento mensual y 1 a 12 para un movimiento puntual. */
   month: number
+  /** Gasto de cumpleaños en una fecha del año del presupuesto. */
+  birthdayDay?: number
   /** Meses inclusivos de una recurrencia. Si se omiten, abarca todo el año. */
   firstMonth?: number
   lastMonth?: number
@@ -19,12 +21,18 @@ export function withPayroll(entry: Entry, payroll: Payroll): Entry {
   return { ...entry, payroll, amount: netPayments(payroll)[(entry.month || 1) - 1] }
 }
 
+export function daysInMonth(year: number, month: number) {
+  return new Date(year, month, 0).getDate()
+}
+
 export function copyYear(budget: Budget, year: number): Budget {
   return {
     ...budget, year,
-    people: budget.people.map(person => ({ ...person, entries: person.entries.map(entry =>
-      entry.payroll ? withPayroll(entry, { ...entry.payroll, year, uit: defaultPayroll(year).uit }) : entry
-    ) })),
+    people: budget.people.map(person => ({ ...person, entries: person.entries.map(entry => {
+      if (entry.payroll) return withPayroll(entry, { ...entry.payroll, year, uit: defaultPayroll(year).uit })
+      if (entry.birthdayDay) return { ...entry, birthdayDay: Math.min(entry.birthdayDay, daysInMonth(year, entry.month)) }
+      return entry
+    }) })),
   }
 }
 

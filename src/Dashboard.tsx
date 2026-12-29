@@ -4,7 +4,7 @@ import { CalendarDays, Download, Minus, Plus, RotateCcw, Users } from 'lucide-re
 import { Choice, Dialog } from './controls'
 import { type BudgetState } from './useBook'
 import { Bars, Distribution, Highlights } from './Overview'
-import { exportCSV, summarize } from './budget'
+import { daysInMonth, exportCSV, summarize } from './budget'
 import { Ledger, type LedgerAction } from './Ledger'
 import '../app/budget.css'
 
@@ -79,6 +79,8 @@ export function Dashboard({book,startGoal,cloud}:{book:BudgetState,startGoal:()=
     </Dialog>}
     {nextYear!==null&&<Dialog title={'Presupuesto de '+nextYear} close={()=>setYear(null)}>
       <p>Puedes empezar en blanco o copiar los datos de {year}, incluidos los ahorros previos y los movimientos de un solo mes.</p>
+      {daysInMonth(nextYear,2)===28 && people.some(person=>person.entries.some(e=>e.month===2 && e.birthdayDay===29)) &&
+        <p>Los cumpleaños del 29 de febrero pasarán al 28 de febrero de {nextYear}.</p>}
       {people.some(person=>person.entries.some(e=>e.payroll)) &&
         <p>Al copiar un sueldo bruto se recalcularán sus descuentos para {nextYear}. Revisa la UIT y las tasas en cada sueldo. Si faltan valores del año, se usan referencias de 2026.</p>}
       <div className="actions"><button className="btn ghost" onClick={()=>{yearStart(nextYear);setYear(null)}}>En blanco</button>

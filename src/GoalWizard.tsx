@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Bookmark, Landmark, Check, ChevronLeft, ChevronRight, Copy, LayoutGrid, Pencil, Plus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bookmark, Landmark, Check, ChevronLeft, ChevronRight, Copy, LayoutGrid, Pencil, Plus, UserPlus } from 'lucide-react'
 import { GoalOptions } from './GoalOptions'
 import { GoalInputs } from './Inputs'
 import { Projection, Summary } from './Results'
@@ -16,14 +16,16 @@ type Step=keyof typeof labels
 const questions={kind:'¿Para qué quieres ahorrar?',price:'¿Cuál es el monto de tu meta?',people:'¿Qué quieres calcular?',term:'¿En cuánto tiempo quieres lograrlo?',loan:'¿Cuánto pagarías por el crédito?'}
 
 type Props={
+  team:Draft['people'], invite?:()=>void, inviteNeedsSave:boolean,
   plan:Draft, patch:(change:Partial<Draft>)=>void, result:Savings, active?:Saved, preselected:boolean,
   title:string, rename:(value:string)=>void, currency:ReactNode, onListing:(listing:Listing)=>void,
   canSave:boolean, save:(copy?:boolean)=>void, goals:()=>void, open:(item:Saved)=>void, create:()=>void,
   plans:Saved[], help:()=>void, budgetYear?:number, sync:()=>void, error:string
 }
 
-export function GoalWizard({plan:p,patch,result:r,active,preselected,title,rename,currency,onListing,
+export function GoalWizard({plan:p,team,invite,inviteNeedsSave,patch,result:r,active,preselected,title,rename,currency,onListing,
   canSave,save,goals,open,plans,create,help,budgetYear,sync,error}:Props) {
+  const together=team.length?{...p,people:[...p.people,...team]}:p
   const financing=withLoan(p)
   const skip=ready(p)
   const deadline=p.strategy==='deadline'
@@ -109,13 +111,17 @@ export function GoalWizard({plan:p,patch,result:r,active,preselected,title,renam
       <GoalInputs plan={p} patch={patch} onListing={onListing} title={title} rename={rename}
         issue={attempt==='price'&&invalidPrice?'Escribe un monto mayor que cero para continuar.':undefined}/>
     </div>}
-    {step==='people'&&<SavingMethod plan={p} patch={patch} r={r} budgetYear={budgetYear} sync={sync}
+    {step==='people'&&<SavingMethod plan={p} team={team} shareable={!!invite} invite={inviteNeedsSave?undefined:invite} patch={patch} r={r} budgetYear={budgetYear} sync={sync}
       issue={attempt==='people'&&invalidMonthly?'Indica un aporte mayor que cero o elige «Calcular mi aporte».':undefined}/>}
-    {step==='term'&&<TermStep plan={p} r={r} patch={changes=>{patch(changes);if(changes.strategy==='monthly')go('people')}}
+    {step==='term'&&<TermStep plan={together} r={r} patch={changes=>{
+      // Al personalizar, cada invitado sigue controlando su propio importe.
+      patch(changes.people?{...changes,people:changes.people.slice(0,p.people.length)}:changes)
+      if(changes.strategy==='monthly')go('people')
+    }}
       issue={attempt==='term'&&invalidTerm?'Elige al menos un mes.':undefined}/>}
     {step==='loan'&&<LoanPanel plan={p} r={r} patch={patch}/>}
     {review&&<div className="review-grid">
-      <Summary plan={p} r={r} now={now}/>
+      <Summary plan={together} r={r} now={now}/>
       <section className="panel review-details">
         <h2>Detalles de la meta</h2>
         {edit('kind','Tipo de meta',p.kind)}
@@ -126,7 +132,10 @@ export function GoalWizard({plan:p,patch,result:r,active,preselected,title,renam
           {!skip&&p.annualGrowth>0?' · '+p.annualGrowth+'% de aumento anual':''}
         </>)}
         {skip?<p className="plan-note">Tienes la inicial{p.costsPercent?' y los gastos de compra':''}. Puedes simular el préstamo desde hoy.</p>:<>
-          {edit('people','Aportes',p.people.map((person,i)=><span className="review-person" key={i}>{person.name} · {cash(r.amounts[i])} al mes</span>))}
+          {edit('people','Aportes',together.people.map((person,i)=><span className="review-person" key={i}>{person.name} · {cash(r.amounts[i])} al mes</span>))}
+          {invite&&<button type="button" className="text-button review-invite" disabled={!canSave} onClick={invite}>
+            <UserPlus size={17}/>{inviteNeedsSave?'Guardar e invitar':'Invitar por usuario'}
+          </button>}
           {deadline&&edit('term','Plazo de ahorro',<>{span(Math.round(p.years*12))} · {cash(r.monthly)} al mes</>)}
         </>}
         {housing(p.kind)&&!financing&&<button className="btn subtle finance-link" onClick={()=>{
@@ -144,7 +153,7 @@ export function GoalWizard({plan:p,patch,result:r,active,preselected,title,renam
         <button className="btn primary" disabled={!canSave} onClick={()=>save()}><Bookmark size={17}/>{active?'Guardar cambios':'Guardar meta'}</button>
       </div>:<button className="btn primary" onClick={()=>go(steps[pos+1])}>{steps[pos+1]==='review'?'Ver resumen':'Siguiente'}<ArrowRight size={17}/></button>}
     </div>}
-    {review&&!skip&&<Projection plan={p} r={r} now={now}/>}
+    {review&&!skip&&<Projection plan={together} r={r} now={now}/>}
     {pos>0&&<footer>Las proyecciones son estimaciones en {p.currency}. <button className="text-button" onClick={help}>Ver cómo se calcula</button></footer>}
   </div>
 }

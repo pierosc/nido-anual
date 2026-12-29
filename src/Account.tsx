@@ -5,6 +5,7 @@ import { CircleAlert, CloudCheck, CloudOff, LoaderCircle, LogIn, UserRound } fro
 import type { Budget } from './budget'
 import type { Saved } from './model'
 import { Dialog } from './controls'
+import { NetworkProvider } from './Network'
 import '../app/account.css'
 
 export type AccountData = {
@@ -152,6 +153,21 @@ function SignedAccount({session, reload, children}: Child & {session: Session, r
   const [status, report] = useState<SyncStatus>('saved')
   const queue = useRef<ReturnType<typeof createQueue> | null>(null)
   const save = useCallback((data: AccountData) => queue.current?.save(data), [])
+  const network = useCallback(async (path:string, body?:object, signal?:AbortSignal) => {
+    if (!api) throw new Error('Falta configurar la API.')
+    const token = await identity.getToken()
+    if (!token) throw new Error('Vuelve a iniciar sesión.')
+    const timeout = AbortSignal.timeout(18000)
+    const response = await fetch(api + path, {
+      method: !body ? 'GET' : path === '/username' ? 'PUT' : 'POST',
+      headers: {Authorization: 'Bearer ' + token, ...(body ? {'Content-Type':'application/json'} : {})},
+      cache:'no-store', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer',
+      body:body && JSON.stringify(body), signal:signal ? AbortSignal.any([signal,timeout]) : timeout,
+    })
+    const result = await response.json()
+    if (!response.ok) throw new Error(result.error || 'No se pudo completar la solicitud.')
+    return result
+  }, [identity])
   useEffect(() => {
     const lifetime = new AbortController()
     const current = createQueue(identity, lifetime.signal, report)
@@ -185,7 +201,7 @@ function SignedAccount({session, reload, children}: Child & {session: Session, r
   if (loaded === undefined) return <Loading>Cargando tu presupuesto…</Loading>
   return <AccountContext.Provider value={{signedIn:true, ready:true, userId:identity.user.id, data:loaded, save}}>
     <SyncContext.Provider value={{status,reload,retry:()=>queue.current?.retry()}}>
-      {children}
+      <NetworkProvider request={network} synced={status==='saved'}>{children}</NetworkProvider>
     </SyncContext.Provider>
   </AccountContext.Provider>
 }

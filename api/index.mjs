@@ -3,6 +3,8 @@ import { attachDatabasePool } from '@neon/functions'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { importListing, publicUrl } from './import.mjs'
 import { validUpdate } from './validation.mjs'
+import { HttpError, readJson } from './http.mjs'
+import { makeSocial } from './social.mjs'
 
 const defaultOrigin='https://pierosc.github.io'
 const allowedOrigin=process.env.ALLOWED_ORIGIN||defaultOrigin
@@ -12,27 +14,6 @@ const pool = new Pool({
   connectionTimeoutMillis:8000, idleTimeoutMillis:9000, query_timeout:10000,
 })
 attachDatabasePool(pool)
-
-class HttpError extends Error {
-  constructor(code,message){super(message);this.code=code}
-}
-
-async function readJson(request,limit){
-  if(!/^application\/json\s*(?:;|$)/i.test(request.headers.get('content-type')||''))
-    throw new HttpError(415,'Se necesita una solicitud JSON.')
-  const tooLarge=new HttpError(413,'La información supera el tamaño permitido.')
-  if(Number(request.headers.get('content-length'))>limit)throw tooLarge
-  if(!request.body)throw new HttpError(400,'Faltan datos.')
-  const chunks=[]
-  let length=0
-  for await(const chunk of request.body){
-    length+=chunk.byteLength
-    if(length>limit)throw tooLarge
-    chunks.push(chunk)
-  }
-  try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}
-  catch{throw new HttpError(400,'No se pudo leer el JSON.')}
-}
 
 // La URL de las claves procede de la configuración del servidor. Nunca del token.
 export function clerkVerifier(trustedIssuer,origin,keys){
@@ -89,6 +70,7 @@ export function makeApi({
   db=pool,origin=allowedOrigin,identify=clerkVerifier(issuer,origin),readListing=importListing,
 }={}){
   const runImport=importQuota()
+  const social=makeSocial(db,identify)
   let lastCheck=0,checking
   return {async fetch(request){
     const from=request.headers.get('origin')
@@ -134,6 +116,7 @@ export function makeApi({
         if(request.method==='GET')return json(await loadState(db,user))
         return json(await putState(db,user,await readJson(request,1024*1024)))
       }
+      if(social.has(path))return json(await social.handle(path,request))
       if(['/health','/import','/state'].includes(path))return json({error:'Método no permitido.'},405)
       return json({error:'Ruta desconocida.'},404)
     }catch(error){

@@ -1,0 +1,78 @@
+.pending-dot {width:8px;height:8px;position:absolute;right:-10px;top:calc(50% - 12px);background:#ed634b;border-radius:50%;box-shadow:0 0 0 2px white}
+.team-bar,.team-inbox {
+  background:#fff;border:1px solid var(--line);border-radius:16px;
+  padding:17px 22px;margin:0 0 22px;overflow-wrap:anywhere
+}
+.team-bar,.team-bar>div,.team-row,.share-buttons,.goal-team,.share-subject,.sharing-error,.share-breakdown>div,.share-breakdown>div>span {
+  display:flex;align-items:center;gap:12px
+}
+.team-bar,.team-row,.share-breakdown>div {justify-content:space-between}
+.team-icon {color:var(--blue);background:var(--pale);border-radius:12px;display:grid;place-items:center;width:40px;height:40px;flex:none}
+.team-bar>div:first-child,.team-row>div:first-child,.team-row strong,.share-breakdown span {min-width:0}
+.team-bar small,.share-form small,.team-inbox small,.wizard-team small {
+  display:block;color:var(--muted);font-size:.875rem;line-height:1.45;margin-top:3px
+}
+.share-buttons {flex:none;flex-wrap:wrap;gap:10px}
+.team-bar .share-buttons {gap:19px}
+.share-buttons .icon-button {color:var(--blue)}
+.share-buttons .icon-button:hover {background:var(--pale)}
+.team-inbox {background:#f1f6ff;border-color:#d1dcfc}
+.team-inbox h2,.team-heading {font-size:1.13rem;gap:9px}
+.team-inbox h2 svg {color:var(--blue)}
+.team-heading {margin:26px 0 15px}
+.team-row {padding:12px 0;overflow-wrap:anywhere;font-size:.95rem}
+.team-row+.team-row {border-top:1px solid var(--line)}
+.team-row:last-child {padding-bottom:0}
+.team-row .btn {min-height:37px;padding:0 14px;flex:none;font-size:.89rem}
+.team-row .remove {flex:none}
+.team-row>strong {font-weight:650}
+.goal-team {flex-wrap:wrap;color:var(--muted);margin:-5px 0 16px;font-size:.88rem;gap:7px 13px;overflow-wrap:anywhere}
+.goal-team button {position:relative;z-index:1;min-height:31px}
+.goal-team>svg {color:var(--blue)}
+.goal-team>span {font-size:.82rem}
+.modal-head h2,.share-form,.review-person,.portion-list span {overflow-wrap:anywhere}
+.share-form p {font-size:.92rem}
+.share-form>.control {color:var(--muted)}
+.share-form>label,.share-amounts label {display:block;margin-top:18px}
+.share-form>.control+small {margin:8px 0 2px}
+.share-subject {color:var(--deep);font-weight:650;margin:0 0 12px;gap:8px}
+.share-amounts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:0 13px}
+.share-amounts+small {margin-top:10px}
+.share-form .share-notice {color:#097258;margin:10px 0}
+.share-form h3 {border-top:1px solid var(--line);padding-top:15px;margin-bottom:0}
+.sharing-error {font-size:.92rem;gap:8px;color:#b13730;margin:11px 0 15px;overflow-wrap:anywhere}
+.share-breakdown {padding:15px;background:#f2f6ff;border-radius:13px;margin-bottom:16px}
+.share-breakdown>div {gap:6px 12px;flex-wrap:wrap;font-size:.9rem;color:var(--base)}
+.share-breakdown>div span {gap:6px}
+.share-breakdown>div b {color:var(--blue)}
+.share-breakdown>.bar {margin:10px 0}
+.share-breakdown>div:nth-child(n+4) {border-top:1px solid #dce4f5;padding-top:9px;margin-top:9px;font-size:.86rem}
+.wizard-team {margin-top:15px;background:#f4f7ff;border-radius:12px;padding:12px 16px}
+.wizard-team small:first-child {margin:0}
+.wizard-team .team-row {padding:7px 0;font-size:.89rem}
+.wizard-team .team-row span {text-align:right;color:var(--base)}
+.wizard-team .text-button {min-height:32px}
+.wizard-team small+.text-button {margin-top:7px}
+.review-invite {margin:9px 0;min-height:36px}
+@media(max-width:850px){
+  .team-bar .share-buttons {gap:9px}
+  .team-bar {flex-wrap:wrap}
+}
+@media(max-width:655px){
+  .team-bar,.team-inbox {padding:16px;margin-bottom:17px;border-radius:14px}
+  .team-bar {align-items:stretch;flex-direction:column;gap:9px}
+  .team-bar>div.share-buttons {justify-content:space-between;padding-top:6px;border-top:1px solid var(--line)}
+  .team-bar .share-buttons .text-button {font-size:.83rem;gap:5px;min-height:34px}
+  .team-inbox .team-row,.share-breakdown>div,.wizard-team .team-row {flex-wrap:wrap}
+  .team-inbox .share-buttons {width:100%;justify-content:flex-end}
+  .team-inbox .team-row>div:first-child {width:100%}
+  .share-form .team-row:has(.share-buttons) {flex-wrap:wrap}
+  .share-form .actions .btn {flex-grow:1}
+  .wizard-team .team-row span {text-align:left}
+  .pending-dot {right:-5px}
+}
+@media(max-width:380px){
+  .team-bar .share-buttons .text-button svg {display:none}
+  .team-bar .share-buttons {gap:4px}
+  .team-bar .share-buttons .icon-button {width:30px}
+}

@@ -7,13 +7,15 @@ import { Welcome } from '../src/Welcome'
 import { useBook, budgetGoal } from '../src/useBook'
 import { convertBudget } from '../src/budget'
 import { savings } from '../src/planning'
+import { membersFor, useNetwork } from '../src/Network'
+import { InviteDialog } from '../src/Sharing'
 import { asCurrency, currencyList, empty, goalFor, money, type Draft, type Goal, type Listing, type Saved } from '../src/model'
 import { Choice, Dialog } from '../src/controls'
 import { GoalWizard } from '../src/GoalWizard'
 import './welcome.css'
 
 const storageKey='nido.savings.v1'
-type Modal = 'help'|'remove'|'currency'|'sync'|'leave'|null
+type Modal = 'help'|'remove'|'currency'|'sync'|'leave'|'unshare'|null
 type Page = 'home'|'budget'|'goals'|'editor'
 type Destination = {page:Exclude<Page,'editor'>}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
 
@@ -29,6 +31,9 @@ export default function Home(){
 }
 function Workspace(){
   const account=useAccount()
+  const network=useNetwork()
+  const [sharing,share]=useState<Saved|null>(null)
+  const [afterUnshare,continueSave]=useState<{to:Destination,invite:boolean}>()
   const where=account.signedIn?'tu cuenta':'este navegador'
   const [screen,view]=useState<Page>('home')
   const [plans,setPlans]=useState<Saved[]>(()=>account.signedIn?account.data?.plans??[]:readGoals())
@@ -52,7 +57,9 @@ function Workspace(){
   const hasBudget=book.group.some(member=>member.entries.length>0||member.saved>0)
   const canSave=Number.isFinite(p.price)&&p.price>0&&p.years>0
   const currencyOptions=Array.from(new Set([...currencyList,cur]))
-  const r=savings(p)
+  // La cuenta solo guarda las personas locales. Los aportes compartidos se leen por separado.
+  const team=membersFor(network.outgoing,id,p)
+  const r=savings(team.length?{...p,people:[...p.people,...team]}:p)
 
   useEffect(()=>{
     if(!status)return
@@ -109,14 +116,21 @@ function Workspace(){
       return false
     }
   }
-  function save(copy=false,to:Destination={page:'goals'}){
+  function save(copy=false,to:Destination={page:'goals'},invite=false,confirmed=false){
     if(!canSave)return
+    const shared=network.enabled&&(network.loading||network.error||network.outgoing.some(row=>row.goalId===id))
+    if(!confirmed&&!copy&&active&&shared&&(active.plan.currency!==p.currency||p.initialReady&&!active.plan.initialReady)){
+      continueSave({to,invite})
+      show('unshare')
+      return
+    }
     const nextId=active&&!copy?id:crypto.randomUUID()
     const fallback=p.kind==='Otra meta'?'Mi meta':'Mi '+p.kind.toLowerCase()
     const name=title.trim()||p.listing?.title||p.note||fallback
     const record={id:nextId,title:(copy?'Copia de '+name:name).slice(0,65),updated:Date.now(),plan:p}
     if(store([record,...plans.filter(item=>item.id!==record.id)])){
       go(to)
+      if(invite)share(record)
       if(!account.signedIn)report('Meta guardada en este navegador.')
     }
   }
@@ -149,7 +163,9 @@ function Workspace(){
   }
   const tab=(page:Exclude<Page,'editor'>,label:string,icon:ReactNode)=>{
     const selected=page===screen||page==='goals'&&screen==='editor'
-    return <button className={selected?'active':''} aria-current={selected?'page':undefined} onClick={()=>visit({page})}>{icon}{label}</button>
+    return <button className={selected?'active':''} aria-current={selected?'page':undefined} onClick={()=>visit({page})}>{icon}{label}
+      {page==='goals'&&network.incoming.some(i=>i.status==='pending')&&<span className="pending-dot" title="Invitaciones pendientes" aria-hidden="true"/>}
+    </button>
   }
 
   const currencyControl=<Choice label="Moneda" className="currency" options={currencyOptions.map(c=>[c,c+' · '+(c==='CLF'?'Unidad de fomento':new Intl.DisplayNames(['es'],{type:'currency'}).of(c))])}
@@ -175,19 +191,31 @@ function Workspace(){
         <button className="text-button" onClick={()=>visit({page:'home'})}><ChevronLeft size={17}/>Volver al inicio</button>
         {screen==='budget'&&currencyControl}
       </div>}
-      {screen==='home'&&<Welcome signedIn={account.signedIn} help={()=>show('help')} hasBudget={book.budget.people.some(m=>m.entries.length>0)} hasGoals={!!plans.length} budget={budget} goals={goals} create={create}/>}
+      {screen==='home'&&<Welcome signedIn={account.signedIn} help={()=>show('help')} hasBudget={book.budget.people.some(m=>m.entries.length>0)} hasGoals={!!plans.length||!!network.incoming.length} budget={budget} goals={goals} create={create}/>}
       {screen==='budget'&&<Dashboard book={book} startGoal={()=>visit({page:'editor',withBudget:true})} cloud={account.signedIn}/>}
-      {screen==='goals'&&<Goals plans={plans} open={open} create={()=>create()} cloud={account.signedIn}
+      {screen==='goals'&&<Goals plans={plans} share={share} open={open} create={()=>create()} cloud={account.signedIn}
         remove={item=>{setToDelete(item);show('remove')}}/>}
+      {screen==='editor'&&active&&network.error&&<div className="sharing-error" role="alert">
+        No se pudieron actualizar los aportes compartidos. <button className="text-button" onClick={network.refresh}>Reintentar</button>
+      </div>}
       {screen==='editor'&&<GoalWizard key={version} plan={p} active={active} preselected={preselected}
-        title={title} rename={v=>{rename(v);markDirty(true)}} patch={patch} result={r} canSave={canSave}
+        team={team} invite={network.enabled?()=>active&&!dirty?share(active):save(false,{page:'goals'},true):undefined}
+        inviteNeedsSave={!active||dirty} title={title} rename={v=>{rename(v);markDirty(true)}} patch={patch} result={r} canSave={canSave}
         plans={plans} open={open} goals={goals} create={()=>create()} save={save} error={error}
         currency={currencyControl} onListing={listing=>changeCurrency(listing.currency,listing)}
         help={()=>show('help')} budgetYear={hasBudget?book.budget.year:undefined} sync={()=>show('sync')}/>}
     </main>
+    {sharing&&<InviteDialog item={sharing} close={()=>share(null)}/>}
+    {modal==='unshare'&&afterUnshare&&<Dialog title="¿Dejar de compartir la meta?" close={close}>
+      <p>Al guardar {p.initialReady?'la inicial como cubierta':'la nueva moneda'} se retirarán las invitaciones y los aportes de las cuentas vinculadas. Para mantener la meta original, puedes guardar una copia en el resumen.</p>
+      <div className="actions">
+        <button className="btn ghost" onClick={close}>Cancelar</button>
+        <button className="btn danger" onClick={()=>save(false,afterUnshare.to,afterUnshare.invite,true)}>Guardar sin participantes</button>
+      </div>
+    </Dialog>}
     {modal==='sync'&&<Dialog title="Usar el presupuesto anual" close={close}>
       {p.currency!==book.budget.currency?<p>El presupuesto está en {book.budget.currency}. Cambia la moneda de la meta a {book.budget.currency} para aplicar estos aportes.</p>:<>
-        <p>Se reemplazarán los participantes y aportes con los ahorros previos y el saldo mensual medio de {book.selected?book.group[0]?.name:'todas las personas'} en {book.budget.year}.</p>
+        <p>Se reemplazarán los participantes locales y sus aportes con los ahorros previos y el saldo mensual medio de {book.selected?book.group[0]?.name:'todas las personas'} en {book.budget.year}.</p>
         <p>Si alguien tiene déficit, se descontará del total antes de repartir los aportes.</p>
         <div className="actions"><button className="btn ghost" onClick={close}>Cancelar</button><button className="btn primary" onClick={useNumbers}>Usar presupuesto</button></div>
       </>}
@@ -195,6 +223,8 @@ function Workspace(){
     {modal==='help'&&<Dialog title="Cómo funciona Nido" close={close}>
       <h3>Organiza tu año</h3>
       <p>En Presupuesto puedes registrar ingresos y gastos por persona. En Gastos mensuales, elige un pago como Netflix o la universidad, indica el importe y selecciona el primer y el último mes. El saldo de cada mes ya descuenta esos pagos y los gastos puntuales.</p>
+      <h3>Planifica los cumpleaños</h3>
+      <p>En Presupuesto, abre el calendario de Cumpleaños. Elige el día, escribe el nombre, quién paga y cuánto piensas gastar. El importe se descuenta ese mes. Al copiar el año, se copian también los cumpleaños.</p>
       <h3>Calcula tu sueldo neto en Perú</h3>
       <p>Elige Ingreso, Sueldo y luego «Sueldo bruto». Ajusta la pensión y las gratificaciones. Cambia el mes de la boleta para revisar el neto de cada pago. Si tu boleta ya muestra lo que recibiste, elige «Ya es neto» para registrarlo directamente.</p>
       <h3>Crea tus metas</h3>
@@ -205,6 +235,9 @@ function Workspace(){
       <p>La simulación convierte la TEA en una tasa mensual equivalente y calcula cuotas fijas en meses iguales. Suma los seguros y cargos que indiques. Usa los datos de tu banco para comparar escenarios. Puedes consultar las <a href="https://www.pichincha.pe/sites/default/files/2026-03/Formulas-y-ejemplos-hipotecario-mi-vivienda%20v18.03.26.pdf#page=2" target="_blank" rel="noopener noreferrer">fórmulas hipotecarias de Banco Pichincha</a> y la <a href="https://www.sbs.gob.pe/usuarios/aprende-con-la-sbs/aprende-sobre-creditos" target="_blank" rel="noopener noreferrer">guía de la SBS sobre el costo del crédito</a>.</p>
       <h3>Reparte los aportes</h3>
       <p>Puedes ahorrar con otras personas. Introduce sus ahorros actuales y sus aportes de fin de mes o usa el saldo mensual medio de tu presupuesto. Cada meta se calcula por separado. Si ahorras para varias, reparte tu dinero entre ellas.</p>
+      <h3>Comparte una meta</h3>
+      <p>Con la sesión iniciada, entra en Metas de ahorro y elige «Crear usuario». Pulsa «Buscar usuarios» para encontrar a otra persona por su @usuario y elegir una meta. También puedes pulsar «Compartir» desde una meta guardada. Podrá aceptar o rechazar desde sus metas.</p>
+      <p>Quienes acepten verán el objetivo y los aportes de la meta. Cada uno puede actualizar su parte. Si ya registraste a alguien manualmente, quita esa fila cuando acepte para evitar contar su ahorro dos veces. Las copias de la meta se crean sin invitados.</p>
       <h3>Calcula el plazo</h3>
       <p>«Calcular mi plazo» encuentra el primer mes en que alcanzas la meta con tus aportes. «Calcular mi aporte» usa la fecha elegida y reparte el aporte necesario en partes iguales, ajustando los centavos. Las tasas anuales se aplican con capitalización mensual. La proyección se limita a 100 años.</p>
       <h3>Accede desde otros dispositivos</h3>
@@ -222,6 +255,7 @@ function Workspace(){
     </Dialog>}
     {modal==='remove'&&toDelete&&<Dialog title="Eliminar meta" close={close}>
       <p>Se eliminará «{toDelete.title}» de {where}. No se puede deshacer.</p>
+      {network.outgoing.some(row=>row.goalId===toDelete.id)&&<p>También se retirará el acceso de las personas invitadas a esta meta.</p>}
       {error&&<p className="error" role="alert">{error}</p>}
       <div className="actions"><button className="btn ghost" onClick={close}>Cancelar</button>
         <button className="btn danger" onClick={()=>store(plans.filter(item=>item.id!==toDelete.id))}>Eliminar</button></div>
