@@ -114,13 +114,14 @@ function createQueue(session: Session, lifetime: AbortSignal, report: (status: S
     report('saving')
     try {
       while (pending && !lifetime.aborted) {
-        const snapshot: AccountData = pending
-        const result = await stateRequest(session, lifetime, JSON.stringify({revision, data:photos.serialize(snapshot)}))
+        // Un lote parcial deja pendiente la instantánea completa o la edición más reciente.
+        const batch = photos.batch(pending)
+        const result = await stateRequest(session, lifetime, JSON.stringify({revision, data:photos.serialize(batch)}))
         if (lifetime.aborted) return
         if (result.revision <= revision) throw conflict
         revision = result.revision
-        photos.confirm(snapshot.book.wishes?.items,result.photoKeys)
-        if (pending === snapshot) pending = null
+        photos.confirm(batch.book.wishes?.items,result.photoKeys)
+        if (pending === batch) pending = null
       }
       if (!lifetime.aborted) report('saved')
     } catch (reason) {
@@ -139,6 +140,7 @@ function createQueue(session: Session, lifetime: AbortSignal, report: (status: S
       revision = result.revision
       // Migrar las miniaturas antiguas con la misma protección de versiones y reintentos.
       const items = result.data?.book.wishes?.items
+      if (Array.isArray(items)) photos.load(items)
       if (Array.isArray(items) && items.some(item=>item?.photo)) {
         pending = result.data
         void flush()

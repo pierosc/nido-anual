@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { CheckCircle2, Circle, ClipboardPaste, ExternalLink, FolderPlus, ImageDown, ImageOff, LayoutGrid, LoaderCircle, Pencil, Plus, Search, X } from 'lucide-react'
+import { CheckCircle2, Circle, ClipboardPaste, ExternalLink, FolderPlus, ImageDown, ImageOff, LayoutGrid, LoaderCircle, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import type { BudgetState } from '../useBook'
 import { useAccount } from '../Account'
 import type { Saved } from '../model'
 import { GroupEditor, ProductEditor } from './Editors'
 import { Share } from './Share'
-import { canSaveWishes, normalize, pendingTotal, priceLabel, readWishes, upsertWish, type Wish, type Wishes, type WishGroup } from './list'
+import { canSaveWishes, compareWishes, normalize, pendingTotal, priceLabel, readWishes, upsertWish, type Wish, type Wishes, type WishGroup } from './list'
+import { Priority } from './Priority'
+import { DeleteGroup, TrashDialog } from './TrashDialog'
+import { discardItem, fallbackGroup, restore, type Removal, type TrashEntry } from './trash'
 import { clipboardPhoto, pastedPhoto } from './PhotoInput'
 import { usePhotos } from './usePhotos'
 import '../../app/wishes.css'
 
-type Modal={type:'group',group?:WishGroup}|{type:'item',item?:Wish,initial?:Blob}|{type:'image'}
+type Modal={type:'group',group?:WishGroup}|{type:'item',item?:Wish,initial?:Blob}|{type:'image'}|{type:'trash'}|{type:'deleteGroup',group:WishGroup}
 const statuses=['Todos','Por comprar','Comprados'] as const
 type Filter=typeof statuses[number]
 const colors=['#fff0d9','#e2ebff','#d9f5f0','#ffe7ee','#f0e7ff','#e5f4d9']
@@ -37,8 +40,8 @@ function Bags(){
   </svg>
 }
 
-type CardProps={item:Wish,group:WishGroup,index:number,edit:()=>void,change:(updates:Partial<Wish>)=>void,preview?:string,failed:boolean}
-function Product({item,group,index,edit,change,preview,failed}:CardProps){
+type CardProps={item:Wish,group:WishGroup,index:number,edit:()=>void,remove:()=>void,change:(updates:Partial<Wish>)=>void,preview?:string,failed:boolean}
+function Product({item,group,index,edit,change,remove,preview,failed}:CardProps){
   const {name,price,purchased,url,note}=item
   const label=name||'foto de '+group.name
   const description=!!(name||note||url||price)
@@ -50,8 +53,11 @@ function Product({item,group,index,edit,change,preview,failed}:CardProps){
           item.photoKey?<LoaderCircle className="spin" size={24} aria-label="Cargando foto"/>:
           <span aria-hidden="true">{group.icon}</span>}
       </button>
-      <span className="wish-tag">{purchased?<><CheckCircle2 size={15}/>Comprado</>:group.name}</span>
-      <button className="wish-pencil" aria-label={'Editar '+label} onClick={edit}><Pencil size={16}/></button>
+      <span className="wish-tag" title={purchased?'Comprado':group.name}>{purchased&&<CheckCircle2 size={15}/>}<span>{purchased?'Comprado':group.name}</span></span>
+      <div className="wish-card-tools">
+        <button className="wish-pencil" aria-label={'Editar '+label} title="Editar deseo" onClick={edit}><Pencil size={15}/></button>
+        <button className="wish-delete" aria-label={'Eliminar '+label} title="Mover a la papelera" onClick={remove}><Trash2 size={15}/></button>
+      </div>
     </div>
     {description&&<div className="wish-description">
       {(name||url)&&<div>{name&&<h3>{name}</h3>}{url&&<a className="icon-button" href={url} target="_blank" rel="noopener noreferrer"
@@ -60,14 +66,17 @@ function Product({item,group,index,edit,change,preview,failed}:CardProps){
       {price>0?<b>{priceLabel(item)}</b>:name&&<small>Sin precio</small>}
     </div>}
     <div className="wish-card-actions">
+      {!purchased&&<Priority item={item} onChange={priority=>change({priority})}/>}
       <button aria-pressed={purchased} aria-label={(purchased?'Volver a pendientes ':'Ya compré ')+label} onClick={()=>change({purchased:!purchased})}>
         {purchased?<CheckCircle2 size={17}/>:<Circle size={17}/>}{purchased?'Volver a pendientes':'Ya lo compré'}</button>
     </div>
   </article>
 }
 
-export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],currency:string}){
+type Props={book:BudgetState,plans:Saved[],currency:string,trash:TrashEntry[],setTrash:(entries:TrashEntry[])=>void}
+export function WishList({book,plans,currency,trash,setTrash}:Props){
   const data=useMemo(()=>readWishes(book.record.wishes),[book.record.wishes])
+  const productData=useMemo(()=>data.groups.length?data:{...data,groups:[fallbackGroup(data)]},[data])
   const {groups,items}=data
   const {signedIn}=useAccount()
   const {photos,errors,retry}=usePhotos(items)
@@ -90,7 +99,7 @@ export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],c
   const [pasteError,pasteFailed]=useState('')
   const [error,fail]=useState('')
   const [hint,notice]=useState('')
-  const [undo,remember]=useState<Wish>()
+  const [undo,remember]=useState<Wish|TrashEntry>()
   useEffect(()=>{
     if(dialog)return
     function paste(event:ClipboardEvent){
@@ -118,7 +127,7 @@ export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],c
   const scoped=items.filter(i=>!group||i.groupId===group.id)
   const matches=(i:Wish,f:Filter)=>f==='Todos'||(f==='Comprados'?i.purchased:!i.purchased)
   const results=scoped.filter(i=>matches(i,filter)&&normalize(i.name+' '+(i.note??'')).includes(normalize(query)))
-    .sort((a,b)=>Number(a.purchased)-Number(b.purchased))
+    .sort(compareWishes)
   const total=pendingTotal(results)
   function reset(){search('');show('Todos')}
   function select(id:string){choose(id);reset();notice('');remember(undefined)}
@@ -142,6 +151,33 @@ export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],c
       const subject=item.name?'«'+item.name+'»':'El producto'
       notice(subject+(updates.purchased?' está en Comprados. Tu presupuesto sigue igual.':' vuelve a estar pendiente.'))
     }
+  }
+  function discard({data:next,entry}:Removal){
+    const deletedGroup=entry.kind==='group'
+    if(!save(next,deletedGroup&&groupId===entry.group.id?entry.destination??'':undefined))return
+    setTrash([entry,...trash])
+    remember(entry)
+    const label=deletedGroup?'Grupo':entry.product.item.name?'«'+entry.product.item.name+'»':'Producto'
+    notice(label+' en la papelera hasta que recargues o cierres la pestaña.')
+  }
+  function removeItem(item:Wish){
+    const change=discardItem(data,item,photos)
+    if(!change){
+      fail('Espera a que se cargue la foto para poder restaurarla. Si falló, reintenta la carga.')
+      return
+    }
+    discard(change)
+  }
+  function recover(entry:TrashEntry){
+    const next=restore(data,entry)
+    if(!save(next,entry.group.id))return
+    const rest=trash.filter(row=>row!==entry)
+    setTrash(rest)
+    if(rest.length&&dialog?.type==='trash')open({type:'trash'})
+    notice(entry.kind==='group'?'Grupo restaurado.':'Producto restaurado.')
+  }
+  function emptyTrash(){
+    setTrash([]);remember(undefined);notice('');close()
   }
   const add=()=>open({type:'item'})
   return <div className="wishes">
@@ -168,6 +204,9 @@ export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],c
     {book.warning&&<p className="wish-error" role="alert">No se pudo guardar en este navegador. Revisa el espacio disponible.</p>}
     <div className="wish-group-title">
       <h2>Grupos</h2>
+      {trash.length>0&&<button className="wish-bin-trigger" aria-label="Papelera" onClick={()=>{fail('');open({type:'trash'})}}>
+        <Trash2 size={16}/>Papelera <b>{trash.length}</b>
+      </button>}
       <button className="text-button" onClick={()=>open({type:'group'})}><FolderPlus size={18}/>Nuevo grupo</button>
     </div>
     <div className="wish-groups" ref={strip} role="group" aria-label="Grupos de deseos">
@@ -182,7 +221,10 @@ export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],c
             <span className="wish-icon" aria-hidden="true">{g.icon}</span>
             <span>{g.name}<small>{quantity===1?'1 producto':quantity+' productos'}</small></span>
           </button>
-          <button className="icon-button" title="Editar grupo" aria-label={'Editar grupo '+g.name} onClick={()=>open({type:'group',group:g})}><Pencil size={15}/></button>
+          <div className="wish-group-tools">
+            <button className="icon-button" title="Editar grupo" aria-label={'Editar grupo '+g.name} onClick={()=>open({type:'group',group:g})}><Pencil size={15}/></button>
+            <button className="icon-button wish-delete" title="Eliminar grupo" aria-label={'Eliminar grupo '+g.name} onClick={()=>open({type:'deleteGroup',group:g})}><Trash2 size={15}/></button>
+          </div>
         </div>
       })}
     </div>
@@ -199,14 +241,14 @@ export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],c
       {total&&<span className="wish-total">Total estimado por comprar <b>{total}</b></span>}
     </div>}
     {(hint||error&&!dialog)&&<div className="wish-notice" role="status">{error||hint}
-      {undo&&hint&&<button className="text-button" onClick={()=>save(upsertWish(data,undo))}>Deshacer</button>}
+      {undo&&hint&&<button className="text-button" onClick={()=>'kind' in undo?recover(undo):save(upsertWish(data,undo))}>Deshacer</button>}
       <button className="icon-button" aria-label="Cerrar aviso" onClick={()=>{notice('');fail('')}}><X size={17}/></button>
     </div>}
     {results.length>0?<div className="wish-list">
       {results.map(item=>{
         const index=groups.findIndex(g=>g.id===item.groupId)
         return <Product key={item.id} {...{item,index}} preview={preview(item)} failed={failed(item)} group={groups[index]} edit={()=>open({type:'item',item})}
-          change={next=>change(item,next)}/>
+          remove={()=>removeItem(item)} change={next=>change(item,next)}/>
       })}
     </div>:<section className="wish-empty panel">
       <Bags/>
@@ -215,9 +257,12 @@ export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],c
       {filter!=='Todos'||query?<button className="btn subtle" onClick={reset}>Ver todos los productos</button>:
         <button className="btn subtle" onClick={add}><Plus size={17}/>{group?'Agregar a este grupo':'Agregar mi primer deseo'}</button>}
     </section>}
-    {dialog?.type==='group'&&<GroupEditor {...{data,close,save,error}} group={dialog.group}/>}
-    {dialog?.type==='item'&&<ProductEditor {...{data,close,save,error,groupId,currency,signedIn,photos,errors}}
-      item={dialog.item} initial={dialog.initial}/>}
+    {dialog?.type==='group'&&<GroupEditor {...{data,close,save,error}} group={dialog.group}
+      remove={()=>dialog.group&&open({type:'deleteGroup',group:dialog.group})}/>}
+    {dialog?.type==='item'&&<ProductEditor {...{close,save,error,groupId,currency,signedIn,photos,errors}} data={productData}
+      remove={()=>dialog.item&&removeItem(dialog.item)} item={dialog.item} initial={dialog.initial}/>}
+    {dialog?.type==='deleteGroup'&&<DeleteGroup {...{data,close,error,photos,retry}} group={dialog.group} commit={discard}/>}
+    {dialog?.type==='trash'&&<TrashDialog entries={trash} close={close} error={error} restore={recover} empty={emptyTrash}/>}
     {dialog?.type==='image'&&<Share {...{data,photos,errors,retry,close,add}} remember={book.saveWishes}/>}
   </div>
 }

@@ -1,0 +1,11 @@
+.wish-priority{display:inline-flex;align-items:center;flex:none}
+.wish-priority button{width:28px;min-height:38px;padding:0;border-radius:8px}
+.wish-priority svg{color:#8895ad;stroke-width:1.7}
+.wish-priority svg[fill=currentColor]{color:#be7610;fill:#ffb54b}
+.wish-priority button:focus-visible{outline-offset:-2px}
+@media(hover:hover){
+  .wish-priority button:hover svg,.wish-priority button:has(~ button:hover) svg{color:#b86d00}
+}
+@media(max-width:620px){
+  .wish-priority button{width:36px}
+}

@@ -36,7 +36,11 @@ Nido organiza los ingresos y gastos de una o varias personas por año. Permite d
 
 ## Lista de deseos
 
-En **Deseos** guarda productos que comprarías más adelante. Crea grupos, edita sus nombres e íconos con el lápiz o traslada sus productos al eliminar un grupo. Puedes añadir el precio, la moneda, un enlace y notas.
+En **Deseos** guarda productos que comprarías más adelante. Crea grupos y edita sus nombres e íconos con el lápiz. Puedes añadir el precio, la moneda, un enlace y notas. Marca de una a tres estrellas al pie de cada producto. Los pendientes con más estrellas se muestran primero. Si vuelves a tocar la misma estrella, quitas la prioridad.
+
+Pulsa el cesto de un producto para enviarlo a la **Papelera**. Al eliminar un grupo, puedes trasladar sus productos a otro grupo o enviarlos junto con el grupo a la papelera. Usa **Deshacer** para revertir la última eliminación o **Restaurar** para recuperar una entrada de la papelera. Esta aparece solo si hay algo que recuperar. Se mantiene al navegar entre secciones de Nido y se vacía al recargar, cerrar la pestaña o cambiar de cuenta. Puedes vaciarla antes con **Vaciar papelera**.
+
+Los productos eliminados salen de la lista guardada. La papelera conserva una copia temporal en memoria de cada foto para volver a subirla al restaurar el producto. Las colecciones grandes se restauran en lotes. Espera a que se indique **Guardado** antes de cerrar la pestaña.
 
 Copia una imagen y pulsa **Ctrl + V** o **⌘ + V** en **Deseos** para abrir una ficha con la foto. Puedes pulsar **Guardar deseo** de inmediato. Basta con una foto o un nombre. Al editar un producto, pega la imagen para reemplazar la anterior. También puedes usar **Pegar foto**, arrastrar un archivo o elegirlo desde tu dispositivo. Se admiten imágenes JPG, PNG y WebP de hasta 20 MB. El navegador reduce la foto y descarta los metadatos originales.
 

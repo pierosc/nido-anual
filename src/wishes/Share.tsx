@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Download, Heart, ImageOff, LoaderCircle, Plus, Search, Share2 } from 'lucide-react'
 import { Dialog } from '../controls'
-import { normalize, selectedWishes, withSelection, type Wishes } from './list'
+import { compareWishes, normalize, selectedWishes, withSelection, type Wishes } from './list'
 import '../../app/wish-picker.css'
 
 type Page={file:File,src:string}
@@ -43,7 +43,7 @@ export function Share({data,photos,errors,retry,close,add,remember}:Props){
     return ()=>{stop=true;clearTimeout(id);result.forEach(page=>URL.revokeObjectURL(page.src))}
   },[list,prices,title])
   if(!list){
-    const pending=data.items.filter(item=>!item.purchased)
+    const pending=data.items.filter(item=>!item.purchased).sort(compareWishes)
     const groups=new Map(data.groups.map(group=>[group.id,group]))
     const term=normalize(query)
     const visible=pending.filter(item=>!term||normalize(item.name+' '+groups.get(item.groupId)?.name).includes(term))

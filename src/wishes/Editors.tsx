@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { Check, Link2, Plus, Trash2 } from 'lucide-react'
 import { Amount, Choice, Dialog } from '../controls'
 import { currencyList, symbol } from '../model'
-import { icons, normalize, productLink, removeGroup, upsertWish, type Wish, type WishGroup, type Wishes } from './list'
+import { icons, normalize, productLink, upsertWish, type Wish, type WishGroup, type Wishes } from './list'
 import { PhotoInput } from './PhotoInput'
 
-type Props={data:Wishes,close:()=>void,save:(data:Wishes,groupId?:string)=>boolean,error:string}
+type Props={data:Wishes,close:()=>void,save:(data:Wishes,groupId?:string)=>boolean,error:string,remove:()=>void}
 const blank=():WishGroup=>({name:'',icon:'🎁',id:crypto.randomUUID()})
 function groupError(groups:WishGroup[],group:WishGroup){
   const key=normalize(group.name)
@@ -23,13 +23,9 @@ function GroupFields({value,change}:{value:WishGroup,change:(g:WishGroup)=>void}
   </>
 }
 
-export function GroupEditor({data,group,close,save,error}:Props&{group?:WishGroup}){
+export function GroupEditor({data,group,close,save,error,remove}:Props&{group?:WishGroup}){
   const [draft,update]=useState(group??blank)
-  const [removing,ask]=useState(false)
   const [message,fail]=useState('')
-  const options=data.groups.filter(g=>g.id!==draft.id)
-  const [move,to]=useState(options[0]?.id??'')
-  const count=data.items.filter(i=>i.groupId===draft.id).length
   function submit(e:FormEvent){
     e.preventDefault()
     const reason=groupError(data.groups,draft)
@@ -38,21 +34,12 @@ export function GroupEditor({data,group,close,save,error}:Props&{group?:WishGrou
     const groups=group?data.groups.map(g=>g.id===group.id?next:g):[...data.groups,next]
     save({...data,groups},group?undefined:next.id)
   }
-  if(removing&&group)return <Dialog title="Eliminar grupo" close={close}>
-    <p>Se eliminará el grupo «{group.name}».</p>
-    {count>0&&<div className="wish-move"><label>Trasladar {count===1?'el producto':'los '+count+' productos'} a</label>
-      <Choice label="Grupo de destino" className="control" value={move} onSelect={to} options={options.map(g=>[g.id,g.icon+' '+g.name])}/></div>}
-    <div className="actions">
-      <button className="btn ghost" onClick={()=>ask(false)}>Cancelar</button>
-      <button className="btn danger" onClick={()=>save(removeGroup(data,group.id,move),count?move:'')}>Eliminar grupo</button>
-    </div>
-  </Dialog>
   return <Dialog title={group?'Editar grupo':'Nuevo grupo'} close={close}>
     <form className="wish-form" onSubmit={submit}>
       <GroupFields value={draft} change={v=>{update(v);fail('')}}/>
       {(message||error)&&<small className="wish-error" role="alert">{message||error}</small>}
       <div className="actions">
-        {group&&options.length>0&&<button type="button" className="icon-button wish-trash" aria-label="Eliminar grupo" title="Eliminar grupo" onClick={()=>ask(true)}><Trash2 size={18}/></button>}
+        {group&&<button type="button" className="icon-button wish-trash" aria-label="Eliminar grupo" title="Eliminar grupo" onClick={remove}><Trash2 size={18}/></button>}
         <button type="button" className="btn ghost" onClick={close}>Cancelar</button>
         <button className="btn primary">{group?'Guardar cambios':'Crear grupo'}</button>
       </div>
@@ -64,13 +51,12 @@ type ProductProps=Props&{
   item?:Wish,groupId:string,currency:string,signedIn:boolean,initial?:Blob,
   photos:ReadonlyMap<string,string>,errors:ReadonlySet<string>
 }
-export function ProductEditor({data,item,groupId,currency,close,save,error,signedIn,initial,photos,errors}:ProductProps){
+export function ProductEditor({data,item,groupId,currency,close,save,error,signedIn,initial,photos,errors,remove}:ProductProps){
   const [draft,update]=useState<Wish>(()=>item??{
     id:crypto.randomUUID(),groupId:groupId||data.groups[0].id,name:'',price:0,currency,included:false,purchased:false
   })
   const [group,newGroup]=useState<WishGroup>()
   const [message,fail]=useState('')
-  const [removing,ask]=useState(false)
   const [busy,wait]=useState(!!initial)
   const preview=draft.photo??(draft.photoKey?photos.get(draft.photoKey):undefined)
   const remote=!preview&&draft.photoKey?(errors.has(draft.photoKey)?'error':'loading'):undefined
@@ -89,12 +75,6 @@ export function ProductEditor({data,item,groupId,currency,close,save,error,signe
     const next=group?{...data,groups:[...data.groups,{...group,name:group.name.trim()}]}:data
     save(upsertWish(next,row),groupId||group?row.groupId:undefined)
   }
-  if(removing&&item)return <Dialog title="Eliminar deseo" close={close}>
-    <p>Se quitará {item.name?'«'+item.name+'»':'este producto'} de tu lista de deseos. No se puede deshacer.</p>
-    <div className="actions"><button className="btn ghost" onClick={()=>ask(false)}>Cancelar</button>
-      <button className="btn danger" onClick={()=>save({...data,items:data.items.filter(i=>i.id!==item.id)})}>Eliminar deseo</button>
-    </div>
-  </Dialog>
   return <Dialog title={item?'Editar deseo':'Agregar deseo'} close={close}>
     <form className="wish-form wish-product" onSubmit={submit}>
       <PhotoInput value={preview} remote={remote} initial={initial} signedIn={signedIn}
@@ -127,7 +107,7 @@ export function ProductEditor({data,item,groupId,currency,close,save,error,signe
       </label>
       {(message||error)&&<small className="wish-error" role="alert">{message||error}</small>}
       <div className="actions">
-        {item&&<button type="button" className="icon-button wish-trash" onClick={()=>ask(true)} title="Eliminar deseo" aria-label="Eliminar deseo"><Trash2 size={18}/></button>}
+        {item&&<button type="button" className="icon-button wish-trash" onClick={remove} title="Eliminar deseo" aria-label="Eliminar deseo"><Trash2 size={18}/></button>}
         <button className="btn ghost" type="button" onClick={close}>Cancelar</button>
         <button className="btn primary" disabled={busy}><Check size={17}/>{item?'Guardar cambios':'Guardar deseo'}</button>
       </div>
