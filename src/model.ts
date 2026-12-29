@@ -30,7 +30,7 @@ export function num(value:number, decimals = 2) {
 }
 export const money = (value:number, cur:string) => {
   const prefix = symbol(cur)
-  return prefix + (prefix.length === 1 ? '' : ' ') + num(value)
+  return prefix + (prefix.length === 1 ? '' : ' ') + num(value).replace(/\.\d$/,part=>part+'0')
 }
 export function ceilCent(value:number){
   return Math.ceil(value * 100 - 1e-7)/100

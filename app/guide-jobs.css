@@ -26,7 +26,7 @@
 .job-card .extra-income p{font-size:.88rem}
 .job-card .extra-presets{gap:7px}
 .job-card .extra-presets .btn{font-size:.84rem;padding:0 10px;min-height:35px}
-.job-card .extra-row .copy-net{font-size:.8rem;margin-top:6px}
+.job-card .extra-row .copy-net{font-size:.81rem}
 .job-card .job-caption small,.guide-opening label{font-weight:600}
 .job-notice,.guide-opening p{font-size:.88rem;line-height:1.45;color:var(--base)}
 .job-notice{border-radius:12px;padding:13px 15px;background:#eef7ff}

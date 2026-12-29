@@ -1,6 +1,6 @@
 import type { AllocationPrefs } from './allocation.ts'
 import { fxFactor, type FxRates } from './exchange.ts'
-import { payrollForEntries } from './multiPayroll.ts'
+import { paymentFor, payrollForEntries } from './multiPayroll.ts'
 import { defaultPayroll, netPayments, type Payroll } from './payroll.ts'
 
 export type Estimate = { value:number, frequency:'day'|'week'|'month', days:number }
@@ -15,8 +15,10 @@ export type Entry = {
   month: number
   /** Origen del equivalente mensual usado en el presupuesto guiado. */
   estimate?: Estimate
-  /** Trabajo al que corresponde un pago puntual ya neto. */
+  /** Trabajo al que corresponde un pago puntual. Los pagos antiguos son netos. */
   jobId?: string
+  /** Si existe, amount es el importe antes de descuentos en la moneda del presupuesto. */
+  grossExtra?: { pension: boolean }
   /** Gasto de cumpleaños en una fecha del año del presupuesto. */
   birthdayDay?: number
   /** El mes de la primera fecha está en month. Cero indica un único pago. */
@@ -166,9 +168,10 @@ export function summarize(people: Member[]): Summary {
         const category = entry.category.trim() || 'Otros'
         costs.set(category, (costs.get(category) ?? 0) + amount * ((last - first)/stride + 1))
       } else if (kind !== 'income') continue
-      const payments = salaries.get(entry.id)?.payments
       for (let month = first; month <= last; month+=stride) {
-        monthly[month - 1]![kind === 'income' ? 'income' : 'expenses'] += payments ? Math.round(payments[month - 1]*100) : amount
+        if (kind === 'income') monthly[month - 1]!.income += entry.payroll || entry.grossExtra ?
+          Math.round(paymentFor(salaries, entry, month)*100) : amount
+        else monthly[month - 1]!.expenses += amount
       }
     }
   }

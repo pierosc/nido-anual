@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { PiggyBank, ShieldCheck, SlidersHorizontal, Target } from 'lucide-react'
+import { ChevronDown, PiggyBank, ShieldCheck, SlidersHorizontal, Target } from 'lucide-react'
 import { allocate, defaultPrefs, type Allocation, type AllocationPrefs } from './allocation'
 import { monthNames } from './budget'
 import { Dialog } from './controls'
@@ -10,6 +10,7 @@ import '../app/savings-split.css'
 
 type Props={
   plan:DistributionPlan, month?:number, compact?:boolean, update:(prefs:AllocationPrefs)=>void
+  editor?:{open:boolean,setOpen:(open:boolean)=>void}
 }
 const portions=[
   {key:'goals',label:'Metas de ahorro',icon:Target},
@@ -17,31 +18,39 @@ const portions=[
   {key:'free',label:'Ahorro libre',icon:PiggyBank},
 ] as const
 
+const totalAllocated=(values:Allocation)=>values.goals+values.emergency+values.free
+
 function Breakdown({values,currency,compact}:{values:Allocation,currency:string,compact?:boolean}){
-  const total=values.goals+values.emergency+values.free
+  const total=totalAllocated(values)
   return <>
     <div className="split-bar" aria-hidden="true">
       {portions.map(({key})=><i key={key} className={key} style={{flexGrow:values[key]}}/>)}
     </div>
     {portions.map(({key,label,icon:Icon})=><div className={'split-row '+key} key={key}>
       <span><Icon size={compact?15:19}/></span>
-      <div>{compact&&key==='emergency'?'Emergencias':label}{!compact&&total>0&&<small>{num(100*values[key]/total,1)}%</small>}</div>
+      <div>{compact&&key==='emergency'?'Emergencias':compact&&key==='goals'?'Metas':label}
+        {total>0&&<small>{num(100*values[key]/total,1)}%</small>}</div>
       <strong>{money(values[key],currency)}</strong>
     </div>)}
   </>
 }
-function PlannedGoals({goals,currency,view}:{goals:DistributionPlan['goals'],currency:string,view:Allocation}){
+function PlannedGoals({goals,currency,view,fold}:{goals:DistributionPlan['goals'],currency:string,view:Allocation,fold?:boolean}){
   if(!view.goals)return null
-  return <div className="split-goal-list">{goals.filter(g=>view.byId[g.id]>0).map(g=>
-    <div key={g.id}>{g.title}<b>{money(view.byId[g.id],currency)}</b></div>)}</div>
+  const funded=goals.filter(g=>view.byId[g.id]>0)
+  const list=<div className="split-goal-list">{funded.map(g=>
+    <div key={g.id}><span>{g.title}{g.shared&&' · @'+g.shared.owner}</span><b>{money(view.byId[g.id],currency)}</b></div>)}</div>
+  return fold?<details className="split-by-goal">
+    <summary>Aportes por meta ({funded.length}) <ChevronDown size={15}/></summary>
+    {list}
+  </details>:list
 }
 
 export function AnnualSplit({plan}:{plan:DistributionPlan}){
   const {currency,goals,year,split,group}=plan
   const view=split.annual
-  if(view.goals+view.free+view.emergency===0)return null
+  if(!totalAllocated(view))return null
   return <section className="split-preview">
-    <h3>Plan de ahorro de {year}{group?' · Todas las personas':''}</h3>
+    <h3 className="split-total"><span>Plan de ahorro de {year}{group?' · Todas las personas':''}</span><b>{money(totalAllocated(view),currency)}</b></h3>
     <Breakdown values={view} currency={currency} compact/>
     <PlannedGoals view={view} goals={goals} currency={currency}/>
     <p>Usa «Ajustar» en el resumen mensual para cambiar los porcentajes. El reparto es una proyección y no modifica el ahorro registrado.</p>
@@ -66,13 +75,16 @@ function SplitEditor({plan,month,update,close,compact}:Props&{close:()=>void}){
   }
   return <Dialog title="Ajustar reparto" close={close}>
     <div className="split-edit">
-      <p>Elige cómo repartir el saldo disponible de cada mes de {year}. Si los porcentajes superan el 100 %, el otro se reduce.</p>
+      <p>Elige cómo repartir el saldo de cada mes de {year}. Los porcentajes se ajustan para sumar el 100 %.</p>
       {slider('goals','Porcentaje para metas')}
       {slider('emergency','Porcentaje para emergencias')}
       <div className="split-remnant">Ahorro libre <b>{100-prefs.goals-prefs.emergency}%</b></div>
-      <p>Las metas pendientes reciben partes iguales hasta cubrir lo que falta. Si alguna se completa, el resto pasa a las demás. Si ya no quedan metas, va al ahorro libre.</p>
+      <p>{!targets.length&&!plan.note&&prefs.goals>0?
+        'No tienes metas pendientes. Por ahora, el '+prefs.goals+' % para metas se suma a tu ahorro libre.':
+        'Las metas pendientes reciben partes iguales. Cuando todas estén cubiertas, su parte pasará al ahorro libre.'}</p>
       <div className="split-preview">
-        <h3>{month?monthNames[month-1]+' de ': 'Todo el año '}{year}{plan.group?' · Todas las personas':''}</h3>
+        <h3 className="split-total"><span>{month?monthNames[month-1]+' de ': 'Todo el año '}{year}{plan.group?' · Todas las personas':''}</span>
+          <b>{money(totalAllocated(view),currency)}</b></h3>
         <Breakdown values={view} currency={currency} compact/>
         <PlannedGoals view={view} goals={goals} currency={currency}/>
         {view.reserved>0&&<p>{money(view.reserved,currency)} aparte para cubrir meses con déficit.</p>}
@@ -88,26 +100,36 @@ function SplitEditor({plan,month,update,close,compact}:Props&{close:()=>void}){
 }
 
 export function SavingsSplit(props:Props){
-  const [editing,show]=useState(false)
+  const [open,setOpen]=useState(false)
+  const {open:editing,setOpen:show}=props.editor??{open,setOpen}
   const {month,plan,compact}=props
   const {currency,split,group}=plan
   const view=month?split.months[month-1]:split.annual
-  const positive=view.goals+view.emergency+view.free>0
+  const total=totalAllocated(view)
   const period=month?monthNames[month-1].toLowerCase():String(plan.year)
+  const throughPeriod=split.months.slice(0,month??12)
+  const goalsCovered=plan.targets.every(({id,remaining})=>
+    throughPeriod.reduce((sum,m)=>sum+Math.round(m.byId[id]*100),0)>=Math.round(remaining*100))
   return <section className={compact?'split-mini':'panel split-panel'} aria-label="Reparto del saldo">
     <div className="split-header">
-      {compact?<b>{group?'Reparto conjunto':'Reparto del mes'}</b>:<h2>Reparto del saldo</h2>}
+      {compact?<b>Reparto automático</b>:<h2>Reparto automático</h2>}
       <button type="button" className={compact?'text-button':'smallctl'} aria-label="Ajustar reparto" onClick={()=>show(true)}>
-        <SlidersHorizontal size={15}/>{compact?'Ajustar':'Ajustar reparto'}
+        <SlidersHorizontal size={15}/>Ajustar
       </button>
     </div>
-    {positive&&<Breakdown values={view} currency={currency} compact={compact}/>}
+    {total>0&&<>
+      <div className="split-total"><span>Ahorro de {period}</span><b>{money(total,currency)}</b></div>
+      <Breakdown values={view} currency={currency} compact={compact}/>
+      {compact&&<PlannedGoals view={view} goals={plan.goals} currency={currency} fold/>}
+    </>}
     <div className="split-note">
-      {!positive&&<div>En {period} no queda saldo para repartir.</div>}
-      {view.reserved>0&&<div>{money(view.reserved,currency)} aparte para cubrir los meses con déficit del año.</div>}
+      {!total&&<div>En {period} no queda saldo para repartir.</div>}
+      {view.reserved>0&&<div>{money(view.reserved,currency)} aparte para cubrir meses con déficit.</div>}
       {plan.note&&<div>{plan.note} {plan.reload&&<button type="button" className="text-button" onClick={plan.reload}>Reintentar</button>}</div>}
-      {positive&&!view.goals&&plan.prefs.goals>0&&!plan.note&&<div>{plan.targets.length?'Cuando el plan ya cubre las metas, el resto pasa al ahorro libre.':'Sin metas pendientes, su parte pasa al ahorro libre.'}</div>}
-      {!compact&&<div>Es una proyección. No se mueve dinero ni se modifican los ahorros registrados.</div>}
+      {goalsCovered&&plan.prefs.goals>0&&view.free>0&&!plan.note&&<div>{plan.targets.length?
+        'El plan ya cubre tus metas. El excedente va al ahorro libre.':
+        'Sin metas pendientes, el '+plan.prefs.goals+' % para metas pasa al ahorro libre.'}</div>}
+      {!compact&&<div>Es una proyección. No se transfiere dinero ni se cambia el ahorro registrado.</div>}
       {compact&&group&&<div>Incluye a todas las personas de {plan.year}.</div>}
     </div>
     {editing&&createPortal(<SplitEditor {...props} close={()=>show(false)}/>,document.body)}

@@ -100,7 +100,14 @@ export function SalarySlip({s, month, preview, onPreview}:{
   const r = rates(p)
   const m = result.months[index]
   const pension = p.pension==='onp' ? 'ONP' : 'Fondo AFP'
-  const annual = s.payments.reduce((sum, value)=>sum+Math.round(value*100),0) / 100
+  const extras = Array.from(s.slip?.extras.values()??[])
+  const current = extras.filter(e=>e.month===index+1)
+  const annual = [...s.payments,...extras.map(e=>e.net)].reduce((sum, value)=>sum+Math.round(value*100),0) / 100
+  const grossExtra = current.reduce((sum,e)=>sum+e.grossPEN,0)
+  const contributions = current.reduce((sum,e)=>sum+e.pensionPEN,0)
+  const tax = current.reduce((sum,e)=>sum+e.taxPEN,m.tax)
+  const deposit = current.reduce((sum,e)=>sum+e.netPEN,m.net)
+  const converted = current.reduce((sum,e)=>sum+e.net,s.payments[index]??0)
   const ready = !s.missing && p.gross > 0 && p.uit > 0
   return <aside className="salary-slip" aria-label="Desglose del sueldo">
     <div className="pay-head"><span><Wallet size={17}/>Perú · {p.year}</span>
@@ -109,34 +116,37 @@ export function SalarySlip({s, month, preview, onPreview}:{
     </div>
     <div className="pay-net" aria-live="polite">
       <span>Neto estimado de planilla · {monthNames[index]}</span>
-      <strong>{ready ? pen(m.net) : 'S/ —'}</strong>
-      {currency !== 'PEN' && ready && <b>{money(s.payments[index], currency)} {currency} en tu presupuesto</b>}
+      <strong>{ready ? pen(deposit) : 'S/ —'}</strong>
+      {currency !== 'PEN' && ready && <b>{money(converted, currency)} {currency} en tu presupuesto</b>}
       {!ready && <small>{s.missing ? 'Pendiente de conversión.' : 'Completa los datos para ver tu pago.'}</small>}
     </div>
     <dl>
       <div><dt>Sueldo bruto</dt><dd>{pen(m.gross)}</dd></div>
       {m.extra > 0 && <div><dt>Gratificación</dt><dd>+ {pen(m.extra)}</dd></div>}
       {m.bonus > 0 && <div><dt>Bonificación</dt><dd>+ {pen(m.bonus)}</dd></div>}
+      {grossExtra>0&&<div><dt>Pagos extra brutos</dt><dd>+ {pen(grossExtra)}</dd></div>}
       <div><dt>{pension} · {r.contribution} %</dt><dd>− {pen(m.pension)}</dd></div>
       {r.insurance > 0 && <div><dt>Seguro AFP · {num(r.insurance)} %</dt><dd>− {pen(m.insurance)}</dd></div>}
       {r.commission > 0 && <div><dt>Comisión · {num(r.commission)} %</dt><dd>− {pen(m.commission)}</dd></div>}
-      <div><dt>Renta de 5.ª categoría</dt><dd>{m.tax > 0 ? '− ' : ''}{pen(m.tax)}</dd></div>
+      {contributions>0&&<div><dt>{p.pension==='onp'?'ONP':'AFP'} de pagos extra</dt><dd>− {pen(contributions)}</dd></div>}
+      <div><dt>Renta de 5.ª categoría</dt><dd>{tax > 0 ? '− ' : ''}{pen(tax)}</dd></div>
       {m.other > 0 && <div><dt>Otros descuentos</dt><dd>− {pen(m.other)}</dd></div>}
       {!month && <div className="pay-year"><dt>Neto anual de planilla</dt>
         <dd>{ready ? (currency === 'PEN' ? pen(annual) : money(annual,currency) + ' ' + currency) : '—'}</dd></div>}
     </dl>
       <small>{month ? 'Solo se registrará el neto de este mes.' :
       p.benefit==='none' ? 'Se guardarán los 12 pagos netos.' : 'Los pagos de julio y diciembre ya incluyen las gratificaciones.'}
-      {' '}{s.slip?.combined?(s.slip.primary?'Este trabajo retiene la quinta de tus sueldos brutos fijos.':'La quinta conjunta se descuenta en el trabajo de mayor sueldo bruto.'):'Proyección de un sueldo fijo todo el año.'}</small>
+      {' '}{s.slip?.combined?(s.slip.primary?'Este trabajo retiene la quinta de tus sueldos brutos fijos.':'La quinta de los sueldos fijos se descuenta en el trabajo de mayor sueldo bruto.'):'Proyección de un sueldo fijo todo el año.'}</small>
+    {extras.length>0&&<small>La boleta incluye los extras brutos y sus descuentos en el mes de cobro. Los pagos que registraste como netos se suman aparte en el presupuesto.</small>}
     <details>
       <summary>Cómo se calcula<ChevronDown size={15}/></summary>
       <small>Se asume que resides en Perú y que el bruto ingresado es tu remuneración asegurable. La empresa aporta a EsSalud. El porcentaje de bonificación se suma a la gratificación.</small>
-      <small>La base anual estimada {s.slip?.combined?'de los trabajos en conjunto ':''}es {pen(s.slip?.annualGrossPEN??result.annualGross)}. Incluye las gratificaciones y bonificaciones de planilla que configuraste.
+      <small>La base anual estimada {s.slip?.combined?'de los trabajos en conjunto ':''}es {pen(s.slip?.annualGrossPEN??result.annualGross)}. Incluye gratificaciones, bonificaciones y extras brutos.
         Tras deducir 7 UIT ({pen((s.slip?.uit??p.uit)*7)}), se aplican tasas por tramo de 8 %, 14 %, 17 %, 20 % y 30 %.
         La quinta anual estimada es {pen(s.slip?.annualTaxPEN??result.annualTax)}. La retención se ajusta en cada periodo.</small>
       {p.pension!=='onp' && <small>El seguro se calcula sobre un máximo de {pen(r.cap[Math.floor(index/3)])} este mes.
         {p.pension==='saldo' && ' La comisión por saldo se cobra del fondo.'}</small>}
-      <small>Otros descuentos se restan cada mes después de impuestos. Si cambiaste de empleo o recibes pagos variables, revisa tu boleta y registra el neto real.</small>
+      <small>Los pagos brutos puntuales se consideran gravados. Si hay varios en el mismo mes, la quinta adicional se reparte según el monto de cada uno. Otros descuentos se restan cada mes. Si tu sueldo varía, revisa tu boleta y registra el neto real.</small>
       <div className="pay-links">
         <a href="https://personas.sunat.gob.pe/trabajador-dependiente/como-me-deben-hacer-retencion-impuesto" target="_blank" rel="noreferrer">SUNAT</a>
         {s.slip?.combined&&<a href="https://orientacion.sunat.gob.pe/obligaciones-si-cuentas-con-mas-de-un-empleador" target="_blank" rel="noreferrer">Varios empleadores</a>}

@@ -8,7 +8,8 @@ import { BirthdayCalendar, BirthdayForm, type BirthdayDate } from './BirthdayCal
 import { appliesIn, intervalOf, monthNames, occurrences, paymentFrequency, scheduledDay, summarize, withPayroll, type Budget, type Entry, type Member } from './budget'
 import { SalaryAmount, SalaryInputs, SalaryMode, SalarySlip } from './Salary'
 import { useSalary } from './useSalaries'
-import { payrollForEntries } from './multiPayroll'
+import { asNet, paymentFor, payrollForEntries } from './multiPayroll'
+import { ExtraMode, ExtraResult } from './ExtraBasis'
 import { focusInvalid, Amount, Choice, Dialog, Heading } from './controls'
 import { money, symbol } from './model'
 import '../app/ledger.css'
@@ -41,11 +42,12 @@ function fixedJob(entry:Entry){
 }
 
 // Al retirar un trabajo desde Movimientos, los cobros puntuales siguen en su mes.
-function detachJob(entries:Entry[], jobId:string){
+function detachJob(entries:Entry[], jobId:string, original:Entry[], keepLink=false){
+  const slips=payrollForEntries(original)
   return entries.map(entry=>{
     if(entry.jobId!==jobId)return entry
-    const independent={...entry}
-    delete independent.jobId
+    const independent={...asNet(entry,slips)}
+    if(!keepLink)delete independent.jobId
     return independent
   })
 }
@@ -103,6 +105,15 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save, freelan
   const salary = useSalary(budget, entry, isSalary?{siblings,month:draft.month}:undefined)
   const jobs = draft.kind==='income'&&!isSalary&&!project&&draft.month?
     siblings.filter(e=>fixedJob(e)&&e.id!==entry?.id):[]
+  const job=jobs.find(e=>e.id===draft.jobId)
+  const config=job&&(job.firstMonth??1)===1&&(job.lastMonth??12)===12?job.payroll:undefined
+  const candidate={...draft,payroll:undefined,netSalary:undefined}
+  const extraPay=job&&config&&candidate.grossExtra?
+    payrollForEntries(entry&&siblings.some(e=>e.id===entry.id)?
+      siblings.map(e=>e.id===entry.id?candidate:e):[candidate,...siblings]).get(job.id)?.extras.get(candidate.id):undefined
+  const lostBase=!!draft.grossExtra&&!config
+  const previousNet=entry?.grossExtra?asNet(entry,payrollForEntries(budget.people.find(p=>p.id===owner)?.entries??[])).amount:0
+  const linkedGross=entry&&budget.people.find(p=>p.id===owner)?.entries.some(e=>e.jobId===entry.id&&e.grossExtra)
   const gross = isSalary && salary.grossMode
   const recurring = draft.month === 0 && draft.kind === 'expense'
   const { firstMonth = 1, lastMonth = 12 } = draft
@@ -115,6 +126,7 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save, freelan
     e.preventDefault()
     setAttempted(true)
     if (!draft.name.trim() && !isSalary) return focusInvalid('ledger-name')
+    if (!isSalary&&draft.grossExtra&&!(extraPay&&extraPay.net>0)) return focusInvalid('ledger-amount')
     if (gross&&salary.invalidPeer&&!salary.error)return focusInvalid('pay-gross')
     if (isSalary && salary.error) {
       return focusInvalid(!gross?'ledger-amount':salary.error==='net'?'pay-other':salary.error==='uit'?'pay-uit':'pay-gross')
@@ -123,6 +135,7 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save, freelan
     if (recurring && count < 1) return
     const next = { ...draft, id: entry?.id ?? crypto.randomUUID(), name: draft.name.trim() || 'Sueldo' }
     if (!jobs.some(e=>e.id===next.jobId)) delete next.jobId
+    if (isSalary) delete next.grossExtra
     if (!recurring || entry?.amount !== next.amount || entry?.name !== next.name) delete next.estimate
     if (!recurring) {
       delete next.firstMonth
@@ -170,9 +183,10 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save, freelan
           {isSalary && <SalaryMode s={salary}/>}
           {isSalary&&!gross&&<SalaryAmount s={salary} id="ledger-amount" label="Monto neto" required attempted={attempted}/>}
           {!isSalary && <div className={monthly || freelance ? 'cost-amount' : undefined}>
-            <label htmlFor="ledger-amount">{project?'Monto neto':monthly ? 'Monto mensual' : 'Monto'}</label>
+            <label htmlFor="ledger-amount">{draft.grossExtra?'Monto bruto':project||job?'Monto neto':monthly ? 'Monto mensual' : 'Monto'}</label>
             <Amount id="ledger-amount" label="Monto" value={draft.amount} prefix={symbol(budget.currency)}
-              required error={attempted && draft.amount <= 0 ? 'Indica un monto mayor que cero.' : undefined}
+              required error={attempted && draft.amount <= 0 ? 'Indica un monto mayor que cero.' :
+                attempted&&draft.grossExtra&&!(extraPay&&extraPay.net>0)?'Revisa el importe y el trabajo asociado.':undefined}
               suffix={monthly || project ? budget.currency : undefined} onValue={amount => patch({amount})}/>
           </div>}
           {gross && <SalaryInputs s={salary} attempted={attempted}/>}
@@ -197,6 +211,17 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save, freelan
             </div>
           </>}
         </div>
+        {!isSalary&&(job||lostBase)&&<div className="ledger-extra">
+          <ExtraMode item={draft} config={config} update={patch}/>
+          {!config&&!draft.grossExtra&&<small>Para estimar descuentos, vincula el pago a un sueldo bruto de todo el año.</small>}
+          <ExtraResult item={draft} pay={extraPay} config={config} update={patch} currency={budget.currency}/>
+          {lostBase&&previousNet>0&&<button type="button" className="text-button" onClick={()=>patch({grossExtra:undefined,amount:previousNet})}>
+            Usar el neto anterior de {money(previousNet,budget.currency)}
+          </button>}
+        </div>}
+        {linkedGross&&(!gross||draft.month!==0||person!==owner)&&<small className="pay-warning">
+          Al cambiar este trabajo, sus extras brutos se conservarán por el último neto estimado.
+        </small>}
         {gross&&salary.invalidPeer&&!salary.error&&<small role="alert" className="pay-warning">La quinta conjunta dejaría el sueldo principal sin saldo. Revisa los montos y descuentos de los trabajos.</small>}
         {gross ? null : recurring ? count < 1 ?
           <small role="alert" className="error">El mes final debe ser igual o posterior al mes de inicio.</small> :
@@ -235,9 +260,10 @@ export function Ledger({ children, budget, movements, ledgerMonth, selected, sel
   const query = normalize(search)
   const entries = movements ? included.flatMap(person => {
     const jobs=new Map(person.entries.filter(fixedJob).map(entry=>[entry.id,entry.name]))
+    const slips=paymentTable!.get(person.id)!
     return person.entries.map(entry=>({
       person,entry,job:entry.jobId?jobs.get(entry.jobId):undefined,
-      value:paymentTable?.get(person.id)?.get(entry.id)?.payments[(+period||entry.month||1)-1]??entry.amount,
+      value:paymentFor(slips,entry,+period||entry.month||1),
     }))
   }).filter(({entry, person, job}) =>
     (!kind || kind === entry.kind) &&
@@ -266,8 +292,9 @@ export function Ledger({ children, budget, movements, ledgerMonth, selected, sel
       if (source) {
         const entries=person.id===owner?person.entries.map(item => item.id === entry.id ? entry : item):
           person.entries.filter(item => item.id !== entry.id)
-        const detach=linkedExtras&&(person.id!==owner||!fixedJob(entry))
-        return {...person,entries:detach ? detachJob(entries,entry.id) : entries}
+        const keepLink=person.id===owner&&fixedJob(entry)
+        const detach=linkedExtras&&(!keepLink||!entry.payroll)
+        return {...person,entries:detach ? detachJob(entries,entry.id,person.entries,keepLink) : entries}
       }
       if (person.id === owner) return { ...person, entries: [entry, ...person.entries] }
       return person
@@ -291,7 +318,7 @@ export function Ledger({ children, budget, movements, ledgerMonth, selected, sel
     const { person, entry } = editor
     if (entry) {
       const kept=person.entries.filter(item=>item.id!==entry.id)
-      const entries=linkedExtras ? detachJob(kept,entry.id) : kept
+      const entries=linkedExtras ? detachJob(kept,entry.id,person.entries) : kept
       commit({ ...budget, people: people.map(p => p.id !== person.id ? p : { ...p,entries }) })
     } else if (people.length > 1) {
       commit({ ...budget, people: people.filter(p => p.id !== person.id) })
@@ -391,6 +418,7 @@ export function Ledger({ children, budget, movements, ledgerMonth, selected, sel
               <td>{frequency(entry)}</td>
               <td className={entry.kind === 'income'&&value>=0 ? 'ledger-positive' : 'ledger-expense'}>
                 {entry.kind === 'income'&&value>=0 ? '+' : '−'}{money(Math.abs(value),currency)}
+                {entry.grossExtra&&<small className="pay-label">Bruto {money(entry.amount,currency)}</small>}
                 {entry.payroll && <small className="pay-label">Neto de {monthNames[(+period || entry.month || 1)-1]?.toLowerCase()}</small>}</td>
               <td>{buttons({person, entry})}</td>
             </tr>)}</tbody>
@@ -412,7 +440,7 @@ export function Ledger({ children, budget, movements, ledgerMonth, selected, sel
       <p>{editor.entry&&scheduledDay(editor.entry) ? 'Se eliminará «' + editor.entry.name + '» con todas sus fechas de ' + budget.year + ' por un total de ' + amount(editor.entry.amount*occurrences(editor.entry,budget.year).length) + '.' :
         editor.entry ? 'Se eliminará «' + editor.entry.name + '» de ' + editor.person.name + (editor.entry.month ? '.' : ' de todos los meses del periodo.') :
         'Se eliminará a ' + editor.person.name + ' y todos sus movimientos de ' + budget.year + '.'} No se puede deshacer.</p>
-      {linkedExtras&&<p>Los pagos adicionales de este trabajo se conservarán como ingresos independientes en sus meses de cobro.</p>}
+      {linkedExtras&&<p>Los pagos adicionales se conservarán como ingresos independientes en sus meses de cobro, con el último neto estimado.</p>}
       <div className="actions">
         <button className="btn ghost" onClick={close}>Cancelar</button>
         <button className="btn danger" onClick={remove}>Eliminar</button>

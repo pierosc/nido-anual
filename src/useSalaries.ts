@@ -21,7 +21,7 @@ type ManualJob={siblings:Entry[],month:number}
 function wage(row:Row,currency:string,quotes?:FxRates){
   const {grossMode,entry,form,net,unit,original}=row
   const info=salaryMoney({original,unit,budget:currency,grossMode,form,net},quotes)
-  const {payroll:oldPay,netSalary:oldNet,...base}=entry
+  const {payroll:oldPay,netSalary:oldNet,jobId,grossExtra,...base}=entry
   const updated={...base,name:row.name.trim()||'Sueldo'}
   const value=grossMode?withPayroll(updated,info.config):
     {...updated,amount:info.converted,...(info.netSalary?{netSalary:info.netSalary}:{})}
@@ -29,7 +29,7 @@ function wage(row:Row,currency:string,quotes?:FxRates){
 }
 
 // La guía mantiene todos los borradores, incluso al cerrar una tarjeta o cambiar de paso.
-export function useSalaries(budget:Budget,initial:(Entry|undefined)[],mark?:()=>void,manual?:ManualJob){
+export function useSalaries(budget:Budget,initial:(Entry|undefined)[],mark?:()=>void,extras:Entry[]=[],manual?:ManualJob){
   const {currency}=budget
   const [rows,setRows]=useState(()=>initial.map(entry=>start(budget,entry)))
   const [active,select]=useState(()=>rows[0]?.entry.id??'')
@@ -68,7 +68,7 @@ export function useSalaries(budget:Budget,initial:(Entry|undefined)[],mark?:()=>
     mark?.()
   }
   const entries=items.filter(({info,value})=>info.amount&&!info.missing&&(!value.payroll||value.payroll.uit)).map(item=>item.value)
-  let payGroup=entries
+  let payGroup=[...entries,...extras]
   if(manual&&entries[0]?.payroll){
     // En Movimientos, el cálculo debe coincidir con la boleta que se verá después de guardar.
     const candidate={...entries[0],kind:'income' as const,category:'Sueldo',month:manual.month}
@@ -105,10 +105,10 @@ export function useSalaries(budget:Budget,initial:(Entry|undefined)[],mark?:()=>
       payment:(month:number)=>grossMode?payments[month-1]??0:converted,
     }
   })
-  return {jobs,add,remove,active,select,entries,setQuotes}
+  return {jobs,add,remove,active,select,entries,setQuotes,slips}
 }
 
 export function useSalary(budget:Budget,entry?:Entry,manual?:ManualJob){
-  return useSalaries(budget,[entry],undefined,manual).jobs[0]
+  return useSalaries(budget,[entry],undefined,[],manual).jobs[0]
 }
 export type Salaries=ReturnType<typeof useSalaries>

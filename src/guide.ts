@@ -93,7 +93,7 @@ export function beginGuide(person:Member,year:number):GuideDraft {
   const rest=new Set(person.entries)
   const [wage=newWage(),...additionalWages]=person.entries.filter(e=>e.kind==='income'&&e.category==='Sueldo'&&spansYear(e))
   for(const job of [wage,...additionalWages])rest.delete(job)
-  // Solo importes netos puntuales. Los sueldos con su propia boleta se editan en Movimientos.
+  // Pagos puntuales. Los sueldos con su propia boleta se editan en Movimientos.
   const extras:Entry[]=[]
   for(const e of rest)if(e.kind==='income'&&e.month>0&&e.month<=12&&!e.payroll&&!e.netSalary&&e.category!=='Sueldo'){
     extras.push({...e})

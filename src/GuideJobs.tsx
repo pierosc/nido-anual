@@ -6,6 +6,7 @@ import { Dialog } from './controls'
 import { ExtraIncome } from './ExtraIncome'
 import { extraIssue } from './guide'
 import { money } from './model'
+import { paymentFor } from './multiPayroll'
 import { SalaryAmount, SalaryInputs, SalaryMode, SalarySlip } from './Salary'
 import type { Salaries } from './useSalaries'
 import '../app/guide-jobs.css'
@@ -13,7 +14,7 @@ import '../app/guide-jobs.css'
 type Job=Salaries['jobs'][number]
 type Props={
   salaries:Salaries,extras:Entry[],update:(items:Entry[])=>void,
-  month:number,selectMonth:(month:number)=>void,attempted:boolean
+  month:number,selectMonth:(month:number)=>void,attempted:boolean,viewSplit:(month:number)=>void
 }
 
 function optional(job:Job,salaries:Salaries,extras:Entry[]){
@@ -29,10 +30,12 @@ export function jobIssue(salaries:Salaries,extras:Entry[]){
     }
     const issue=extraIssue(linked)
     if(issue)return {job:job.id,field:issue.id}
+    const invalid=linked.find(e=>e.grossExtra&&!(paymentFor(salaries.slips,e,e.month)>0))
+    if(invalid)return {job:job.id,field:'extra-amount-'+invalid.id}
   }
 }
 
-export function GuideJobs({salaries,extras,month,selectMonth,update,attempted}:Props){
+export function GuideJobs({salaries,extras,month,selectMonth,update,attempted,viewSplit}:Props){
   const {jobs,active,add,remove,select}=salaries
   const [pending,ask]=useState<Job>()
   function focus(id:string){
@@ -54,13 +57,13 @@ export function GuideJobs({salaries,extras,month,selectMonth,update,attempted}:P
       <h2>Sueldos fijos</h2>
       <button className="btn subtle" type="button" onClick={()=>focus(add())}><Plus size={17}/>Agregar sueldo</button>
     </div>
-    {gross.length>1&&<p className="job-notice">La quinta categoría se calcula sobre la suma de tus sueldos brutos de todo el año y se descuenta en el trabajo que más paga. Los montos netos se suman directamente.</p>}
+    {gross.length>1&&<p className="job-notice">La quinta de tus sueldos fijos se calcula en conjunto y se descuenta en el trabajo que más paga. Para mostrar cuánto te deja cada extra bruto, su quinta adicional aparece junto al pago. Los montos netos se suman directamente.</p>}
     {!jobs.length&&<p className="job-notice">Puedes continuar sin sueldo fijo. Si recibes un pago por un proyecto, regístralo en Movimientos cuando sepas el monto.</p>}
     {jobs.map((s,i)=>{
       const linked=extras.filter(e=>e.jobId===s.id)
       const expanded=active===s.id
       const title=s.name.trim()||'Trabajo '+(i+1)
-      const net=linked.filter(e=>e.month===month).reduce((n,e)=>n+Math.round(e.amount*100),Math.round(s.payment(month)*100))/100
+      const net=linked.filter(e=>e.month===month).reduce((n,e)=>n+Math.round(paymentFor(salaries.slips,e,month)*100),Math.round(s.payment(month)*100))/100
       return <section className={'job-card'+(expanded?' expanded':'')} key={s.id}>
         <div className="job-header">
           <button type="button" className="job-title" aria-expanded={expanded} aria-controls={expanded?'job-form-'+s.id:undefined}
@@ -85,8 +88,7 @@ export function GuideJobs({salaries,extras,month,selectMonth,update,attempted}:P
           <SalaryMode s={s}/>
           {s.grossMode?<SalaryInputs s={s} attempted={attempted}/>:
             <SalaryAmount s={s} id="guide-net" label="Sueldo neto mensual" attempted={attempted} required={!optional(s,salaries,linked)}/>}
-          <ExtraIncome jobId={s.id} extras={linked} currency={s.currency} month={month} selectMonth={selectMonth}
-            regularNet={s.payment(1)} attempted={attempted} benefits={s.grossMode&&s.form.benefit!=='none'}
+          <ExtraIncome job={s} extras={linked} month={month} selectMonth={selectMonth} attempted={attempted} viewSplit={viewSplit}
             update={items=>update([...extras.filter(e=>e.jobId!==s.id),...items])}/>
           {s.grossMode&&<SalarySlip s={s} month={0} preview={month} onPreview={selectMonth}/>}
         </div>}

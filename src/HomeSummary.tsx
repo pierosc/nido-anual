@@ -11,7 +11,7 @@ import { money, num, types, type Saved, type Goal } from './model'
 import { monthOptions } from './MonthlyExpenses'
 import { useNetwork } from './Network'
 import { Bars, Highlights } from './Overview'
-import { payrollForEntries } from './multiPayroll'
+import { paymentFor, payrollForEntries } from './multiPayroll'
 import { SavingsSplit } from './SavingsSplit'
 import { SharedDialog } from './Sharing'
 import type { BudgetState } from './useBook'
@@ -130,7 +130,7 @@ function Activity({budget,month,view}:{budget:Budget,month:number,view:()=>void}
   const items=budget.people.flatMap(person=>{
     const payrolls=payrollForEntries(person.entries)
     return person.entries.filter(e=>appliesIn(e,month)).map(entry=>({
-      person,entry,amount:payrolls.get(entry.id)?.payments[month-1]??entry.amount,
+      person,entry,amount:paymentFor(payrolls,entry,month),
       job:entry.jobId?person.entries.find(e=>e.id===entry.jobId)?.name:undefined
     }))
   })

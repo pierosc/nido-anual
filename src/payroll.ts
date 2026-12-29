@@ -63,25 +63,38 @@ export function annualTax(annualGross: number, uit: number) {
   return taxCents(cents(annualGross), cents(uit)) / 100
 }
 
+/** Aportes del mes en céntimos, incluida la prima AFP con tope trimestral. */
+export function pensionCents(base: number, month: number, r: ReturnType<typeof rates>) {
+  const pension = percent(base, r.contribution)
+  const commission = percent(base, r.commission)
+  const insurance = percent(Math.min(base, cents(r.cap[Math.floor((month - 1) / 3)])), r.insurance)
+  return { pension, commission, insurance, total: pension + commission + insurance }
+}
+
 // Art. 40 del Reglamento de la Ley del IR. El divisor determina también
 // hasta qué mes se restan las retenciones anteriores, incluso dentro de un tramo.
 const divisors = [12,12,12,9,8,8,8,5,4,4,4,1]
 
 /** Todos los importes están en céntimos de sol. La base anual incluye gratificaciones ordinarias. */
-export function monthlyTaxes(ordinaryAnnual: number, bonuses: number[], uit: number) {
+export function monthlyTaxes(ordinaryAnnual: number, bonuses: number[], uit: number, additional: number[] = []) {
   let projected = ordinaryAnnual
   const withheld = [0]
+  const extraTaxes: number[] = []
   const taxes = divisors.map((divisor, i) => {
     const baseTax = taxCents(projected, uit)
     // El redondeo del grupo no debe anticipar más que el impuesto pendiente.
     const ordinary = Math.min(baseTax - withheld[i], Math.round((baseTax - withheld[12 - divisor]) / divisor))
     // La bonificación extraordinaria tributa al pagarse y queda en la proyección posterior.
     projected += bonuses[i]
-    const tax = ordinary + taxCents(projected, uit) - baseTax
+    const before = taxCents(projected, uit)
+    projected += additional[i] ?? 0
+    const after = taxCents(projected, uit)
+    extraTaxes.push(after - before)
+    const tax = ordinary + after - baseTax
     withheld.push(withheld[i] + tax)
     return tax
   })
-  return { taxes, annualGross: projected, annualTax: withheld[12] }
+  return { taxes, extraTaxes, annualGross: projected, annualTax: withheld[12] }
 }
 
 export function payroll(p: Payroll) {
@@ -90,14 +103,12 @@ export function payroll(p: Payroll) {
   const other = cents(p.other)
   const uit = cents(p.uit)
   const benefit = p.benefit === 'full' ? salary : p.benefit === 'half' ? Math.round(salary / 2) : 0
-  const pension = percent(salary, r.contribution)
-  const commission = percent(salary, r.commission)
   const extras = divisors.map((_, i) => i === 6 || i === 11 ? benefit : 0)
   const bonuses = extras.map(extra => percent(extra, r.bonus))
   const { taxes, annualGross, annualTax } = monthlyTaxes(salary * 12 + benefit * 2, bonuses, uit)
   let total = 0
   const months = taxes.map((tax, i) => {
-    const insurance = percent(Math.min(salary, cents(r.cap[Math.floor(i / 3)])), r.insurance)
+    const { pension, commission, insurance } = pensionCents(salary, i + 1, r)
     const extra = extras[i]
     const bonus = bonuses[i]
     const net = salary + extra + bonus - pension - insurance - commission - tax - other

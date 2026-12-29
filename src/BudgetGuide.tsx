@@ -12,6 +12,7 @@ import { Amount, Choice, focusInvalid } from './controls'
 import { applyGuide, beginGuide, convertGuide, dateIssue, guideEntries, type GuideDraft, type GuideRow } from './guide'
 import { GuideJobs, jobIssue } from './GuideJobs'
 import { monthOptions } from './MonthlyExpenses'
+import { asNet } from './multiPayroll'
 import { GuideGroups, groupIssue } from './GuideGroups'
 import { GuideField } from './GuideFields'
 import { GuideDates } from './GuideDates'
@@ -35,7 +36,7 @@ const reminders=[
   'Abre «Ver los 12 meses» para detectar los meses en que queda menos dinero.',
 ]
 const pictures=['plan-mensual','plan-viaje','ahorro-estudios','plan-mensual','ahorro-casa']
-const amount=(n:number,cur:string)=>(n<0?'−':'')+money(Math.abs(n),cur).replace(/\.\d$/,part=>part+'0')
+const amount=(n:number,cur:string)=>(n<0?'−':'')+money(Math.abs(n),cur)
 
 function entryLabel(e:Entry){
   if(e.kind!=='income'||!e.month)return e.name
@@ -136,11 +137,12 @@ export function BudgetGuide({ref,signedIn,plans,budget:initial,person,mark,save,
   const [draft,setDraft]=useState(()=>beginGuide(person,budget.year))
   const currency=budget.currency
   const [month,selectMonth]=useState(1)
+  const [splitOpen,setSplitOpen]=useState(false)
   const [page,move]=useState(0)
   const [visited,reach]=useState(0)
   const [attempt,flag]=useState(false)
   const heading=useRef<HTMLHeadingElement>(null)
-  const salaries=useSalaries(budget,[draft.wage,...draft.additionalWages],mark)
+  const salaries=useSalaries(budget,[draft.wage,...draft.additionalWages],mark,draft.extras)
   const {year}=budget
   const blank=budget.people.every(p=>!p.saved&&!p.entries.length)
   const hasAmounts=!blank||!!(salaries.jobs.some(s=>s.amount)||draft.saved||draft.extras.some(e=>e.amount)||draft.rows.some(r=>r.value)||draft.dates.some(d=>d.amount))
@@ -219,6 +221,7 @@ export function BudgetGuide({ref,signedIn,plans,budget:initial,person,mark,save,
           {descriptions[page]&&<p>{descriptions[page]}</p>}
         </div>
         {page===0&&<GuideJobs salaries={salaries} extras={draft.extras} month={month} selectMonth={selectMonth}
+          viewSplit={m=>{selectMonth(m);setSplitOpen(true)}}
           attempted={attempt} update={extras=>patch({extras})}/>}
 
         {page===1&&<>
@@ -243,10 +246,10 @@ export function BudgetGuide({ref,signedIn,plans,budget:initial,person,mark,save,
         {review&&noData&&<p className="guide-warning" role="alert"><CircleAlert size={17}/>Vuelve a una sección e indica al menos un importe para guardar.</p>}
       </section>
       <Balance step={page} totals={totals} person={person.name} currency={currency} year={year}
-        distribution={<SavingsSplit compact plan={distribution} month={month} update={allocation=>{
+        distribution={<SavingsSplit compact plan={distribution} month={month} editor={{open:splitOpen,setOpen:setSplitOpen}} update={allocation=>{
           setBudget(old=>({...old,allocation}));mark()
         }}/>}
-        extras={draft.extras} jobs={salaries.jobs} month={month} selectMonth={selectMonth}/>
+        extras={draft.extras.map(e=>asNet(e,salaries.slips))} jobs={salaries.jobs} month={month} selectMonth={selectMonth}/>
       <div className="guide-actions">
         {page===0&&blank&&<button type="button" className="text-button" onClick={close}>Usar registro manual</button>}
         {page>0&&<button type="button" className="btn ghost" onClick={()=>next(page-1)}><ArrowLeft size={16}/>Atrás</button>}
