@@ -1,3 +1,4 @@
+import type { AllocationPrefs } from './allocation.ts'
 import { fxFactor, type FxRates } from './exchange.ts'
 import { defaultPayroll, netPayments, type Payroll } from './payroll.ts'
 
@@ -125,7 +126,7 @@ export type Member = {
   entries: Entry[]
 }
 
-export type Budget = { year: number, currency: string, people: Member[] }
+export type Budget = { year: number, currency: string, people: Member[], allocation?: AllocationPrefs }
 type Flow = { income: number, expenses: number, balance: number }
 export type Summary = Flow & {
   monthly: number

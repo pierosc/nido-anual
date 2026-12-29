@@ -6,6 +6,7 @@ import { Accounts, AccountMenu, useAccount } from '../src/Account'
 import { BudgetGuide, type GuideCurrency } from '../src/BudgetGuide'
 import { Dashboard } from '../src/Dashboard'
 import { Goals } from '../src/Goals'
+import { HomeSummary, type Period } from '../src/HomeSummary'
 import { Welcome } from '../src/Welcome'
 import { useBook, budgetGoal } from '../src/useBook'
 import { convertBudget } from '../src/budget'
@@ -39,10 +40,14 @@ function Workspace(){
   const [afterUnshare,continueSave]=useState<{to:Destination,invite:boolean}>()
   const where=account.signedIn?'tu cuenta':'este navegador'
   const [screen,view]=useState<Page>('home')
+  const [ledgerMonth,focusLedger]=useState<number>()
   const [guide,setGuide]=useState({person:'',year:0,currency:'PEN'})
   const guideForm=useRef<GuideCurrency>(null)
   const [plans,setPlans]=useState<Saved[]>(()=>account.signedIn?account.data?.plans??[]:readGoals())
   const book=useBook(account.signedIn,account.data?.book,next=>account.save({book:next,plans}))
+  const [period,setPeriod]=useState<Period>(()=>({
+    month:book.budget.year===new Date().getFullYear()?new Date().getMonth()+1:1,annual:false
+  }))
   const [p,replace]=useState<Draft>(()=>empty(book.budget.currency))
   const [id,choose]=useState('')
   const [title,rename]=useState('')
@@ -93,6 +98,7 @@ function Workspace(){
     report('')
     rateFail(false)
     markDirty(false)
+    focusLedger(undefined)
     if(to.page==='editor'){
       const initial={...empty(book.budget.currency),kind:to.kind||'Casa' as Goal}
       const plan=to.item?.plan??(to.withBudget?budgetGoal(book.budget,book.selected,initial):initial)
@@ -216,8 +222,12 @@ function Workspace(){
           <button className="text-button" onClick={()=>visit({page:'home'})}><ChevronLeft size={17}/>Volver al inicio</button>}
         {currencyControl}
       </header>}
-      {screen==='home'&&<Welcome signedIn={account.signedIn} help={()=>show('help')} hasBudget={existing} hasGoals={!!plans.length||!!network.incoming.length} budget={budget} goals={goals} create={create}/>}
-      {screen==='guide'&&<BudgetGuide ref={guideForm} signedIn={account.signedIn} key={guide.person+':'+guide.year}
+      {screen==='home'&&(account.signedIn||existing||plans.length||Object.keys(book.years).length>1?
+        <HomeSummary book={book} plans={plans} signedIn={account.signedIn} period={period} change={setPeriod}
+          open={open} create={create} goals={goals} budget={budget} guide={()=>visit({page:'guide'})}
+          help={()=>show('help')} edit={month=>{book.select('');go({page:'budget',manual:true});focusLedger(month)}}/>:
+        <Welcome help={()=>show('help')} budget={budget} create={()=>create()}/>)}
+      {screen==='guide'&&<BudgetGuide plans={plans} ref={guideForm} signedIn={account.signedIn} key={guide.person+':'+guide.year}
         budget={{...book.budget,year:guide.year}} person={book.budget.people.find(m=>m.id===guide.person)??book.budget.people[0]}
         home={()=>visit({page:'home'})} close={()=>visit({page:'budget',manual:true})} mark={()=>markDirty(true)}
         years={Array.from({length:21},(_,i)=>book.budget.year-10+i).filter(y=>y===book.budget.year||!book.years[y])}
@@ -229,7 +239,7 @@ function Workspace(){
           go({page:'budget',manual:true})
           report(account.signedIn?'Presupuesto actualizado.':'Presupuesto guardado en este navegador.')
         }}/>}
-      {screen==='budget'&&<Dashboard book={book} guide={()=>visit({page:'guide'})} startGoal={()=>visit({page:'editor',withBudget:true})} cloud={account.signedIn}/>}
+      {screen==='budget'&&<Dashboard book={book} ledgerMonth={ledgerMonth} guide={()=>visit({page:'guide'})} startGoal={()=>visit({page:'editor',withBudget:true})} cloud={account.signedIn}/>}
       {screen==='goals'&&<Goals plans={plans} share={share} open={open} create={()=>create()} cloud={account.signedIn}
         remove={item=>{setToDelete(item);show('remove')}}/>}
       {screen==='editor'&&active&&network.error&&<div className="sharing-error" role="alert">
@@ -258,11 +268,14 @@ function Workspace(){
       </>}
     </Dialog>}
     {modal==='help'&&<Dialog title="Cómo funciona Nido" close={close}>
+      <h3>Consulta tu resumen</h3>
+      <p>En Inicio usa las flechas para cambiar de mes o elige «Anual». El saldo incluye a todas las personas del presupuesto. La barra azul refleja tus ahorros registrados hasta hoy. El tramo verde muestra cuánto alcanzarías al añadir el reparto previsto desde enero hasta el mes elegido.</p>
       <h3>Organiza tu año</h3>
       <p>Usa «Presupuesto guiado» para completar tus ingresos, gastos diarios, pagos fijos y programados de una sola vez. Cambia la moneda del presupuesto desde la barra superior. Los importes del año se convierten automáticamente. Ajusta los días por semana de cada gasto. El equivalente mensual usa 52 semanas repartidas en 12 meses. Revisa el resumen y pulsa «Guardar presupuesto».</p>
       <p>En Presupuesto puedes registrar ingresos y gastos por persona. En Pagos fijos, usa el botón + de cualquier categoría para añadir gastos como una suscripción o el pago de la universidad. Puedes definir en qué meses se cobran. El saldo de cada mes ya descuenta esos pagos y los gastos puntuales.</p>
       <h3>Planifica pagos con fecha</h3>
       <p>En «Con fecha», pulsa + junto a Cumpleaños, Mantenimiento u otra categoría. Indica la fecha, el monto y la frecuencia. Pulsa «Listo» para cerrar la fila. Puedes añadir varios pagos por categoría y revisarlos en el calendario. Al crear otro año, elige «Solo pagos programados» para llevar únicamente los que se repiten.</p>
+      <p>Pulsa la campana junto a un pago en Inicio o en el calendario del presupuesto. Elige la hora y abre Google Calendar. Allí añade una notificación y guarda el evento. Cada fecha se agrega por separado.</p>
       <h3>Calcula tu sueldo neto en Perú</h3>
       <p>Elige Ingreso, Sueldo y luego «Sueldo bruto». Junto al monto elige la moneda en que te pagan. Nido calcula la planilla en soles y convierte el neto a la moneda del presupuesto con una cotización de referencia. Ajusta la pensión y las gratificaciones. Cambia el mes de la boleta para revisar el neto de cada pago. Si tu boleta ya muestra lo que recibiste, elige «Ya es neto» para registrarlo directamente.</p>
       <h3>Crea tus metas</h3>
@@ -272,7 +285,8 @@ function Workspace(){
       <p>En «Inicial + crédito», marca «Ya tengo la inicial» si puedes cubrir ese pago y los gastos hoy. Si vas a ahorrar antes, el préstamo se calcula con el precio proyectado para el mes de compra. Se financia el saldo después de descontar la inicial.</p>
       <p>La simulación convierte la TEA en una tasa mensual equivalente y calcula cuotas fijas en meses iguales. Suma los seguros y cargos que indiques. Usa los datos de tu banco para comparar escenarios. Puedes consultar las <a href="https://www.pichincha.pe/sites/default/files/2026-03/Formulas-y-ejemplos-hipotecario-mi-vivienda%20v18.03.26.pdf#page=2" target="_blank" rel="noopener noreferrer">fórmulas hipotecarias de Banco Pichincha</a> y la <a href="https://www.sbs.gob.pe/usuarios/aprende-con-la-sbs/aprende-sobre-creditos" target="_blank" rel="noopener noreferrer">guía de la SBS sobre el costo del crédito</a>.</p>
       <h3>Reparte los aportes</h3>
-      <p>Puedes ahorrar con otras personas. Introduce sus ahorros actuales y sus aportes de fin de mes o usa el saldo mensual medio de tu presupuesto. Cada meta se calcula por separado. Si ahorras para varias, reparte tu dinero entre ellas.</p>
+      <p>Puedes ahorrar con otras personas. Introduce sus ahorros actuales y sus aportes de fin de mes o usa el saldo mensual medio de tu presupuesto. Las simulaciones de cada meta son independientes.</p>
+      <p>En Inicio o en el presupuesto guiado, pulsa «Ajustar» para repartir el saldo del año entre metas, emergencias y ahorro libre. Se reserva una parte proporcional de los meses positivos para compensar los meses con déficit. Desde enero, las metas pendientes comparten su parte por igual hasta alcanzar el objetivo. El sobrante pasa al ahorro libre. El plan no mueve dinero ni cambia los importes de tus metas.</p>
       <h3>Comparte una meta</h3>
       <p>Con la sesión iniciada, entra en Metas de ahorro y elige «Crear usuario». Pulsa «Buscar usuarios» para encontrar a otra persona por su @usuario y elegir una meta. También puedes pulsar «Compartir» desde una meta guardada. Podrá aceptar o rechazar desde sus metas.</p>
       <p>Quienes acepten verán el objetivo y los aportes de la meta. Cada uno puede actualizar su parte. Si ya registraste a alguien manualmente, quita esa fila cuando acepte para evitar contar su ahorro dos veces. Las copias de la meta se crean sin invitados.</p>

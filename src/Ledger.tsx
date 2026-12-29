@@ -14,6 +14,7 @@ import '../app/ledger.css'
 
 export type LedgerAction = 'addEntry' | 'addIncome' | 'addMember' | null
 type Props = {
+  ledgerMonth?: number
   children?: ReactNode
   budget: Budget
   selected: string
@@ -179,7 +180,7 @@ function EntryForm({ budget, owner, entry, income, monthly, close, save }: {
   </Dialog>
 }
 
-export function Ledger({ children, budget, selected, select, commit, startGoal, action, setAction }: Props) {
+export function Ledger({ children, budget, ledgerMonth, selected, select, commit, startGoal, action, setAction }: Props) {
   const [monthly, setMonthly] = useState<Template | null>(null)
   const [birthday, setBirthday] = useState<BirthdayDate | null>(null)
   const [calendarMonth, setCalendarMonth] = useState<number | null>(null)
@@ -202,6 +203,13 @@ export function Ledger({ children, budget, selected, select, commit, startGoal, 
   const current = Math.max(0, Math.min(page, pages - 1))
   const start = current * pageSize
   useEffect(() => resetFilters(), [selected, budget.year])
+  useEffect(()=>{
+    if(!ledgerMonth)return
+    setCalendarMonth(ledgerMonth)
+    setPeriod(String(ledgerMonth))
+    const frame=requestAnimationFrame(()=>document.getElementById('ledger-entries')?.focus())
+    return ()=>cancelAnimationFrame(frame)
+  },[ledgerMonth])
 
   function close() { setBirthday(null); setMonthly(null); edit(null); setAction(null) }
   function resetFilters() { setPeriod(''); setKind(''); setSearch(''); setPage(0) }
@@ -315,7 +323,7 @@ export function Ledger({ children, budget, selected, select, commit, startGoal, 
       </div>
       </>}
     </section>
-    {hasEntries && <section className="panel ledger-panel" aria-label="Movimientos">
+    {hasEntries && <section className="panel ledger-panel" id="ledger-entries" tabIndex={-1} aria-label="Movimientos">
       <Heading icon={ReceiptText} tool={<button className="text-button ledger-add" onClick={() => setAction('addEntry')}>
         <Plus size={17}/>Agregar movimiento</button>}>Movimientos</Heading>
       <div className="ledger-filters">

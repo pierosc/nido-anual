@@ -8,12 +8,13 @@ import { copyScheduled, intervalOf, daysInMonth, exportCSV, summarize } from './
 import { Ledger, type LedgerAction } from './Ledger'
 import '../app/budget.css'
 
-export function Dashboard({book,startGoal,cloud,guide}:{book:BudgetState,startGoal:()=>void,cloud:boolean,guide:()=>void}){
+export function Dashboard({book,startGoal,cloud,guide,ledgerMonth}:{book:BudgetState,ledgerMonth?:number,startGoal:()=>void,cloud:boolean,guide:()=>void}){
   const [nextYear,setYear]=useState<number|null>(null)
   const [reset,ask]=useState(false)
   const [action,setAction]=useState<LedgerAction>(null)
   const {budget,group,selected,select,commit,yearStart}=book
   const {year,currency,people}=budget
+  const [initialYear]=useState(year)
   const hasMovements=group.some(p=>p.entries.length>0)
   const hasData=people.length>1 || people.some(p=>p.entries.length || p.saved || p.name!=='Tú')
   const years=Array.from(new Set([...Object.keys(book.years).map(Number),...Array.from({length:21},(_,n)=>year-10+n)])).sort((a,b)=>a-b)
@@ -56,7 +57,7 @@ export function Dashboard({book,startGoal,cloud,guide}:{book:BudgetState,startGo
           <button className="btn ledger-first-cost" onClick={()=>setAction('addEntry')}><Minus size={18}/>Registrar gasto</button>
         </div>
       </section>}
-      <Ledger key={year} budget={budget} selected={selected} select={select} commit={commit}
+      <Ledger key={year} ledgerMonth={initialYear===year?ledgerMonth:undefined} budget={budget} selected={selected} select={select} commit={commit}
         startGoal={startGoal} action={action} setAction={setAction}>
         {hasMovements && <div className="analytics">
           <Bars summary={summary} cur={currency}/>

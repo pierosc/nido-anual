@@ -5,6 +5,7 @@ import {
   scheduledDay, type Budget, type Entry, type Member,
 } from './budget'
 import { Amount, Choice, Dialog, focusInvalid } from './controls'
+import { CalendarReminder } from './CalendarReminder'
 import { monthOptions } from './MonthlyExpenses'
 import { money, symbol } from './model'
 import '../app/birthdays.css'
@@ -97,7 +98,10 @@ export function BirthdayCalendar({ people, year, currency, month, select, add, c
             <small className="birthday-interval">{intervalOf(entry)>0 && <Repeat size={13}/>}{paymentFrequency(intervalOf(entry))}</small>
           </div>
           <strong>{money(entry.amount, currency)}</strong>
-          {controls(person, entry)}
+          <div className="ledger-buttons">
+            <CalendarReminder title={entry.name} year={year} month={month} day={day}/>
+            {controls(person, entry)}
+          </div>
         </li>)}</ul> : <div className="birthday-empty">
           <CalendarDays size={23}/>Aún no hay pagos en {monthNames[month-1].toLowerCase()}.
         </div>}
@@ -109,7 +113,7 @@ export function BirthdayCalendar({ people, year, currency, month, select, add, c
             </button>)}
           </div>
         </>}
-        <small>El presupuesto descuenta cada pago en su mes. Si editas o eliminas una serie, el cambio afecta a todas sus fechas en {year}.</small>
+        <small>Usa la campana para preparar un aviso en Google Calendar. Si editas o eliminas una serie en Nido, el cambio afecta a todas sus fechas en {year}.</small>
       </div>
     </div>}
   </section>

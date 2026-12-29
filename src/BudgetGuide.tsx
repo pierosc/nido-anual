@@ -5,7 +5,9 @@ import {
   Lightbulb, Pencil, PiggyBank, ReceiptText, Save, UserRound, Wallet
 } from 'lucide-react'
 import { convertBudget, monthNames, scheduledDay, summarize, type Budget, type Entry, type Member, type Summary } from './budget'
-import { money, symbol } from './model'
+import { money, symbol, type Saved } from './model'
+import { AnnualSplit, SavingsSplit } from './SavingsSplit'
+import { useDistribution } from './useDistribution'
 import { Amount, Choice, focusInvalid } from './controls'
 import { applyGuide, beginGuide, convertGuide, dateIssue, extraIssue, guideEntries, type GuideDraft, type GuideRow } from './guide'
 import { ExtraIncome } from './ExtraIncome'
@@ -43,14 +45,14 @@ function entryLabel(e:Entry){
 
 export type GuideCurrency={hasAmounts:boolean,convert:(to:string,rate:number,quotes?:FxRates)=>void}
 type Props={
-  ref:Ref<GuideCurrency>, signedIn:boolean,
+  ref:Ref<GuideCurrency>, signedIn:boolean, plans:Saved[],
   budget:Budget, person:Member, home:()=>void, close:()=>void, save:(next:Budget)=>void, mark:()=>void,
   onPerson:(id:string)=>void, onYear:(year:number)=>void, years:number[]
 }
 
 type Preview={month:number,selectMonth:(month:number)=>void}
-function Balance({totals,currency,person,step,year,month,selectMonth,extras,regular}:Preview&{
-  totals:Summary,currency:string,person:string,step:number,year:number,extras:Entry[],regular:number
+function Balance({distribution,totals,currency,person,step,year,month,selectMonth,extras,regular}:Preview&{
+  distribution:React.ReactNode,totals:Summary,currency:string,person:string,step:number,year:number,extras:Entry[],regular:number
 }){
   const cash=(n:number)=>amount(n,currency)
   const current=totals.months[month-1]
@@ -82,6 +84,7 @@ function Balance({totals,currency,person,step,year,month,selectMonth,extras,regu
         <strong>{cash(Math.abs(current.balance))}</strong>
       </div>
       <div className="guide-annual"><span>{totals.balance<0?'Déficit':'Ahorro'} anual</span><b>{cash(Math.abs(totals.balance))}</b></div>
+      {distribution}
       <p>{reminders[step]}</p>
     </div>
   </aside>
@@ -126,7 +129,7 @@ function Review({currency,person,totals,draft,entries,edit,month,selectMonth}:Pr
   </>
 }
 
-export function BudgetGuide({ref,signedIn,budget:initial,person,mark,save,home,close,onPerson,onYear,years}:Props){
+export function BudgetGuide({ref,signedIn,plans,budget:initial,person,mark,save,home,close,onPerson,onYear,years}:Props){
   const [budget,setBudget]=useState(initial)
   const [draft,setDraft]=useState(()=>beginGuide(person,budget.year))
   const currency=budget.currency
@@ -153,6 +156,8 @@ export function BudgetGuide({ref,signedIn,budget:initial,person,mark,save,home,c
   const entries=guideEntries({...draft,net:salary.converted,wage:{...draft.wage,netSalary:salary.netSalary}},pay)
   const updated=applyGuide(person,draft,entries)
   const totals=summarize([updated])
+  const preview={...budget,people:budget.people.map(p=>p.id===person.id?updated:p)}
+  const distribution=useDistribution(preview,preview.people.length>1?summarize(preview.people):totals,plans)
   const regular=(n:number)=>pay?salary.payments[n-1]:salary.converted
   const bonusIssue=extraIssue(draft.extras)
   const fixedIssue=groupIssue(draft.rows)
@@ -182,7 +187,7 @@ export function BudgetGuide({ref,signedIn,budget:initial,person,mark,save,home,c
     if(!review)return next(page+1)
     if(salary.error||bonusIssue)return next(4)
     if(noData)return flag(true)
-    save({...budget,currency,people:budget.people.map(p=>p.id===person.id?updated:p)})
+    save(preview)
   }
   return <div className="budget-guide">
     <div className="guide-options">
@@ -252,9 +257,13 @@ export function BudgetGuide({ref,signedIn,budget:initial,person,mark,save,home,c
           </div>
         </>}
         {review&&<Review person={person} currency={currency} entries={entries} totals={totals} draft={draft} edit={next} month={month} selectMonth={selectMonth}/>}
+        {review&&<AnnualSplit plan={distribution}/>}
         {review&&noData&&<p className="guide-warning" role="alert"><CircleAlert size={17}/>Vuelve a una sección e indica al menos un importe para guardar.</p>}
       </section>
       <Balance step={page} totals={totals} person={person.name} currency={currency} year={year}
+        distribution={<SavingsSplit compact plan={distribution} month={month} update={allocation=>{
+          setBudget(old=>({...old,allocation}));mark()
+        }}/>}
         extras={draft.extras} regular={regular(month)} month={month} selectMonth={selectMonth}/>
       <div className="guide-actions">
         {page===0&&blank&&<button type="button" className="text-button" onClick={close}>Usar registro manual</button>}

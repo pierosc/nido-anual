@@ -1,46 +1,50 @@
 import { Gallery } from './Gallery'
 import {useState} from 'react'
 import {ArrowDownLeft,ArrowUpRight,ChartColumn,ChartPie,Table2,TrendingUp,TrendingDown} from 'lucide-react'
-import type {Summary} from './budget'
+import {monthNames as names, type Summary} from './budget'
 import { money,num,symbol } from './model'
 
-const names=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre']
 const colors=['#315ff0','#24b79b','#ffad5b','#9381ee','#70c6ef','#d56b83','#6484b6','#e5c85f']
 const compact=(n:number)=>n>=1e9?num(n/1e9,1)+' mil M':n>=1e6?num(n/1e6,1)+' M':n>=1e3?num(n/1000,1)+'k':num(n,1)
 
-type Props={summary:Summary,cur:string}
-function Metric({summary:s,cur,kind}:{kind:'income'|'expenses'}&Props){
+type Props={summary:Summary,cur:string,month?:number}
+function Metric({summary:s,cur,kind,month}:{kind:'income'|'expenses'}&Props){
   const income=kind==='income'
   const data=s.months.map(m=>m[kind])
+  const delta=month&&month>1?Math.round((data[month-1]-data[month-2])*100)/100:0
   const min=Math.min(...data),max=Math.max(...data)
   const points=data.map((v,i)=>[i*24,44-(max>min?34*(v-min)/(max-min):18)])
   let d='M0 '+points[0][1]
   points.slice(1).forEach(([x,y],i)=>{d+=' C'+(x-12)+' '+points[i][1]+','+(x-12)+' '+y+','+x+' '+y})
   return <section className={'metric panel '+kind}>
-    <div className="met-title"><span>{income?<ArrowDownLeft size={20}/>:<ArrowUpRight size={20}/>}</span>{income?'Ingresos':'Gastos'} anuales</div>
-    <strong>{money(s[kind],cur)}</strong>
-    <p>{money(s[kind]/12,cur)} <span>de promedio mensual</span></p>
+    <div className="met-title"><span>{income?<ArrowDownLeft size={20}/>:<ArrowUpRight size={20}/>}</span>{income?'Ingresos':'Gastos'} {month?'del mes':'anuales'}</div>
+    <strong>{money(month?data[month-1]:s[kind],cur)}</strong>
+    {!month?<p>{money(s[kind]/12,cur)} <span>de promedio mensual</span></p>:
+      <p>{month===1?money(s[kind],cur)+' en el año':
+        (delta?(delta<0?'−':'+')+money(Math.abs(delta),cur)+' vs. ':'Igual que en ')+names[month-2].toLowerCase()}</p>}
     <svg aria-hidden="true" viewBox="0 0 264 60" preserveAspectRatio="none">
       <defs><linearGradient id={kind} x1="0" x2="0" y1="0" y2="1"><stop stopColor="currentColor" stopOpacity=".24"/><stop offset="100%" stopColor="currentColor" stopOpacity="0.015"/></linearGradient></defs>
       <path d={d+' L264 60 L0 60Z'} fill={'url(#'+kind+')'}/>
       <path d={d} fill="none" stroke="currentColor" strokeWidth="2.5" vectorEffect="non-scaling-stroke"/>
+      {month&&<circle cx={Math.min(259,Math.max(5,points[month-1][0]))} cy={points[month-1][1]} r="4.5" stroke="#fff" strokeWidth="2" fill="currentColor"/>}
     </svg>
   </section>
 }
-export function Highlights({summary:s,cur}:Props){
-  const positive=s.balance>=0
+export function Highlights({summary:s,cur,month}:Props){
+  const {balance,income}=month?s.months[month-1]:s
+  const positive=balance>=0
   return <div className="highlights">
     <section className="vista">
       <Gallery start={1}/>
-      <span>{positive?'Ahorro anual':'Déficit anual'}</span>
-      <strong className={money(s.balance,cur).length>10?'big-money':''}>{money(Math.abs(s.balance),cur)}</strong>
+      <span>{month?(positive?'Saldo de ':'Déficit de ')+names[month-1].toLowerCase():positive?'Ahorro anual':'Déficit anual'}</span>
+      <strong className={money(balance,cur).length>10?'big-money':''}>{money(Math.abs(balance),cur)}</strong>
       <div className={positive?'ratio':'ratio deficit'}>
         {positive?<TrendingUp size={17}/>:<TrendingDown size={17}/>}
-        {s.income?num(Math.abs(s.rate),1)+'% de tus ingresos':'Sin ingresos'}
+        {income?num(100*Math.abs(balance)/income,1)+'% de tus ingresos':'Sin ingresos'}
       </div>
     </section>
-    <Metric kind="income" summary={s} cur={cur}/>
-    <Metric kind="expenses" summary={s} cur={cur}/>
+    <Metric kind="income" summary={s} cur={cur} month={month}/>
+    <Metric kind="expenses" summary={s} cur={cur} month={month}/>
   </div>
 }
 
