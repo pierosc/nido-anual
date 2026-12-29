@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {canSaveWishes,defaults,normalize,pendingTotal,productLink,readWishes,removeGroup,selectedWishes,upsertWish} from '../src/wishes/list.ts'
 import {validUpdate} from '../api/validation.mjs'
+import {photoSync} from '../src/wishes/sync.ts'
 
 const wish=(fields={})=>({
   id:'one',groupId:'tech',name:'Celular',price:899.99,currency:'PEN',included:true,purchased:false,
@@ -67,4 +68,34 @@ test('se protege el tamaño de la cuenta y se puede reducir la lista aunque qued
   assert.equal(canSaveWishes(data(),undefined,book,[]),true)
   assert.equal(canSaveWishes(large,data(),book,[]),false)
   assert.equal(canSaveWishes(data(),large,book,[]),true)
+  assert.equal(canSaveWishes(large,data(),book,[],true),true)
+})
+
+test('las fotos se envían una vez por sesión y se vuelven a enviar solo al reemplazarlas',()=>{
+  const sync=photoSync()
+  const key='ae59654b-e53e-4230-b57a-13eb2c9fd8bf'
+  const photo='data:image/webp;base64,AAAA'
+  const state=items=>({book:{year:2026,years:{},wishes:{...defaults,items}},plans:[]})
+  const first=state([wish({photo})])
+  assert.equal(sync.serialize(first),first)
+  sync.confirm(first.book.wishes.items,[{id:'one',key}])
+  const updated=state([wish({photo,name:'Nuevo'}),wish({id:'two',photo:photo+'BBBB'})])
+  const sent=sync.serialize(updated).book.wishes.items
+  assert.equal(sent[0].photoKey,key)
+  assert.equal(sent[0].photo,undefined)
+  assert.equal(sent[0].name,'Nuevo')
+  assert.equal(sent[1].photo,photo+'BBBB')
+  assert.equal(updated.book.wishes.items[0].photo,photo)
+  assert.equal(photoSync().serialize(first),first)
+  sync.confirm([])
+  assert.equal(sync.serialize(first),first)
+})
+
+test('el PNG usa la foto privada sin exponer la clave del producto',()=>{
+  const photoKey='ae59654b-e53e-4230-b57a-13eb2c9fd8bf'
+  const list=readWishes({...defaults,items:[wish({photoKey}),wish({id:'two',photoKey:'../mal'})]})
+  assert.equal(list.items[1].photoKey,undefined)
+  const [row]=selectedWishes(list,new Map([[photoKey,'data:image/webp;base64,AAAA']]))
+  assert.equal(row.photo,'data:image/webp;base64,AAAA')
+  assert.equal(Object.hasOwn(row,'photoKey'),false)
 })

@@ -3,6 +3,7 @@
 .wishes .intro{flex-wrap:wrap;gap:16px}
 .guest-back+.wishes .intro{margin-top:18px}
 .wishes .intro p{font-size:.98rem}
+.wish-paste-tip{display:block;margin-top:4px;color:var(--muted);font-size:.83rem}
 .wish-tools .btn.outline{background:white;border:1px solid #d8e1f3;color:var(--blue)}
 .wish-tools .btn.outline:hover{background:#edf2ff}
 .wish-tools .btn span,.wish-toolbar h2 span{background:#eaf0ff;padding:3px 7px;border-radius:7px;color:#3159d6;font-size:.85rem;letter-spacing:0;font-weight:700}
@@ -111,6 +112,8 @@ dialog:has(.wish-share){width:min(750px,95%);max-height:94dvh}
  .wish-group-title .text-button{font-size:.85rem}
  .wish-tools{width:100%;gap:7px}
  .wish-tools .btn{flex:1;font-size:.86rem;padding:0 8px;gap:5px}
+ .wish-tools .btn.outline{order:3;flex-basis:100%}
+ .wish-paste-tip{display:none}
  .wishes .intro{margin-bottom:17px}
  .wishes .intro p{font-size:.91rem;line-height:1.5}
  .wish-toolbar{margin:16px 0 13px;gap:8px}

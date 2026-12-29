@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { CheckCircle2, Circle, ExternalLink, FolderPlus, Heart, ImageDown, LayoutGrid, Pencil, Plus, Search, X } from 'lucide-react'
+import { CheckCircle2, Circle, ClipboardPaste, ExternalLink, FolderPlus, Heart, ImageDown, ImageOff, LayoutGrid, LoaderCircle, Pencil, Plus, Search, X } from 'lucide-react'
 import type { BudgetState } from '../useBook'
+import { useAccount } from '../Account'
 import type { Saved } from '../model'
 import { GroupEditor, ProductEditor } from './Editors'
 import { Share } from './Share'
-import { canSaveWishes, normalize, pendingTotal, priceLabel, readWishes, upsertWish, type Wish, type Wishes, type WishGroup } from './list'
+import { canSaveWishes, normalize, pendingTotal, priceLabel, readWishes, selectedWishes, upsertWish, type Wish, type Wishes, type WishGroup } from './list'
+import { clipboardPhoto, pastedPhoto } from './PhotoInput'
+import { usePhotos } from './usePhotos'
 import '../../app/wishes.css'
 
-type Modal={type:'group',group?:WishGroup}|{type:'item',item?:Wish}|{type:'image'}
+type Modal={type:'group',group?:WishGroup}|{type:'item',item?:Wish,initial?:Blob}|{type:'image',list:ReturnType<typeof selectedWishes>}
 const statuses=['Todos','Por comprar','Wishlist','Comprados'] as const
 type Filter=typeof statuses[number]
 const colors=['#fff0d9','#e2ebff','#d9f5f0','#ffe7ee','#f0e7ff','#e5f4d9']
@@ -34,13 +37,16 @@ function Bags(){
   </svg>
 }
 
-type CardProps={item:Wish,group:WishGroup,index:number,edit:()=>void,change:(updates:Partial<Wish>)=>void}
-function Product({item,group,index,edit,change}:CardProps){
-  const {name,photo,price,included,purchased,url,note}=item
+type CardProps={item:Wish,group:WishGroup,index:number,edit:()=>void,change:(updates:Partial<Wish>)=>void,preview?:string,failed:boolean}
+function Product({item,group,index,edit,change,preview,failed}:CardProps){
+  const {name,price,included,purchased,url,note}=item
   return <article className={'wish-card'+(purchased?' bought':'')} style={tone(index)}>
     <div className="wish-picture">
       <button className="wish-open" aria-label={'Ver '+name} onClick={edit}>
-        {photo?<img src={photo} alt={name} loading="lazy"/>:<span aria-hidden="true">{group.icon}</span>}
+        {preview?<img src={preview} alt={name} loading="lazy"/>:
+          failed?<ImageOff size={27} aria-label="Foto no disponible"/>:
+          item.photoKey?<LoaderCircle className="spin" size={24} aria-label="Cargando foto"/>:
+          <span aria-hidden="true">{group.icon}</span>}
       </button>
       <span className="wish-tag">{purchased?<><CheckCircle2 size={15}/>Comprado</>:group.name}</span>
       <button className="wish-pencil" aria-label={'Editar '+name} onClick={edit}><Pencil size={16}/></button>
@@ -63,6 +69,11 @@ function Product({item,group,index,edit,change}:CardProps){
 export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],currency:string}){
   const data=useMemo(()=>readWishes(book.record.wishes),[book.record.wishes])
   const {groups,items}=data
+  const {signedIn}=useAccount()
+  const {photos,errors,retry}=usePhotos(items)
+  const preview=(item:Wish)=>item.photo??(item.photoKey?photos.get(item.photoKey):undefined)
+  const failed=(item:Wish)=>!!item.photoKey&&!item.photo&&errors.has(item.photoKey)
+  const missing=items.filter(i=>i.included&&!i.purchased&&i.photoKey&&!preview(i))
   const [groupId,choose]=useState('')
   const strip=useRef<HTMLDivElement>(null)
   useEffect(()=>{
@@ -76,9 +87,34 @@ export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],c
   const [filter,show]=useState<Filter>('Todos')
   const [query,search]=useState('')
   const [dialog,open]=useState<Modal>()
+  const [pasting,reading]=useState(false)
+  const [pasteError,pasteFailed]=useState('')
   const [error,fail]=useState('')
   const [hint,notice]=useState('')
   const [undo,remember]=useState<Wish>()
+  useEffect(()=>{
+    if(dialog)return
+    function paste(event:ClipboardEvent){
+      if(event.defaultPrevented||document.querySelector('dialog[open]'))return
+      const initial=pastedPhoto(event,pasteFailed)
+      if(initial){
+        pasteFailed('')
+        open({type:'item',initial})
+      }
+    }
+    document.addEventListener('paste',paste)
+    return ()=>document.removeEventListener('paste',paste)
+  },[dialog])
+  async function paste(){
+    reading(true)
+    pasteFailed('')
+    try{
+      const initial=await clipboardPhoto()
+      if(!document.querySelector('dialog[open]'))open({type:'item',initial})
+    }catch(e){
+      pasteFailed(e instanceof Error?e.message:'No se pudo pegar la foto.')
+    }finally{reading(false)}
+  }
   const count=items.filter(i=>i.included&&!i.purchased).length
   const group=groups.find(g=>g.id===groupId)
   const scoped=items.filter(i=>!group||i.groupId===group.id)
@@ -88,10 +124,11 @@ export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],c
   const total=pendingTotal(results)
   function reset(){search('');show('Todos')}
   function select(id:string){choose(id);reset();notice('');remember(undefined)}
-  function close(){open(undefined);fail('')}
+  function close(){open(undefined);fail('');pasteFailed('')}
   function save(next:Wishes,goTo?:string){
-    if(!canSaveWishes(next,book.record.wishes,book.record,plans)){
-      fail('No hay espacio suficiente. Prueba a guardar el producto sin foto o quita una foto anterior.')
+    if(!canSaveWishes(next,data,book.record,plans,signedIn)){
+      fail(signedIn?'Tu cuenta está cerca del límite. Acorta las notas o elimina deseos que ya no necesites.':
+        'No hay espacio suficiente. Prueba a guardar el producto sin foto o quita una foto anterior.')
       return false
     }
     book.saveWishes(next)
@@ -108,20 +145,35 @@ export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],c
     }
   }
   function image(){
-    if(count)return open({type:'image'})
+    if(missing.length)return
+    if(count)return open({type:'image',list:selectedWishes(data,photos)})
     select('')
     notice('Marca el corazón de los productos que quieras incluir y pulsa «Crear imagen».')
   }
   const add=()=>open({type:'item'})
   return <div className="wishes">
     <div className="intro">
-      <div><h1>Lista de deseos</h1><p>Guarda lo que te gustaría comprar y marca con un corazón lo que va en tu wishlist.</p></div>
+      <div>
+        <h1>Lista de deseos</h1>
+        <p>Marca con un corazón lo que va en tu wishlist.</p>
+        <small className="wish-paste-tip">Para agregar un deseo, pega una foto con Ctrl + V o ⌘ + V.</small>
+      </div>
       <div className="wish-tools">
-        {items.length>0&&<button className="btn outline" aria-label="Crear imagen" onClick={image}>
+        {items.length>0&&<button className="btn outline" aria-label="Crear imagen" disabled={missing.length>0} onClick={image}>
           <ImageDown size={18}/>Crear imagen{count>0&&<span>{count}</span>}</button>}
+        <button className="btn subtle" onClick={paste} disabled={pasting} aria-label="Pegar foto">
+          {pasting?<LoaderCircle className="spin" size={17}/>:<ClipboardPaste size={17}/>}Pegar foto</button>
         <button className="btn primary" onClick={add}><Plus size={19}/>Agregar deseo</button>
       </div>
     </div>
+    {pasteError&&<div className="wish-notice" role="alert">{pasteError}
+      <button className="icon-button" aria-label="Cerrar aviso" onClick={()=>pasteFailed('')}><X size={17}/></button></div>}
+    {items.some(failed)?<div className="wish-notice" role="alert">
+      {missing.some(failed)?'No se cargaron todas las fotos de tu wishlist. Reintenta antes de crear la imagen.':'Algunas fotos no se pudieron cargar.'}
+      <button className="text-button" onClick={retry}>Reintentar fotos</button>
+    </div>:missing.length>0&&<div className="wish-notice" role="status">
+      <LoaderCircle className="spin" size={17}/>Cargando las fotos de tu wishlist…
+    </div>}
     {book.warning&&<p className="wish-error" role="alert">No se pudo guardar en este navegador. Revisa el espacio disponible.</p>}
     <div className="wish-group-title">
       <h2>Grupos</h2>
@@ -162,7 +214,7 @@ export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],c
     {results.length>0?<div className="wish-list">
       {results.map(item=>{
         const index=groups.findIndex(g=>g.id===item.groupId)
-        return <Product key={item.id} {...{item,index}} group={groups[index]} edit={()=>open({type:'item',item})}
+        return <Product key={item.id} {...{item,index}} preview={preview(item)} failed={failed(item)} group={groups[index]} edit={()=>open({type:'item',item})}
           change={next=>change(item,next)}/>
       })}
     </div>:<section className="wish-empty panel">
@@ -173,7 +225,8 @@ export function WishList({book,plans,currency}:{book:BudgetState,plans:Saved[],c
         <button className="btn subtle" onClick={add}><Plus size={17}/>{group?'Agregar a este grupo':'Agregar mi primer deseo'}</button>}
     </section>}
     {dialog?.type==='group'&&<GroupEditor {...{data,close,save,error}} group={dialog.group}/>}
-    {dialog?.type==='item'&&<ProductEditor {...{data,close,save,error,groupId,currency}} item={dialog.item}/>}
-    {dialog?.type==='image'&&<Share data={data} close={close}/>}
+    {dialog?.type==='item'&&<ProductEditor {...{data,close,save,error,groupId,currency,signedIn,photos,errors}}
+      item={dialog.item} initial={dialog.initial}/>}
+    {dialog?.type==='image'&&<Share list={dialog.list} close={close}/>}
   </div>
 }

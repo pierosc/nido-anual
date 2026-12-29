@@ -34,6 +34,9 @@
 .wish-photo-zone .icon-button {height:38px;width:38px;color:var(--muted)}
 .wish-photo-zone .icon-button:hover {color:#ba3743;background:#ffebed}
 .wish-photo-error {display:block;margin-top:6px;font-size:.85rem;color:#ad303f}
+.wish-photo-tools {display:flex;align-items:center;gap:4px 13px;flex-wrap:wrap;margin-top:5px}
+.wish-photo-tools .text-button {min-height:32px;gap:5px;font-size:.85rem}
+.wish-photo-tools small {color:var(--muted);font-size:.8rem;line-height:1.4}
 @media(max-width:420px) {
   .wish-photo-zone {padding-right:4px}
   .wish-photo-open {font-size:.87rem;padding:9px 5px 9px 9px;gap:9px}

@@ -6,6 +6,7 @@ import type { Book } from './useBook'
 import type { Saved } from './model'
 import { Dialog } from './controls'
 import { NetworkProvider } from './Network'
+import { photoSync, type PhotoKey } from './wishes/sync'
 import '../app/account.css'
 
 export type AccountData = {
@@ -18,6 +19,7 @@ type Account = {
   userId: string | null
   ready: boolean
   data: AccountData | null
+  loadPhoto: (key: string, signal: AbortSignal) => Promise<string>
   save: (data: AccountData) => void
 }
 type SyncStatus = 'saved' | 'saving' | 'error' | 'conflict'
@@ -27,6 +29,7 @@ type Session = { user: { id: string }, getToken: () => Promise<string | null> }
 
 const guest: Account = {
   signedIn: false, userId: null, ready: true, data: null, save: () => {},
+  loadPhoto: async () => { throw new Error('Inicia sesión para cargar tus fotos.') },
 }
 const AccountContext = createContext<Account>(guest)
 const SyncContext = createContext<SyncActions | null>(null)
@@ -76,8 +79,9 @@ async function stateRequest(session: Session, lifetime: AbortSignal, body?: stri
   const token = await session.getToken()
   if (!token) throw new Error('Sesión caducada.')
   lifetime.throwIfAborted()
-  const signal = AbortSignal.any([lifetime, AbortSignal.timeout(18000)])
-  const response = await fetch(api + '/state', {
+  const uploading = body?.includes('"photo":"data:image/')
+  const signal = AbortSignal.any([lifetime, AbortSignal.timeout(uploading ? 90000 : 18000)])
+  const response = await fetch(api + (uploading ? '/state?photos=1' : '/state'), {
     method: body ? 'PUT' : 'GET', body, signal,
     cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
     headers: {
@@ -92,7 +96,7 @@ async function stateRequest(session: Session, lifetime: AbortSignal, body?: stri
     throw new Error('Revisión inválida.')
   if (!body && result.data !== null && (!result.data?.book?.years || !Array.isArray(result.data?.plans)))
     throw new Error('Presupuesto inválido.')
-  return result as { revision: number, data: AccountData | null }
+  return result as { revision: number, data: AccountData | null, photoKeys?: PhotoKey[] }
 }
 
 // Cada sesión tiene una sola escritura en vuelo. Mientras esta se resuelve,
@@ -102,6 +106,7 @@ function createQueue(session: Session, lifetime: AbortSignal, report: (status: S
   let pending: AccountData | null = null
   let running = false
   let blocked = false
+  const photos = photoSync()
 
   async function flush() {
     if (running || blocked || lifetime.aborted || !pending) return
@@ -110,10 +115,11 @@ function createQueue(session: Session, lifetime: AbortSignal, report: (status: S
     try {
       while (pending && !lifetime.aborted) {
         const snapshot: AccountData = pending
-        const result = await stateRequest(session, lifetime, JSON.stringify({revision, data:snapshot}))
+        const result = await stateRequest(session, lifetime, JSON.stringify({revision, data:photos.serialize(snapshot)}))
         if (lifetime.aborted) return
         if (result.revision <= revision) throw conflict
         revision = result.revision
+        photos.confirm(snapshot.book.wishes?.items,result.photoKeys)
         if (pending === snapshot) pending = null
       }
       if (!lifetime.aborted) report('saved')
@@ -131,6 +137,12 @@ function createQueue(session: Session, lifetime: AbortSignal, report: (status: S
     async load() {
       const result = await stateRequest(session, lifetime)
       revision = result.revision
+      // Migrar las miniaturas antiguas con la misma protección de versiones y reintentos.
+      const items = result.data?.book.wishes?.items
+      if (Array.isArray(items) && items.some(item=>item?.photo)) {
+        pending = result.data
+        void flush()
+      }
       return result.data
     },
     save(data: AccountData) {
@@ -153,6 +165,33 @@ function SignedAccount({session, reload, children}: Child & {session: Session, r
   const [status, report] = useState<SyncStatus>('saved')
   const queue = useRef<ReturnType<typeof createQueue> | null>(null)
   const save = useCallback((data: AccountData) => queue.current?.save(data), [])
+  const [cache] = useState(()=>new Map<string,string>())
+  const loadPhoto = useCallback(async (key:string, signal:AbortSignal) => {
+    if (!api || !/^[a-f0-9-]{36}$/.test(key)) throw new Error('Foto desconocida.')
+    const cached = cache.get(key)
+    if (cached) return cached
+    const token = await identity.getToken()
+    if (!token) throw new Error('Vuelve a iniciar sesión.')
+    const response = await fetch(api + '/photos/' + key, {
+      headers:{Authorization:'Bearer '+token},
+      cache:'no-store', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer',
+      signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),
+    })
+    if (!response.ok) throw new Error('No se pudo cargar la foto.')
+    const blob = await response.blob()
+    if (!['image/webp','image/jpeg','image/png'].includes(blob.type) || !blob.size || blob.size>140*1024)
+      throw new Error('Foto inválida.')
+    const image = await new Promise<string>((resolve,reject)=>{
+      const reader = new FileReader()
+      reader.onload = ()=>resolve(String(reader.result))
+      reader.onerror = ()=>reject(reader.error)
+      reader.readAsDataURL(blob)
+    })
+    signal.throwIfAborted()
+    if (cache.size>=100) cache.delete(cache.keys().next().value!)
+    cache.set(key,image)
+    return image
+  }, [identity,cache])
   const network = useCallback(async (path:string, body?:object, signal?:AbortSignal) => {
     if (!api) throw new Error('Falta configurar la API.')
     const token = await identity.getToken()
@@ -199,7 +238,7 @@ function SignedAccount({session, reload, children}: Child & {session: Session, r
     </div>
   </main>
   if (loaded === undefined) return <Loading>Cargando tu presupuesto…</Loading>
-  return <AccountContext.Provider value={{signedIn:true, ready:true, userId:identity.user.id, data:loaded, save}}>
+  return <AccountContext.Provider value={{signedIn:true, ready:true, userId:identity.user.id, data:loaded, save, loadPhoto}}>
     <SyncContext.Provider value={{status,reload,retry:()=>queue.current?.retry()}}>
       <NetworkProvider request={network} synced={status==='saved'}>{children}</NetworkProvider>
     </SyncContext.Provider>

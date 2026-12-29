@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@neon/functions": "^0.12.1",
+    "aws4fetch": "^1.0.20",
     "cheerio": "^1.2.0",
     "ipaddr.js": "^2.5.0",
     "jose": "^6.3.1",

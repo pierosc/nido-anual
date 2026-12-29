@@ -77,6 +77,121 @@ test('aislamiento por cuenta, alta y actualizaciones simultáneas sobre PostgreS
   assert.deepEqual(await (await send('GET','/state',ana)).json(),{revision:2,data})
 })
 
+const webp='data:image/webp;base64,UklGRkQAAABXRUJQVlA4WAoAAAAQAAAAAQAAAQAAQUxQSAUAAAAAAAAAAABWUDggGAAAADABAJ0BKgIAAgABQCYlpAADcAD+/TZoAA=='
+const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAADUlEQVR4AWJigAI4AwAAAP//Y0HangAAAAZJREFUAwAASAAFuIFDmQAAAABJRU5ErkJggg=='
+function photoApi(){
+  const files=new Map()
+  const photos={
+    async check(){},
+    async put(user,file){files.set(user+'/'+file.key,file)},
+    async get(user,key){return files.get(user+'/'+key)},
+    async remove(user,key){files.delete(user+'/'+key)},
+  }
+  const handler=makeApi({db,origin,identify:verify,photos})
+  return {
+    files,photos,
+    get:(token,key)=>send('GET','/photos/'+key,token,undefined,handler),
+    save:(token,revision,items)=>send('PUT','/state?photos=1',token,{
+      revision,data:{...data,book:{...data.book,wishes:{groups:[],items}}},
+    },handler),
+  }
+}
+
+test('guarda solo la clave en PostgreSQL y entrega la imagen únicamente a su propietario',async()=>{
+  const {files,save,get}=photoApi()
+  const user='user_photos_owner', owner=await signed(user), other=await signed('user_photos_other')
+  const saved=await save(owner,0,[{id:'a',name:'Cámara',photo:webp}])
+  assert.equal(saved.status,200)
+  const result=await saved.json()
+  const key=result.photoKeys[0].key
+  assert.deepEqual(result,{revision:1,photoKeys:[{id:'a',key}]})
+  assert.deepEqual([...files.keys()],[user+'/'+key])
+  const {rows}=await db.query('SELECT data FROM public.nido_accounts WHERE clerk_id=$1',[user])
+  assert.deepEqual(rows[0].data.book.wishes.items,[{id:'a',name:'Cámara',photoKey:key}])
+  assert.equal((await get(null,key)).status,401)
+  assert.equal((await get(other,key+'?clerk_id='+user)).status,404)
+  assert.equal((await get(owner,'invalid')).status,404)
+  assert.equal((await save(other,0,[{id:'b',photoKey:key}])).status,400)
+  const image=await get(owner,key)
+  assert.equal(image.status,200)
+  assert.equal(image.headers.get('Content-Type'),'image/webp')
+  assert.equal(image.headers.get('Cache-Control'),'private, no-store')
+  assert.equal(image.headers.get('X-Content-Type-Options'),'nosniff')
+  assert.match(image.headers.get('Content-Security-Policy'),/sandbox/)
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()),Buffer.from(webp.split(',')[1],'base64'))
+})
+
+test('retira las fotos reemplazadas o eliminadas solo al desaparecer su última referencia',async()=>{
+  const {files,save,get}=photoApi()
+  const owner=await signed('user_photos_remove')
+  const initial=await (await save(owner,0,[{id:'a',photo:webp},{id:'b',photo:webp}])).json()
+  const first=initial.photoKeys[0].key
+  assert.equal(initial.photoKeys[1].key,first)
+  assert.equal(files.size,1)
+  const updated=await (await save(owner,1,[{id:'a',photoKey:first,photo:png},{id:'b',photoKey:first}])).json()
+  const second=updated.photoKeys[0].key
+  assert.notEqual(first,second)
+  assert.equal(files.size,2)
+  assert.equal((await get(owner,second)).headers.get('Content-Type'),'image/png')
+  assert.equal((await save(owner,2,[{id:'a',photoKey:second}])).status,200)
+  assert.equal((await get(owner,first)).status,404)
+  assert.equal((await get(owner,second)).status,200)
+  const replaced=await save(owner,3,[{id:'a',photoKey:second,photo:webp}])
+  assert.equal(replaced.status,200)
+  assert.equal((await get(owner,second)).status,404)
+  assert.equal(files.size,1)
+  assert.deepEqual(await (await save(owner,4,[])).json(),{revision:5})
+  assert.equal(files.size,0)
+})
+
+test('si falla una subida, descarta el lote nuevo y conserva la revisión y la foto anteriores',async()=>{
+  const {files,photos,save}=photoApi()
+  const user='user_photos_failure', owner=await signed(user)
+  const initial=await (await save(owner,0,[{id:'a',photo:webp}])).json()
+  const first=initial.photoKeys[0].key
+  const put=photos.put
+  photos.put=async(user,file)=>{
+    await put(user,file)
+    if(file.type==='image/png')throw new Error('detalle interno')
+  }
+  const failed=await save(owner,1,[{id:'a',photo:png},{id:'b',photo:webp}])
+  assert.equal(failed.status,503)
+  assert.doesNotMatch(await failed.text(),/detalle interno/)
+  assert.deepEqual([...files.keys()],[user+'/'+first])
+  const persisted=await (await send('GET','/state',owner)).json()
+  assert.equal(persisted.revision,1)
+  assert.deepEqual(persisted.data.book.wishes.items,[{id:'a',photoKey:first}])
+})
+
+test('dos sesiones reemplazan la misma foto y el conflicto solo retira la subida perdedora',async()=>{
+  const {files,photos,save,get}=photoApi()
+  const user='user_photos_race', owner=await signed(user)
+  assert.equal((await save(owner,0,[{id:'a',photo:webp}])).status,200)
+  const uploaded=Promise.withResolvers(), resume=Promise.withResolvers()
+  const put=photos.put
+  photos.put=async(user,file)=>{
+    await put(user,file)
+    if(file.type==='image/png'){
+      uploaded.resolve()
+      await resume.promise
+    }
+  }
+  const delayed=save(owner,1,[{id:'a',photo:png}])
+  let winner
+  try{
+    await Promise.race([uploaded.promise,delayed.then(()=>assert.fail('La sesión debe esperar la subida'))])
+    winner=await (await save(owner,1,[{id:'a',photo:webp}])).json()
+    assert.equal(winner.revision,2)
+  }finally{resume.resolve()}
+  assert.equal((await delayed).status,409)
+  const key=winner.photoKeys[0].key
+  assert.deepEqual([...files.keys()],[user+'/'+key])
+  assert.equal((await get(owner,key)).status,200)
+  const persisted=await (await send('GET','/state',owner)).json()
+  assert.equal(persisted.revision,2)
+  assert.deepEqual(persisted.data.book.wishes.items,[{id:'a',photoKey:key}])
+})
+
 test('guarda y recupera periodos de gastos mensuales junto con los movimientos anteriores',async()=>{
   const token=await signed('user_monthly')
   const payload=structuredClone(data)

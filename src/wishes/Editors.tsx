@@ -60,14 +60,20 @@ export function GroupEditor({data,group,close,save,error}:Props&{group?:WishGrou
   </Dialog>
 }
 
-export function ProductEditor({data,item,groupId,currency,close,save,error}:Props&{item?:Wish,groupId:string,currency:string}){
+type ProductProps=Props&{
+  item?:Wish,groupId:string,currency:string,signedIn:boolean,initial?:Blob,
+  photos:ReadonlyMap<string,string>,errors:ReadonlySet<string>
+}
+export function ProductEditor({data,item,groupId,currency,close,save,error,signedIn,initial,photos,errors}:ProductProps){
   const [draft,update]=useState<Wish>(()=>item??{
     id:crypto.randomUUID(),groupId:groupId||data.groups[0].id,name:'',price:0,currency,included:false,purchased:false
   })
   const [group,newGroup]=useState<WishGroup>()
   const [message,fail]=useState('')
   const [removing,ask]=useState(false)
-  const [busy,wait]=useState(false)
+  const [busy,wait]=useState(!!initial)
+  const preview=draft.photo??(draft.photoKey?photos.get(draft.photoKey):undefined)
+  const remote=!preview&&draft.photoKey?(errors.has(draft.photoKey)?'error':'loading'):undefined
   function patch(changes:Partial<Wish>){update(prev=>({...prev,...changes}));fail('')}
   function submit(e:FormEvent){
     e.preventDefault()
@@ -109,7 +115,8 @@ export function ProductEditor({data,item,groupId,currency,close,save,error}:Prop
         <div><label>Moneda</label><Choice label="Moneda del producto" className="control" value={draft.currency}
           options={currencyList.map(c=>[c,c])} onSelect={currency=>patch({currency})}/></div>
       </div>
-      <PhotoInput value={draft.photo} onChange={photo=>patch({photo})} onBusy={wait}/>
+      <PhotoInput value={preview} remote={remote} initial={initial} signedIn={signedIn}
+        onChange={photo=>patch({photo,photoKey:undefined})} onBusy={wait}/>
       <label>Enlace de la tienda <span>Opcional</span>
         <div className="control"><Link2 size={18}/><input inputMode="url" maxLength={2048} placeholder="https://…" value={draft.url??''} onChange={e=>patch({url:e.target.value})}/></div>
       </label>

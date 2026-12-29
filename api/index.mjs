@@ -5,6 +5,8 @@ import { importListing, publicUrl } from './import.mjs'
 import { validUpdate } from './validation.mjs'
 import { HttpError, readJson } from './http.mjs'
 import { makeSocial } from './social.mjs'
+import { objectStorage } from './storage.mjs'
+import { preparePhotos, validKey } from './photos.mjs'
 
 const defaultOrigin='https://pierosc.github.io'
 const allowedOrigin=process.env.ALLOWED_ORIGIN||defaultOrigin
@@ -55,9 +57,7 @@ async function loadState(db,user){
   return rows[0]||{revision:0,data:null}
 }
 
-async function putState(db,user,update){
-  if(!validUpdate(update))throw new HttpError(400,'Revisa los datos del presupuesto y de tus planes.')
-  const {data,revision}=update
+async function writeState(db,user,data,revision){
   // Primera escritura y actualizaciones usan comparaciones atómicas.
   const result=revision===0
     ?await db.query('INSERT INTO public.nido_accounts(clerk_id,data) VALUES ($1,$2::jsonb) ON CONFLICT (clerk_id) DO NOTHING RETURNING revision',[user,JSON.stringify(data)])
@@ -66,12 +66,60 @@ async function putState(db,user,update){
   return result.rows[0]
 }
 
+// No se retiran fotos antiguas hasta que PostgreSQL confirme el reemplazo.
+// Las claves recién generadas no se comparten con otras escrituras en vuelo.
+async function batches(values,run){
+  for(let i=0;i<values.length;i+=4){
+    const batch=await Promise.allSettled(values.slice(i,i+4).map(run))
+    const failed=batch.find(r=>r.status==='rejected')
+    if(failed)throw failed.reason
+  }
+}
+
+async function putState(db,user,update,photos){
+  if(!validUpdate(update))throw new HttpError(400,'Revisa los datos del presupuesto y de tus planes.')
+  const previous=update.revision?(await db.query(
+    "SELECT revision, data#>'{book,wishes}' AS wishes FROM public.nido_accounts WHERE clerk_id = $1",[user]
+  )).rows[0]:{revision:0}
+  if(previous?.revision!==update.revision)throw new HttpError(409,'Hay cambios en otra sesión. Recarga antes de guardar.')
+  // Una versión anterior de la app puede enviar solo el presupuesto y las metas.
+  if(previous.wishes&&!Object.hasOwn(update.data.book,'wishes'))update.data.book.wishes=previous.wishes
+  const {data,uploads,removed,keys}=preparePhotos({book:{wishes:previous.wishes}},update.data)
+  if(Buffer.byteLength(JSON.stringify(data))>1024*1024)throw new HttpError(413,'La información supera el tamaño permitido.')
+  const created=[]
+  async function cleanup(obsolete){
+    await batches(obsolete,async key=>{
+      try{await photos.remove(user,key)}
+      catch{console.warn('No se pudo retirar un archivo de la lista de deseos.')}
+    })
+  }
+  try{
+    await batches(uploads,async file=>{
+      created.push(file.key)
+      await photos.put(user,file)
+    })
+  }catch{
+    await cleanup(created)
+    throw new HttpError(503,'No se pudieron guardar las fotos. Vuelve a intentarlo.')
+  }
+  let result
+  try{result=await writeState(db,user,data,update.revision)}
+  catch(error){
+    // Un fallo de conexión puede ocurrir después de confirmar la escritura.
+    // Solo limpiar si sabemos que la operación no se confirmó.
+    if(error instanceof HttpError&&error.code===409)await cleanup(created)
+    throw error
+  }
+  await cleanup(removed)
+  return keys.length?{...result,photoKeys:keys}:result
+}
+
 export function makeApi({
-  db=pool,origin=allowedOrigin,identify=clerkVerifier(issuer,origin),readListing=importListing,
+  db=pool,origin=allowedOrigin,identify=clerkVerifier(issuer,origin),readListing=importListing,photos=objectStorage(),
 }={}){
   const runImport=importQuota()
   const social=makeSocial(db,identify)
-  let lastCheck=0,checking
+  let lastCheck=0,checking,lastStorageCheck=0,checkingStorage
   return {async fetch(request){
     const from=request.headers.get('origin')
     const headers=new Headers({
@@ -87,12 +135,19 @@ export function makeApi({
         headers.set('Access-Control-Max-Age','600')
         return new Response(null,{status:204,headers})
       }
-      const path=new URL(request.url).pathname
+      const {pathname:path,searchParams}=new URL(request.url)
       if(path==='/health'&&request.method==='GET'){
         if(Date.now()-lastCheck>30000){
           checking??=db.query('SELECT revision FROM public.nido_accounts LIMIT 0')
             .then(()=>{lastCheck=Date.now()}).finally(()=>{checking=undefined})
           await checking
+        }
+        if(searchParams.has('storage')){
+          if(Date.now()-lastStorageCheck>60000){
+            checkingStorage??=photos.check().then(()=>{lastStorageCheck=Date.now()}).finally(()=>{checkingStorage=undefined})
+            await checkingStorage
+          }
+          return json({ok:true,storage:true})
         }
         return json({ok:true})
       }
@@ -111,10 +166,23 @@ export function makeApi({
           return json({error:'No se pudo leer el anuncio. Pega su texto o escribe el precio.'},status)
         }
       }
+      if(path.startsWith('/photos/')&&request.method==='GET'){
+        const user=await identify(request)
+        const key=path.slice('/photos/'.length)
+        if(!validKey(key))return json({error:'Foto desconocida.'},404)
+        const file=await photos.get(user,key)
+        if(!file)return json({error:'Foto desconocida.'},404)
+        headers.set('Content-Type',file.type)
+        headers.set('Cache-Control','private, no-store')
+        headers.set('Content-Security-Policy',"default-src 'none'; sandbox")
+        return new Response(file.bytes,{headers})
+      }
       if(path==='/state'&&['GET','PUT'].includes(request.method)){
         const user=await identify(request)
         if(request.method==='GET')return json(await loadState(db,user))
-        return json(await putState(db,user,await readJson(request,1024*1024)))
+        // Margen en tránsito para las imágenes. El JSON persistido conserva su límite de 1 MiB.
+        const limit=searchParams.get('photos')==='1'?3:1
+        return json(await putState(db,user,await readJson(request,limit*1024*1024),photos))
       }
       if(social.has(path))return json(await social.handle(path,request))
       if(['/health','/import','/state'].includes(path))return json({error:'Método no permitido.'},405)

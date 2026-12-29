@@ -36,7 +36,11 @@ Nido organiza los ingresos y gastos de una o varias personas por año. Permite d
 
 ## Lista de deseos
 
-En **Deseos** guarda productos que comprarías más adelante. Crea grupos, edita sus nombres e íconos con el lápiz o traslada sus productos al eliminar un grupo. Puedes añadir una foto JPG, PNG o WebP, el precio, la moneda, un enlace y notas. La foto se reduce en el navegador a una miniatura sin los metadatos originales. Si la cuenta se acerca al límite de tamaño, Nido avisa antes de añadir más datos.
+En **Deseos** guarda productos que comprarías más adelante. Crea grupos, edita sus nombres e íconos con el lápiz o traslada sus productos al eliminar un grupo. Puedes añadir el precio, la moneda, un enlace y notas.
+
+Copia una imagen y pulsa **Ctrl + V** o **⌘ + V** en **Deseos** para abrir una ficha con la foto. Al editar un producto, pega la imagen para reemplazar la anterior. También puedes usar **Pegar foto**, arrastrar un archivo o elegirlo desde tu dispositivo. Se admiten imágenes JPG, PNG y WebP de hasta 20 MB. El navegador reduce la foto y descarta los metadatos originales.
+
+Al guardar el producto con sesión iniciada, la foto se sube a un espacio privado en [Neon Object Storage](https://neon.com/object-storage). En la ficha queda una referencia. Las miniaturas que tu cuenta guardaba dentro del presupuesto se migran automáticamente al cargar la cuenta. Como invitado, las fotos quedan únicamente en ese navegador.
 
 Marca los corazones y pulsa **Crear imagen** para ver la selección de todos los grupos. El título es editable. Los precios se ocultan de forma predeterminada, y los enlaces y las notas quedan fuera de la imagen. La descarga es un PNG de 1080 px de ancho por cada página de hasta seis deseos. Si el navegador permite compartir archivos, también aparece **Compartir**.
 

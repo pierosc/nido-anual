@@ -2,7 +2,7 @@ import { currencyList, money } from '../model.ts'
 
 export type WishGroup={id:string,name:string,icon:string}
 export type Wish={
-  id:string,groupId:string,name:string,price:number,currency:string,photo?:string,url?:string,note?:string,
+  id:string,groupId:string,name:string,price:number,currency:string,photo?:string,photoKey?:string,url?:string,note?:string,
   included:boolean,purchased:boolean
 }
 export type Wishes={groups:WishGroup[],items:Wish[],currency?:string}
@@ -26,6 +26,14 @@ export function productLink(raw?:string){
   }catch{return ''}
 }
 
+function readPhoto({photo,photoKey}:Wish){
+  if(typeof photo==='string'&&/^data:image\/(?:webp|jpeg|png);base64,[a-z0-9+/=]+$/i.test(photo)){
+    return {photo,photoKey:undefined}
+  }
+  const valid=typeof photoKey==='string'&&/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(photoKey)
+  return {photo:undefined,photoKey:valid?photoKey.toLowerCase():undefined}
+}
+
 export function readWishes(data?:Wishes):Wishes{
   if(!Array.isArray(data?.groups)||!Array.isArray(data.items))return defaults
   const ids=new Set<string>()
@@ -44,7 +52,7 @@ export function readWishes(data?:Wishes):Wishes{
     ...i,groupId:ids.has(i.groupId)?i.groupId:groups[0].id,
     price:Number.isFinite(i.price)&&i.price>0?i.price:0,
     currency:currencyList.includes(i.currency)?i.currency:'PEN',
-    photo:typeof i.photo==='string'&&/^data:image\/(?:webp|jpeg|png);base64,[a-z0-9+/=]+$/i.test(i.photo)?i.photo:undefined,
+    ...readPhoto(i),
     note:typeof i.note==='string'?i.note:undefined,url:typeof i.url==='string'?productLink(i.url)||undefined:undefined,
     included:!!i.included&&!i.purchased,purchased:!!i.purchased
   }))
@@ -63,9 +71,10 @@ export function removeGroup(data:Wishes,id:string,destination:string):Wishes{
   return {...data,groups,items:data.items.map(i=>i.groupId===id?{...i,groupId:destination}:i)}
 }
 
-export function selectedWishes(data:Wishes){
+export function selectedWishes(data:Wishes,photos?:ReadonlyMap<string,string>){
   return data.groups.flatMap(group=>data.items.filter(i=>i.groupId===group.id&&i.included&&!i.purchased)
-    .map(item=>({name:item.name,group:group.name,price:priceLabel(item),photo:item.photo,icon:group.icon})))
+    .map(item=>({name:item.name,group:group.name,price:priceLabel(item),
+      photo:item.photo??(item.photoKey?photos?.get(item.photoKey):undefined),icon:group.icon})))
 }
 
 export function priceLabel({price,currency}:Pick<Wish,'price'|'currency'>){
@@ -79,9 +88,12 @@ export function pendingTotal(items:Wish[]){
   return Array.from(totals,([currency,value])=>priceLabel({currency,price:value/100})).join(' + ')
 }
 
-// El estado de la cuenta viaja como una única solicitud. Conserva espacio para futuros movimientos.
-export function canSaveWishes(next:Wishes,previous:Wishes|undefined,book:object,plans:unknown[]){
+// Calcula el tamaño persistente. En una cuenta solo queda la referencia a cada foto.
+export function canSaveWishes(next:Wishes,previous:Wishes|undefined,book:object,plans:unknown[],signedIn=false){
   const size=(value:unknown)=>new TextEncoder().encode(JSON.stringify(value)).length
-  if(previous&&size(next)<=size(previous))return true
-  return size({revision:2147483647,data:{book:{...book,wishes:next},plans}})<=900*1024
+  const stored=(list:Wishes)=>signedIn?{...list,items:list.items.map(i=>i.photo
+    ? {...i,photo:undefined,photoKey:'0'.repeat(36)}:i)}:list
+  const wishes=stored(next)
+  if(previous&&size(wishes)<=size(stored(previous)))return true
+  return size({revision:2147483647,data:{book:{...book,wishes},plans}})<=900*1024
 }

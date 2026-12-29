@@ -1,17 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, Download, Heart, LoaderCircle, Share2 } from 'lucide-react'
 import { Dialog } from '../controls'
-import {selectedWishes,type Wishes} from './list'
+import type {selectedWishes} from './list'
 
 type Page={file:File,src:string}
-export function Share({data,close}:{data:Wishes,close:()=>void}){
+export function Share({list,close}:{list:ReturnType<typeof selectedWishes>,close:()=>void}){
   const [title,rename]=useState('Mi wishlist')
   const [prices,show]=useState(false)
   const [pages,display]=useState<Page[]>([])
   const [index,move]=useState(0)
   const [error,fail]=useState('')
   const [message,notify]=useState('')
-  const list=useMemo(()=>selectedWishes(data),[data])
   useEffect(()=>{
     let stop=false
     let result:Page[]=[]
