@@ -18,10 +18,20 @@ export type GoogleEvent=CalendarEvent & {
 // El primer y el último mes de la vista pueden incluir días del año contiguo.
 export const eventLimits={title:150,description:4000,location:300,events:500,minDate:'1001-01-01',maxDate:'9998-12-31'} as const
 
-export function newEvent(date:string):CalendarEvent{
+export function newEvent(date:string,now?:Date):CalendarEvent{
+  let start=date+'T09:00',end=date+'T10:00'
+  if(now&&dateKey(now)===date&&now.getHours()>=9){
+    // Al agendar para hoy, ofrece la próxima media hora sin cambiar de día.
+    const next=new Date(now)
+    next.setMinutes(now.getMinutes()<30?30:60,0,0)
+    if(dateKey(next)!==date)next.setTime(new Date(date+'T23:59').getTime())
+    start=localMinute(next)
+    next.setHours(next.getHours()+1)
+    end=localMinute(next)
+  }
   return {
     id:crypto.randomUUID().replaceAll('-',''),title:'',description:'',location:'',
-    start:date+'T09:00',end:date+'T10:00',allDay:false,
+    start,end,allDay:false,
   }
 }
 

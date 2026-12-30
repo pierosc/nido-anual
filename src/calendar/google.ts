@@ -13,6 +13,7 @@ type Entry={
   id:string,etag?:string,htmlLink?:string,status?:string,summary?:string,description?:string,location?:string,
   start?:GoogleDate,end?:GoogleDate,organizer?:{self?:boolean},creator?:{self?:boolean},attendees?:unknown[],
   attendeesOmitted?:boolean,recurrence?:string[],recurringEventId?:string,eventType?:string,locked?:boolean,endTimeUnspecified?:boolean,
+  visibility?:string,transparency?:string,reminders?:{useDefault?:boolean},
 }
 type Page={items?:Entry[],nextPageToken?:string}
 
@@ -137,6 +138,25 @@ function googleDate(key:string,allDay:boolean,changeType:boolean){
   }
 }
 
+// Si se perdió la respuesta de una creación, el mismo ID puede estar ya en
+// Google. Solo se acepta la cita esperada. Nunca se modifica la que encontramos.
+async function recoverCreation(token:string,event:CalendarEvent,signal:AbortSignal):Promise<GoogleEvent>{
+  const url=new URL(endpoint+'/'+encodeURIComponent(event.id))
+  url.searchParams.set('fields',fields+',visibility,transparency,reminders(useDefault)')
+  const item=await request<Entry>(token,url,signal)
+  const saved=parseEntry(item)
+  // Google puede omitir transparency cuando aplica su valor por defecto, opaque.
+  if(!saved||saved.readOnly||saved.id!==event.id||item.visibility!=='private'||
+    (item.transparency!==undefined&&item.transparency!=='opaque')||item.reminders?.useDefault===false||
+    item.summary!==event.title.trim()||(item.description??'')!==event.description||(item.location??'')!==event.location||
+    saved.allDay!==event.allDay||saved.start!==event.start||saved.end!==event.end)throw new CalendarError(409)
+  // El modelo de la vista trabaja en minutos. Contrastar también los instantes
+  // evita aceptar otros segundos o la segunda ocurrencia de una hora repetida.
+  if(!event.allDay&&(Date.parse(item.start?.dateTime??'')!==Date.parse(event.start)||
+    Date.parse(item.end?.dateTime??'')!==Date.parse(event.end)))throw new CalendarError(409)
+  return saved
+}
+
 export async function saveGoogleEvent(token:string,event:CalendarEvent,previous:GoogleEvent|undefined,signal:AbortSignal):Promise<GoogleEvent>{
   const problem=validateEvent(event)
   if(problem)throw new CalendarError(400,problem)
@@ -145,15 +165,22 @@ export async function saveGoogleEvent(token:string,event:CalendarEvent,previous:
   const url=previous?editableURL(previous):new URL(endpoint)
   url.searchParams.set('fields',fields)
   const changeType=!!previous&&previous.allDay!==event.allDay
-  const body:Record<string,unknown>={}
-  if(!previous)body.id=event.id
+  const body:Record<string,unknown>=previous?{}:{
+    id:event.id,visibility:'private',transparency:'opaque',reminders:{useDefault:true},
+  }
   if(event.title!==previous?.title)body.summary=event.title.trim()
   if(event.description!==previous?.description)body.description=event.description
   if(event.location!==previous?.location)body.location=event.location
   if(event.start!==previous?.start)body.start=googleDate(event.start,event.allDay,changeType)
   if(event.end!==previous?.end)body.end=googleDate(event.allDay?shiftDay(event.end,1):event.end,event.allDay,changeType)
   if(previous&&!Object.keys(body).length)return previous
-  const saved=await request<Entry>(token,url,signal,previous?'PATCH':'POST',body,previous?.etag)
+  let saved:Entry
+  try{
+    saved=await request<Entry>(token,url,signal,previous?'PATCH':'POST',body,previous?.etag)
+  }catch(error){
+    if(!previous&&error instanceof CalendarError&&error.status===409)return recoverCreation(token,event,signal)
+    throw error
+  }
   const result=parseEntry(saved)
   if(!result||result.id!==event.id)throw new CalendarError(502,'Actualiza el calendario para comprobar si se guardó el evento.')
   return result

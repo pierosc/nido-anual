@@ -5,7 +5,15 @@
 .agenda-buttons,.agenda-sync,.agenda-toolbar,.agenda-legend,.agenda-legend>*,.agenda-error {display:flex;align-items:center;gap:10px}
 .agenda-buttons .btn.outline {border-color:#d7e1f5}
 .agenda-buttons .btn {padding-inline:15px}
-.agenda .notice,.agenda-sync,.agenda-error {margin:0 0 16px}
+.agenda .notice,.agenda-sync,.agenda-error,.agenda-profile,.agenda-confirmation {margin:0 0 16px}
+.agenda-profile,.agenda-identity {background:#edf3ff;color:#22407f;border-radius:13px;padding:12px 16px;font-size:.92rem}
+.agenda-profile {display:flex;gap:12px;align-items:center}
+.agenda-profile>svg,.agenda-sync>svg {flex:none}
+.agenda-profile>div,.agenda-sync>div {min-width:0}
+.agenda-profile p {margin:0 0 0 auto;font-size:.89rem;color:inherit}
+.agenda-profile bdi,.agenda-sync bdi,.agenda-identity bdi {display:block;margin-top:2px;overflow-wrap:anywhere;font-size:.87rem}
+.agenda-confirmation {color:#186552;font-size:.9rem;font-weight:600}
+.agenda-access [role=alert] {overflow-wrap:anywhere}
 .agenda-sync,.agenda-error {border-radius:13px;padding:9px 15px;font-size:.88rem;color:#186552;background:#e3f6ef}
 .agenda-sync span {margin-left:auto}
 .agenda-sync .icon-button {color:inherit}
@@ -88,7 +96,11 @@
   .agenda-buttons .btn {flex:1;padding:0 10px;min-height:41px;font-size:.86rem;gap:5px}
   .agenda-sync {gap:6px;padding:8px 10px;flex-wrap:wrap;font-size:.82rem}
   .agenda-sync span {order:2;width:100%}
-  .agenda-sync strong {margin-right:auto}
+  .agenda-sync>div {margin-right:auto;flex:1}
+  .agenda-profile {flex-wrap:wrap;padding:11px 13px;gap:6px 10px}
+  .agenda-profile>div {flex:1}
+  .agenda-profile p {width:100%;font-size:.83rem}
+  .agenda-profile bdi,.agenda-sync bdi {font-size:.8rem}
   .agenda .agenda-month,.agenda .agenda-day {padding:14px}
   .agenda-toolbar h2 {font-size:1.07rem}
   .agenda-toolbar {margin-bottom:14px}

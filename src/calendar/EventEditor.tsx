@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { CalendarDays, Check, ExternalLink, House, LoaderCircle, Trash2, X } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, ExternalLink, House, LoaderCircle, LockKeyhole, Trash2, X } from 'lucide-react'
 import { eventLimits, localMinute, validateEvent, type CalendarEvent, type GoogleEvent } from './model'
 import { shiftDay } from '../routines/model'
 import '../../app/event-editor.css'
@@ -8,6 +8,9 @@ type Props={
   initial:CalendarEvent|GoogleEvent
   editing:boolean
   connected:boolean
+  accountEmail?:string
+  connect:()=>void
+  startInGoogle?:boolean
   busy:boolean
   error:string
   close:()=>void
@@ -61,17 +64,18 @@ function reschedule(draft:ReturnType<typeof fields>,change:{startDate:string}|{s
   return {...next,endDate,endTime}
 }
 
-export function EventEditor({initial,editing,connected,busy,error,close,save,remove}:Props){
+export function EventEditor({initial,editing,connected,accountEmail,connect,startInGoogle,busy,error,close,save,remove}:Props){
   const dialog=useRef<HTMLDialogElement>(null)
   const heading=useId()
   const remote='etag' in initial?initial:undefined
-  const [google,choose]=useState(editing?!!remote:connected)
+  const [google,choose]=useState(editing?!!remote:connected||!!startInGoogle)
   const [draft,setDraft]=useState(()=>fields(initial))
   const [message,fail]=useState('')
   const [confirm,ask]=useState(false)
-  const canCopy=editing&&!remote&&!connected&&!busy&&JSON.stringify(draft)===JSON.stringify(fields(initial))
+  const moving=editing&&!remote&&google
+  const canCopy=editing&&!google&&!connected&&!busy&&JSON.stringify(draft)===JSON.stringify(fields(initial))
   const locked=google&&(!connected||remote?.readOnly)
-  const calendar=google?'Google Calendar':'Nido'
+  const action=moving?'Mover a Google Calendar':editing?'Guardar cambios':'Guardar evento'
   const title=confirm?'¿Eliminar este evento?':!editing?'Nuevo evento':remote?.readOnly?'Detalles del evento':'Editar evento'
   useEffect(()=>{
     const node=dialog.current!
@@ -118,16 +122,26 @@ export function EventEditor({initial,editing,connected,busy,error,close,save,rem
           <button type="button" className="btn danger" disabled={busy||locked} onClick={remove}>{busy?'Eliminando…':'Eliminar'}</button>
         </div>
       </div>:<form onSubmit={submit}>
-        {!editing&&(connected||google)?<div className="event-destination" role="group" aria-label="Guardar en">
-          <button type="button" aria-pressed={google} disabled={busy||!connected} onClick={()=>choose(true)}>
-            <CalendarDays size={17}/>Google Calendar
-          </button>
-          <button type="button" aria-pressed={!google} disabled={busy} onClick={()=>choose(false)}><House size={17}/>Nido</button>
-        </div>:<div className="event-origin">
-          {google?<CalendarDays size={17}/>:<House size={17}/>}
-          {editing?calendar:'Se guardará solo en Nido.'}{link}
+        {remote?<div className="event-origin">
+          <CalendarDays size={17}/>Google Calendar{link}
+        </div>:<div className="event-calendar">
+          <div className="event-destination" role="group" aria-label="Guardar en">
+            <button type="button" aria-pressed={google} disabled={busy} onClick={()=>choose(true)}>
+              <CalendarDays size={17}/>Google Calendar
+            </button>
+            <button type="button" aria-pressed={!google} disabled={busy} onClick={()=>choose(false)}><House size={17}/>Nido</button>
+          </div>
+          {google?<div className="event-google">
+            <div role="status">
+              <strong><LockKeyhole size={15}/>Calendario principal {accountEmail&&<bdi>{accountEmail}</bdi>}</strong>
+              <p>Cita privada sin invitados. Google marcará ese horario como ocupado y usará tus recordatorios predeterminados.</p>
+            </div>
+            {disconnected&&<button type="button" className="btn outline" disabled={busy} onClick={connect}>
+              Conectar Google Calendar <ArrowRight size={16}/>
+            </button>}
+          </div>:<small>{editing?'Elige Google Calendar para mover esta cita.':'Se guardará solo en Nido.'}</small>}
         </div>}
-        {disconnected&&<p className="event-problem" role="alert">Se perdió la conexión con Google Calendar. Vuelve a conectarte para guardar en Google.</p>}
+        {remote&&disconnected&&<p className="event-problem" role="alert">Se perdió la conexión con Google Calendar. Vuelve a conectarte para guardar en Google.</p>}
         {remote?.readOnly?<div className="event-details">
           <h3>{initial.title||'Sin título'}</h3>
           <p>{[initial.start,initial.end].filter((v,i)=>!i||v!==initial.start).map(dateLabel).join(' – ')}{initial.allDay&&' · Todo el día'}</p>
@@ -177,14 +191,17 @@ export function EventEditor({initial,editing,connected,busy,error,close,save,rem
             </a>
             <small>Copia sin sincronización</small>
           </div>}
+          {moving&&<p className="event-transfer">
+            Tendrás una sola cita en Google Calendar. Nido eliminará la cita local cuando Google confirme que se guardó.
+          </p>}
           {(message||error)&&<p className="event-problem" role="alert">{message||error}</p>}
           <div className="actions">
-            {editing&&<button className="icon-button event-remove" type="button" aria-label="Eliminar evento"
+            {editing&&!moving&&<button className="icon-button event-remove" type="button" aria-label="Eliminar evento"
               disabled={busy||locked} title="Eliminar evento" onClick={()=>ask(true)}><Trash2 size={18}/></button>}
             <button type="button" className="btn ghost" disabled={busy} onClick={dismiss}>Cancelar</button>
             <button className="btn primary" disabled={busy||locked}>
               {busy?<LoaderCircle className="spin" size={17}/>:<Check size={17}/>}
-              {busy?'Guardando…':editing?'Guardar cambios':'Guardar evento'}
+              {busy?'Guardando…':action}
             </button>
           </div>
         </>}

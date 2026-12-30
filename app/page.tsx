@@ -234,7 +234,7 @@ function Workspace(){
           book.saveNotes(notes)
           return true
         }}/>}
-        {screen==='calendar'&&<Calendar events={book.record.events??[]} routines={book.record.routines??[]}
+        {screen==='calendar'&&<Calendar key={calendarAccess.owner} events={book.record.events??[]} routines={book.record.routines??[]}
           access={calendarAccess} openRoutines={date=>visit({page:'routines',date})} warning={book.warning}
           save={events=>{
             if(account.signedIn&&!canSaveSection(book.record,plans,'events',events))return false
@@ -300,7 +300,7 @@ function Workspace(){
       <p>En Notas puedes guardar un título, un texto o ambos. Elige un color, fija los apuntes importantes y encuentra cualquier nota con el buscador.</p>
       <h3>Consulta tu calendario</h3>
       <p>Elige un día y pulsa «Nuevo evento». Puedes definir horarios o marcar «Todo el día». Abre un evento para cambiarlo o eliminarlo. Las rutinas se muestran en sus días programados y se pueden ocultar.</p>
-      <p>Conecta Google Calendar para ver tu calendario principal. Al crear un evento elige dónde guardarlo. Google Calendar sincroniza los cambios de los eventos de Google mientras estés conectado. Los eventos de Nido permanecen separados. Al recargar o vencer el permiso tendrás que volver a conectar.</p>
+      <p>Conecta Google Calendar para sincronizar el calendario principal de tu cuenta de Nido. Elige Google Calendar al guardar para reservar una cita privada sin invitados. Si ya guardaste la cita en Nido, ábrela y pulsa «Google Calendar» y «Mover a Google Calendar». Al recargar o vencer el permiso tendrás que volver a conectar.</p>
       <h3>Organiza tus rutinas</h3>
       <p>En Rutinas, elige una plantilla o pulsa «Nueva rutina». Indica en qué días se repite y añade los pasos. Puedes anotar la hora como referencia. Elige un día de la semana para ver lo que toca y marcar cada paso. Los avances se guardan por fecha, independientemente del presupuesto.</p>
       <h3>Guarda lo que te gustaría comprar</h3>

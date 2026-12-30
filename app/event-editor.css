@@ -7,9 +7,18 @@
 .event-editor input.control {display:block;height:42px}
 .event-editor label textarea {display:block;margin-top:8px;line-height:1.4;padding:10px 13px;font-weight:450}
 .event-editor fieldset:disabled {opacity:.75}
+.event-calendar {display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.event-calendar>small {padding-inline:3px}
 .event-destination {display:grid;grid-template-columns:1.4fr 1fr;gap:5px;border-radius:12px;background:#edf1f9;padding:4px}
 .event-destination button {height:37px;border-radius:9px;color:var(--muted);font-size:.9rem}
 .event-destination button[aria-pressed=true] {color:var(--deep);background:white;box-shadow:0 1px 5px #2337721c}
+.event-google {padding:12px 14px;border-radius:12px;background:#eef8f5}
+.event-google strong {display:flex;align-items:center;gap:3px 7px;flex-wrap:wrap;color:#12614f;font-size:.86rem}
+.event-google bdi {font-weight:550;overflow-wrap:anywhere}
+.event-google p,.event-editor .event-transfer {font-size:.86rem;line-height:1.45;color:var(--base)}
+.event-google p {margin-top:5px}
+.event-google .btn {margin-top:10px;min-height:39px;font-size:.87rem;padding-inline:13px}
+.event-editor .event-transfer {border-left:3px solid #43ad91;padding-left:11px}
 .event-origin,.event-origin a,.event-copy,.event-copy a,.event-timing,.event-timing label {display:flex;align-items:center;gap:8px}
 .event-origin {font-size:.89rem;color:var(--base);font-weight:600;flex-wrap:wrap}
 .event-origin>svg {color:var(--blue)}
@@ -41,6 +50,8 @@
 }
 @media(max-width:385px){
   .event-editor .btn {font-size:.82rem;padding-inline:8px}
+  .event-google {padding:10px}
+  .event-google .btn {width:100%}
   .event-editor .actions .btn svg,.event-destination button svg {display:none}
   .event-dates input.control {font-size:.82rem;padding:0 4px}
   .event-editor label,.event-destination button {font-size:.85rem}

@@ -3,6 +3,7 @@ import { ClerkFailed, ClerkLoaded, ClerkLoading, ClerkProvider, SignInButton, Si
 import { esMX } from '@clerk/localizations/es-MX'
 import { CircleAlert, CloudCheck, CloudOff, LoaderCircle, LogIn, UserRound } from 'lucide-react'
 import type { Book } from './useBook'
+import { calendarIdentity, type CalendarIdentity, type CalendarUser } from './calendar/identity'
 import type { Saved } from './model'
 import { Dialog } from './controls'
 import { NetworkProvider } from './Network'
@@ -17,6 +18,7 @@ export type AccountData = {
 type Account = {
   signedIn: boolean
   userId: string | null
+  calendarIdentity?: CalendarIdentity
   ready: boolean
   data: AccountData | null
   loadPhoto: (key: string, signal: AbortSignal) => Promise<string>
@@ -25,7 +27,7 @@ type Account = {
 type SyncStatus = 'saved' | 'saving' | 'error' | 'conflict'
 type SyncActions = { status: SyncStatus, retry: () => void, reload: () => void }
 type Child = { children: ReactNode }
-type Session = { user: { id: string }, getToken: () => Promise<string | null> }
+type Session = { user: CalendarUser & { id: string }, getToken: () => Promise<string | null> }
 
 const guest: Account = {
   signedIn: false, userId: null, ready: true, data: null, save: () => {},
@@ -240,7 +242,7 @@ function SignedAccount({session, reload, children}: Child & {session: Session, r
     </div>
   </main>
   if (loaded === undefined) return <Loading>Cargando tu presupuesto…</Loading>
-  return <AccountContext.Provider value={{signedIn:true, ready:true, userId:identity.user.id, data:loaded, save, loadPhoto}}>
+  return <AccountContext.Provider value={{signedIn:true, ready:true, userId:identity.user.id, calendarIdentity:calendarIdentity(session.user), data:loaded, save, loadPhoto}}>
     <SyncContext.Provider value={{status,reload,retry:()=>queue.current?.retry()}}>
       <NetworkProvider request={network} synced={status==='saved'}>{children}</NetworkProvider>
     </SyncContext.Provider>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, CircleAlert, CloudCheck, LoaderCircle, MapPin, Plus, RefreshCw, Unplug } from 'lucide-react'
 import { formatDay, useToday } from '../routines/Week'
 import type { Routine } from '../routines/model'
@@ -31,11 +31,19 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
   const [connecting,connect]=useState(false)
   const [error,fail]=useState('')
   const [showRoutines,show]=useState(true)
+  const [confirmation,confirm]=useState('')
+  useEffect(()=>{
+    if(!confirmation)return
+    const timer=window.setTimeout(()=>confirm(''),5000)
+    return ()=>clearTimeout(timer)
+  },[confirmation])
   const date=selected||today
   const month=date.slice(0,7)
   const {days,from,until}=calendarGrid(date)
   const google=useGoogleEvents(access,from,until)
   const connected=!!access.grant
+  const accountEmail=access.identity?.email
+  const openConnection=()=>{fail('');connect(true)}
   const entries=(key:string)=>dayItems(key,events,google.events,showRoutines?routines:[])
   const agenda=entries(date)
   const pick=(key:string)=>select(key===today?'':key)
@@ -43,13 +51,21 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
     edit(undefined)
     fail('')
   }
-  function create(){edit({item:newEvent(date),editing:false})}
+  function create(){
+    confirm('')
+    edit({item:newEvent(date,accountEmail||connected?new Date():undefined),editing:false})
+  }
   async function change(event:CalendarEvent|null,remote:boolean){
     if(!editing)return
     const {item}=editing
     if(remote){
       const issue=await google.change(event,'etag' in item?item:undefined)
       if(issue)return fail(issue)
+      const moving=editing.editing&&!('etag' in item)
+      if(moving&&!save(events.filter(e=>e.id!==item.id)))
+        return fail('Google guardó la cita. No se pudo quitar la copia de Nido. Vuelve a intentar el traslado.')
+      confirm(!event?'Evento eliminado de Google Calendar.':moving?'Cita movida a Google Calendar.':
+        editing.editing?'Evento actualizado en Google Calendar.':'Cita guardada en tu calendario de Google.')
     }else{
       if(!editing.editing&&events.length>=eventLimits.events)
         return fail('Tienes '+eventLimits.events+' eventos en Nido. Elimina uno para crear otro.')
@@ -61,15 +77,21 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
   }
   return <div className="agenda">
     <div className="intro">
-      <div><h1>Calendario</h1><p>Organiza tus eventos y consulta la agenda de cada día.</p></div>
+      <div><h1>Calendario</h1><p>{accountEmail?'Reserva tiempo para ti y consulta tu agenda diaria.':'Organiza tus eventos y consulta la agenda de cada día.'}</p></div>
       <div className="agenda-buttons">
-        {!connected&&<button className="btn outline" onClick={()=>connect(true)}><CalendarDays size={18}/>Conectar Google Calendar</button>}
+        {!connected&&<button className="btn outline" onClick={openConnection}><CalendarDays size={18}/>Conectar Google Calendar</button>}
         <button className="btn primary" onClick={create}><Plus size={19}/>Nuevo evento</button>
       </div>
     </div>
     {warning&&<p className="notice" role="alert">El navegador no pudo guardar los cambios. Si cierras la pestaña se perderán.</p>}
+    {!connected&&accountEmail&&<div className="agenda-profile">
+      <CalendarDays size={21}/>
+      <div><strong>Tu calendario de Google</strong><bdi>{accountEmail}</bdi></div>
+      <p>Conéctalo para crear citas privadas sin invitados.</p>
+    </div>}
     {connected&&<div className="agenda-sync">
-      <CloudCheck size={20}/><strong>Google Calendar</strong>
+      <CloudCheck size={20}/>
+      <div><strong>Google Calendar</strong>{accountEmail&&<bdi>{accountEmail}</bdi>}</div>
       <span role="status">{google.reading?'Sincronizando…':google.error?'Sin actualizar':google.updated?
         'Actualizado a las '+new Date(google.updated).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}):'Conectado'}</span>
       <button className="icon-button" title="Sincronizar" aria-label="Sincronizar Google Calendar"
@@ -80,6 +102,7 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
         <Unplug size={17}/>
       </button>
     </div>}
+    {connected&&confirmation&&<div className="agenda-confirmation" role="status">{confirmation}</div>}
     {(google.error||access.expired)&&<div className="agenda-error" role="alert">
       <CircleAlert size={17}/>{access.expired?'La conexión venció. Vuelve a conectar Google Calendar para ver tus eventos.':google.error}
     </div>}
@@ -140,8 +163,9 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
         </button>)}
       </section>
     </div>
-    {connecting&&<ConnectCalendar close={()=>connect(false)} connect={access.connect}/>}
     {editing&&<EventEditor initial={editing.item} editing={editing.editing} connected={connected} busy={google.saving}
+      accountEmail={accountEmail} connect={openConnection} startInGoogle={!!accountEmail}
       error={error} close={close} save={change} remove={()=>void change(null,'etag' in editing.item)}/>}
+    {connecting&&<ConnectCalendar key={access.owner} close={()=>connect(false)} access={access}/>}
   </div>
 }

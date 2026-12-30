@@ -20,7 +20,7 @@ export type MailClient={authorize:()=>Promise<Grant>,close:()=>void}
 type GoogleResult={access_token?:string,expires_in:number,scope:string,error?:string}
 type GoogleAccounts={
   initTokenClient:(options:{
-    client_id:string,scope:string,include_granted_scopes:boolean,prompt:string,
+    client_id:string,scope:string,include_granted_scopes:boolean,prompt:string,login_hint?:string,
     callback:(response:GoogleResult)=>void,error_callback:()=>void
   })=>{requestAccessToken:()=>void}
 }
@@ -28,9 +28,10 @@ function googleAccounts(){
   return (window as Window&{google?:{accounts?:{oauth2?:GoogleAccounts}}}).google?.accounts?.oauth2
 }
 
-export async function googleClient(id:string,service:'gmail'|'calendar'):Promise<MailClient>{
+export async function googleClient(id:string,service:'gmail'|'calendar',accountEmail?:string):Promise<MailClient>{
   if(!validClient('gmail',id))throw Error('Identificador de aplicación no válido.')
   const scope='https://www.googleapis.com/auth/'+(service==='calendar'?'calendar.events.owned':'gmail.readonly')
+  const hint=service==='calendar'?accountEmail:undefined
   if(!googleAccounts())await new Promise<void>((ok,fail)=>{
     const script=document.createElement('script')
     const timer=window.setTimeout(()=>{script.remove();fail()},15000)
@@ -45,7 +46,8 @@ export async function googleClient(id:string,service:'gmail'|'calendar'):Promise
   return {
     authorize:()=>new Promise<Grant>((resolve,reject)=>{
       const client=google.initTokenClient({
-        client_id:id,scope,include_granted_scopes:false,prompt:'select_account',
+        client_id:id,scope:hint?scope+' openid email':scope,include_granted_scopes:false,
+        ...(hint?{login_hint:hint,prompt:''}:{prompt:'select_account'}),
         callback:result=>{
           if(result.error||!result.access_token||!result.scope?.split(' ').includes(scope)||!(result.expires_in>0)){
             reject(new Error('Google no concedió el permiso solicitado.'))

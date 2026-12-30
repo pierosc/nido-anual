@@ -13,6 +13,7 @@ const entry={
   organizer:{self:true},eventType:'default',htmlLink:'https://www.google.com/calendar/event?eid=abcd1',
 }
 const google={...day,etag:entry.etag,htmlLink:entry.htmlLink,recurring:false,readOnly:false}
+const personal={...entry,visibility:'private',transparency:'opaque',reminders:{useDefault:true}}
 const list=()=>listGoogleEvents(token,'2028-02-01','2028-04-01',signal)
 function mockGoogle(t,...responses){
   const calls=[]
@@ -38,6 +39,18 @@ test('los eventos tienen identificador estable y se validan según fecha, hora y
     assert.ok(validateEvent({...local,...changes}))
   }
   assert.ok(validateEvent({...day,end:'2028-02-28'}))
+})
+
+test('al agendar para hoy se propone una hora próxima y se conserva la fecha seleccionada',()=>{
+  const date='2028-02-29'
+  const now=new Date(2028,1,29,11,43)
+  assert.equal(newEvent(date,now).start,date+'T12:00')
+  assert.equal(newEvent(date,now).end,date+'T13:00')
+  assert.equal(newEvent('2028-03-01',now).start,'2028-03-01T09:00')
+  const late=newEvent(date,new Date(2028,1,29,23,43))
+  assert.ok(late.start.startsWith(date))
+  assert.equal(late.end.slice(0,10),'2028-03-01')
+  assert.equal(validateEvent({...late,title:'Cita nocturna'}),'')
 })
 
 test('las citas que acaban a medianoche y los últimos días completos ocupan las fechas correctas',()=>{
@@ -134,14 +147,67 @@ test('solo se aceptan enlaces web de eventos de Google y no se repite un cursor 
   assert.equal(calls.length,3)
 })
 
-test('POST guarda solo el evento con su identificador y el fin exclusivo de Google',async t=>{
-  const calls=mockGoogle(t,entry)
-  assert.deepEqual(await saveGoogleEvent(token,{...day,privateData:'ignorar'},undefined,signal),google)
+test('POST crea una cita privada y ocupada, sin invitados, con recordatorios del calendario y fin exclusivo',async t=>{
+  const calls=mockGoogle(t,personal)
+  const draft={...day,privateData:'ignorar',attendees:[{}],visibility:'public',transparency:'transparent',reminders:{useDefault:false}}
+  assert.deepEqual(await saveGoogleEvent(token,draft,undefined,signal),google)
   assert.equal(calls[0].method,'POST')
   assert.deepEqual(calls[0].body,{
     id:day.id,summary:day.title,description:'',location:'',start:{date:'2028-02-29'},end:{date:'2028-03-03'},
+    visibility:'private',transparency:'opaque',reminders:{useDefault:true},
   })
   assert.equal(calls[0].headers.has('If-Match'),false)
+})
+
+test('tras un 409 al crear, solo se recupera por ID la misma cita privada y ocupada',async t=>{
+  const calls=mockGoogle(t,409,personal,409,{...personal,transparency:undefined})
+  for(const attempt of [0,1]){
+    const saved=await saveGoogleEvent(token,day,undefined,signal)
+    assert.deepEqual(saved,google)
+    const [post,get]=calls.slice(attempt*2)
+    assert.equal(post.body.id,day.id)
+    assert.equal(get.url.origin+get.url.pathname,endpoint+'/'+day.id)
+    assert.match(get.url.searchParams.get('fields'),/visibility,transparency/)
+    assert.equal(get.headers.get('Authorization'),'Bearer '+token)
+    assert.equal(get.body,undefined)
+  }
+  assert.deepEqual(calls.map(c=>c.method),['POST','GET','POST','GET'])
+})
+
+test('un ID ocupado por un evento distinto no da permiso para sustituirlo o darlo por guardado',async t=>{
+  const differences=[
+    {id:'abcd2'},{summary:'Otro'},{summary:day.title+' '},{description:'Notas'},{location:'Casa'},
+    {start:{date:'2028-02-28'}},{end:{date:'2028-03-02'}},{visibility:'public'},{visibility:undefined},
+    {transparency:'transparent'},{reminders:{useDefault:false}},{attendees:[{}]},{attendeesOmitted:true},
+    {organizer:{self:false}},{creator:{self:false}},{eventType:'birthday'},{locked:true},{recurringEventId:'serie'},
+    {status:'cancelled'},{etag:undefined},
+  ]
+  const calls=mockGoogle(t,...differences.flatMap(change=>[409,{...personal,...change}]))
+  for(const change of differences){
+    await assert.rejects(saveGoogleEvent(token,day,undefined,signal),{status:409},JSON.stringify(change))
+  }
+  assert.deepEqual(calls.map(c=>c.method),differences.flatMap(()=>['POST','GET']))
+})
+
+test('la recuperación con hora compara los instantes exactos sin redondear los segundos',async t=>{
+  const timed={...personal,id:local.id,start:{dateTime:new Date(local.start).toISOString()},end:{dateTime:new Date(local.end).toISOString()}}
+  const other={...timed,start:{dateTime:new Date(Date.parse(local.start)+1000).toISOString()}}
+  const calls=mockGoogle(t,409,timed,409,other)
+  assert.deepEqual(await saveGoogleEvent(token,local,undefined,signal),{...google,...local})
+  await assert.rejects(saveGoogleEvent(token,local,undefined,signal),{status:409})
+  assert.deepEqual(calls.map(c=>c.method),['POST','GET','POST','GET'])
+})
+
+test('PATCH no impone las opciones de las citas nuevas ni recupera un conflicto de edición',async t=>{
+  const outside={...entry,visibility:'public',transparency:'transparent',reminders:{useDefault:false}}
+  const calls=mockGoogle(t,{items:[outside]},{...outside,summary:'Cambio'},409,409,401)
+  const [original]=await list()
+  const changes={...day,title:'Cambio'}
+  await saveGoogleEvent(token,changes,original,signal)
+  assert.deepEqual(calls[1].body,{summary:'Cambio'})
+  await assert.rejects(saveGoogleEvent(token,changes,original,signal),{status:409})
+  await assert.rejects(saveGoogleEvent(token,day,undefined,signal),{status:401})
+  assert.deepEqual(calls.map(c=>c.method),['GET','PATCH','PATCH','POST','GET'])
 })
 
 test('PATCH cambia entre evento con hora y día completo, y DELETE exige la versión más reciente',async t=>{
@@ -160,16 +226,16 @@ test('PATCH cambia entre evento con hora y día completo, y DELETE exige la vers
   assert.equal(calls[2].body,undefined)
 })
 
-test('un error de permisos o conflicto se comunica sin reintentos ni divulgar datos privados',async t=>{
-  const calls=mockGoogle(t,401,403,409,412,new Error('texto privado'))
+test('un error de permisos o conflicto se comunica sin repetir escrituras ni divulgar datos privados',async t=>{
+  const calls=mockGoogle(t,401,403,409,entry,412,new Error('texto privado'))
   const check=status=>error=>error instanceof CalendarError&&error.status===status&&!error.message.includes('privado')
   await assert.rejects(list(),check(401))
   await assert.rejects(list(),check(403))
   await assert.rejects(saveGoogleEvent(token,day,undefined,signal),check(409))
   await assert.rejects(saveGoogleEvent(token,{...day,title:'Otro'},google,signal),check(412))
-  assert.deepEqual(calls[3].body,{summary:'Otro'})
+  assert.deepEqual(calls[4].body,{summary:'Otro'})
   await assert.rejects(list(),check(0))
   await assert.rejects(listGoogleEvents(token,day.start,day.end,AbortSignal.abort()),{name:'AbortError'})
   await assert.rejects(listGoogleEvents(token,day.end,day.start,signal),check(400))
-  assert.equal(calls.length,5)
+  assert.deepEqual(calls.map(c=>c.method),['GET','GET','POST','GET','PATCH','GET'])
 })
