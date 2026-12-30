@@ -1,0 +1,105 @@
+/* Los tonos de cada componente se mantienen en modo claro. */
+:root {
+  --surface:#fff;
+  --action:#305ff0;
+  --action-hover:#244bd1;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --bg:#101722;
+  --surface:#192333;
+  --ink:#f0f4fc;
+  --base:#c7d5e8;
+  --muted:#a7b8d1;
+  --line:#314156;
+  --blue:#92b6ff;
+  --deep:#b0ccff;
+  --pale:#223a60;
+  --action:#305fe3;
+  --action-hover:#254fcc;
+
+  --neutral-surface:#222f42;
+  --neutral-hover:#2b3b52;
+  --neutral-strong:#40536b;
+  --neutral-line:#40536b;
+  --accent-line:#6187cb;
+  --primary-text:var(--ink);
+  --secondary-text:var(--base);
+  --subtle-text:var(--muted);
+  --blue-text:#a8c6ff;
+  --blue-surface:#223757;
+  --blue-hover:#284773;
+  --sky-text:#8bdcff;
+  --sky-surface:#17394b;
+  --teal-text:#6be3c6;
+  --teal-surface:#153d3b;
+  --orange-text:#ffbd84;
+  --orange-surface:#493022;
+  --yellow-text:#f9d686;
+  --yellow-surface:#40351e;
+  --olive-text:#d6df86;
+  --olive-surface:#333b24;
+  --pink-text:#ffa6ce;
+  --pink-surface:#45263e;
+  --red-text:#ffa7a6;
+  --red-surface:#472731;
+  --violet-text:#c8afff;
+  --violet-surface:#342a50;
+  --banner:#182e46;
+  --banner-fade:#182e46f5;
+  --floating-surface:#1b2a3ff2;
+}
+[data-theme=dark] .gallery-frame img {filter:brightness(.76) saturate(.85)}
+[data-theme=dark] .picture::before {background:linear-gradient(90deg,#112138fa 5%,#142841ef 41%,#1428415e 68%,#11213824)}
+[data-theme=dark] .notes-art span {color:#305ff0}
+[data-theme=dark] .agenda-grid .adjacent {background:#151e2d}
+[data-theme=dark] .agenda-grid button[aria-pressed=true] {background:#244170}
+[data-theme=dark] dialog::backdrop {background:rgb(1 6 15 / 64%)}
+[data-theme=dark] input::placeholder,[data-theme=dark] textarea::placeholder {color:#98a9bf;opacity:1}
+[data-theme=dark] :focus-visible {outline-color:#91b6ff}
+[data-theme=dark] .control:focus-within,[data-theme=dark] .control:focus {border-color:var(--blue)}
+[data-theme=dark] .account-state>svg {color:var(--teal-text)}
+
+.theme-choice {padding:0 14px;min-height:44px;gap:13px;cursor:pointer;color:var(--base);border-radius:11px}
+.theme-choice span {flex:1;white-space:nowrap}
+.theme-choice svg:last-of-type {color:var(--muted)}
+.theme-choice:hover,.theme-choice:focus-within {color:var(--blue);background:var(--pale)}
+.theme-choice:focus-within {outline:2px solid var(--blue)}
+.welcome-brand {display:flex;align-items:center;gap:17px;margin-bottom:2.3cqw}
+.welcome-brand .brand {margin:0}
+.welcome-brand .theme-choice {gap:7px;min-height:37px;border-radius:20px;padding:0 12px;background:var(--floating-surface,#ffffffba);font-size:.84rem}
+.welcome-brand .theme-choice svg:first-child {width:16px}
+.drawer-tools {margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.side-drawer>div {padding-block:max(15px,env(safe-area-inset-top)) max(15px,env(safe-area-inset-bottom));gap:18px}
+.side-drawer .side-close,.sidebar .side-open {min-width:40px;min-height:42px}
+.side-drawer .theme-choice {min-height:46px}
+@media(min-width:961px) {
+  @container (width < 100px) {
+    .side-tools .theme-choice {padding:0;justify-content:center}
+    .side-tools .theme-choice span,.side-tools .theme-choice svg:last-of-type {display:none}
+  }
+}
+@media(max-width:960px) {
+  .side-tools .theme-choice {display:none}
+  .sidebar {padding-block:max(6px,env(safe-area-inset-top)) 6px}
+  .side-drawer {overscroll-behavior:contain}
+  .side-drawer .side-help {min-height:44px}
+}
+@media(max-width:840px) {
+  .cover .gallery-controls button {width:32px;height:34px}
+  .cover .gallery-controls {padding-inline:7px}
+}
+@media(max-width:610px) {
+  .welcome-brand {justify-content:space-between;gap:6px;margin-bottom:5cqw}
+  .welcome-brand .theme-choice {min-height:40px;gap:5px;padding:0 9px}
+  .cover .gallery-controls {bottom:calc(71cqw - 20px)}
+  .cover-links {flex-wrap:wrap}
+  .cover-links button {min-height:44px}
+  .welcome-footer a {font-size:.9rem}
+}
+@media(max-width:375px) {
+  .cover-links {gap:6px}
+  .cover-links button {font-size:.8rem;padding-inline:7px}
+  .welcome-brand .brand img {width:30px;height:30px}
+  .welcome-brand .theme-choice {font-size:.79rem}
+}

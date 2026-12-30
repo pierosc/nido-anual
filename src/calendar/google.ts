@@ -1,19 +1,22 @@
 import { shiftDay } from '../routines/model'
-import { localMinute, validDay, validateEvent, type CalendarEvent, type GoogleEvent } from './model'
+import { leadTimes } from './notifications'
+import { currentReminder, eventLimits, localMinute, validDay, validateEvent, type GoogleDraft, type GoogleEvent, type GoogleReminder, type ReminderOverride } from './model'
 
 export type { GoogleEvent } from './model'
+export type CalendarAlert={id:string,title:string,start:string,minutes:number,days?:number[]}
 
 const endpoint='https://www.googleapis.com/calendar/v3/calendars/primary/events'
 // Solo necesitamos saber si hay invitados, sin leer sus nombres ni direcciones.
 const fields='id,etag,htmlLink,status,summary,description,location,start(date,dateTime),end(date,dateTime),'+
-  'organizer(self),creator(self),attendees(self),attendeesOmitted,recurrence,recurringEventId,eventType,locked,endTimeUnspecified'
+  'organizer(self),creator(self),attendees(self),attendeesOmitted,recurrence,recurringEventId,eventType,locked,endTimeUnspecified,'+
+  'reminders(useDefault,overrides(method,minutes))'
 
 type GoogleDate={date?:string,dateTime?:string}
 type Entry={
   id:string,etag?:string,htmlLink?:string,status?:string,summary?:string,description?:string,location?:string,
   start?:GoogleDate,end?:GoogleDate,organizer?:{self?:boolean},creator?:{self?:boolean},attendees?:unknown[],
   attendeesOmitted?:boolean,recurrence?:string[],recurringEventId?:string,eventType?:string,locked?:boolean,endTimeUnspecified?:boolean,
-  visibility?:string,transparency?:string,reminders?:{useDefault?:boolean},
+  visibility?:string,transparency?:string,reminders?:{useDefault?:boolean,overrides?:ReminderOverride[]},
 }
 type Page={items?:Entry[],nextPageToken?:string}
 
@@ -70,6 +73,65 @@ function eventLink(link?:string){
 }
 const text=(value:unknown)=>typeof value==='string'?value:''
 const validTag=(etag:string)=>!!etag&&!/[*,\s]/.test(etag)
+const validId=(id:unknown)=>typeof id==='string'&&/^[a-v0-9]{5,1024}$/.test(id)
+
+const validMinutes=(minutes:number)=>Number.isInteger(minutes)&&minutes>=0&&minutes<=40320
+
+function readOverrides(reminders:Entry['reminders']):GoogleEvent['reminderOverrides']{
+  if(reminders===undefined)return
+  if(typeof reminders?.useDefault!=='boolean')return null
+  const {useDefault,overrides=[]}=reminders
+  if(!Array.isArray(overrides)||overrides.length>5)return null
+  if(useDefault)return overrides.length?null:undefined
+  if(overrides.some(r=>!r||!['popup','email'].includes(r.method)||!validMinutes(r.minutes)))return null
+  return overrides.map(({method,minutes})=>({method,minutes}))
+}
+
+function googleReminders(choice:GoogleReminder='default'){
+  if(choice==='default')return {useDefault:true}
+  if(choice==='none')return {useDefault:false,overrides:[]}
+  if(!validMinutes(choice))throw new CalendarError(400,'Revisa el aviso de Google Calendar.')
+  return {useDefault:false,overrides:[{method:'popup',minutes:choice}]}
+}
+
+const weekdays=['SU','MO','TU','WE','TH','FR','SA']
+
+// Los avisos son copias en Google. Un ID repetido nunca debe modificar una
+// copia que el usuario ya haya ajustado directamente en su calendario.
+export async function saveCalendarAlert(token:string,alert:CalendarAlert,signal:AbortSignal):Promise<{htmlLink:string}>{
+  signal.throwIfAborted()
+  if(!alert||!validId(alert.id)||!leadTimes.includes(alert.minutes))
+    throw new CalendarError(400,'Revisa los datos del aviso.')
+  const {id,start,days,minutes}=alert
+  const summary=text(alert.title).trim()
+  if(!summary||summary.length>eventLimits.title||/[\u0000-\u001f\u007f]/.test(summary))
+    throw new CalendarError(400,'Revisa el título del aviso.')
+  const from=new Date(text(start))
+  const to=new Date(from.getTime()+15*60000)
+  const timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone
+  if(!Number.isFinite(from.getTime())||localMinute(from)!==start||start<eventLimits.minDate||
+    localMinute(to).slice(0,10)>eventLimits.maxDate||!timeZone||/^[+-]/.test(timeZone))
+    throw new CalendarError(400,'Revisa la fecha, la hora y la zona horaria del aviso.')
+  if(days!==undefined&&(!Array.isArray(days)||!days.length||days.length>7||new Set(days).size!==days.length||
+    [...days].some(day=>!Number.isInteger(day)||day<0||day>6)||!days.includes(from.getDay())))
+    throw new CalendarError(400,'Elige los días de la rutina e incluye el día de inicio.')
+  const body={
+    id,summary,visibility:'private',transparency:'transparent',reminders:googleReminders(minutes),
+    start:{dateTime:from.toISOString(),timeZone},end:{dateTime:to.toISOString(),timeZone},
+    ...(days&&{recurrence:['RRULE:FREQ=WEEKLY;BYDAY='+days.map(day=>weekdays[day]).join(',')]}),
+  }
+  const url=new URL(endpoint)
+  url.searchParams.set('fields','id,htmlLink')
+  try{
+    const saved=await request<Entry>(token,url,signal,'POST',body)
+    if(saved.id!==id)throw new CalendarError(502,'Revisa en Google Calendar si se creó el aviso.')
+    return {htmlLink:eventLink(text(saved.htmlLink))}
+  }catch(error){
+    if(error instanceof CalendarError&&error.status===409)
+      throw new CalendarError(409,'Este aviso ya existe. Para cambiar o eliminar la copia, abre Google Calendar.')
+    throw error
+  }
+}
 
 function parseEntry(item:Entry):GoogleEvent|undefined{
   if(!item||!text(item.id)||item.status==='cancelled'||!item.start||!item.end)return
@@ -95,7 +157,9 @@ function parseEntry(item:Entry):GoogleEvent|undefined{
   const readOnly=recurring||!!item.locked||!!item.endTimeUnspecified||!validTag(etag)||!item.organizer?.self||
     !!(item.creator&&!item.creator.self)||!!(item.eventType&&item.eventType!=='default')||
     !!item.attendeesOmitted||!!item.attendees?.length||!!validateEvent(event)
-  return {...event,etag,htmlLink:eventLink(item.htmlLink),readOnly,recurring}
+  const reminderOverrides=readOverrides(item.reminders)
+  return {...event,etag,htmlLink:eventLink(item.htmlLink),readOnly,recurring,
+    ...(reminderOverrides!==undefined&&{reminderOverrides})}
 }
 
 export async function listGoogleEvents(token:string,from:string,until:string,signal:AbortSignal):Promise<GoogleEvent[]>{
@@ -140,14 +204,14 @@ function googleDate(key:string,allDay:boolean,changeType:boolean){
 
 // Si se perdió la respuesta de una creación, el mismo ID puede estar ya en
 // Google. Solo se acepta la cita esperada. Nunca se modifica la que encontramos.
-async function recoverCreation(token:string,event:CalendarEvent,signal:AbortSignal):Promise<GoogleEvent>{
+async function recoverCreation(token:string,event:GoogleDraft,signal:AbortSignal):Promise<GoogleEvent>{
   const url=new URL(endpoint+'/'+encodeURIComponent(event.id))
-  url.searchParams.set('fields',fields+',visibility,transparency,reminders(useDefault)')
+  url.searchParams.set('fields',fields+',visibility,transparency')
   const item=await request<Entry>(token,url,signal)
   const saved=parseEntry(item)
   // Google puede omitir transparency cuando aplica su valor por defecto, opaque.
   if(!saved||saved.readOnly||saved.id!==event.id||item.visibility!=='private'||
-    (item.transparency!==undefined&&item.transparency!=='opaque')||item.reminders?.useDefault===false||
+    (item.transparency!==undefined&&item.transparency!=='opaque')||currentReminder(saved)!==(event.googleReminder??'default')||
     item.summary!==event.title.trim()||(item.description??'')!==event.description||(item.location??'')!==event.location||
     saved.allDay!==event.allDay||saved.start!==event.start||saved.end!==event.end)throw new CalendarError(409)
   // El modelo de la vista trabaja en minutos. Contrastar también los instantes
@@ -157,17 +221,21 @@ async function recoverCreation(token:string,event:CalendarEvent,signal:AbortSign
   return saved
 }
 
-export async function saveGoogleEvent(token:string,event:CalendarEvent,previous:GoogleEvent|undefined,signal:AbortSignal):Promise<GoogleEvent>{
+export async function saveGoogleEvent(token:string,event:GoogleDraft,previous:GoogleEvent|undefined,signal:AbortSignal):Promise<GoogleEvent>{
   const problem=validateEvent(event)
   if(problem)throw new CalendarError(400,problem)
-  if(previous?event.id!==previous.id:!/^[a-v0-9]{5,1024}$/.test(event.id))throw new CalendarError(400)
+  if(previous?event.id!==previous.id:!validId(event.id))throw new CalendarError(400)
   if(event.allDay&&event.end==='9999-12-31')throw new CalendarError(400,'Elige una fecha de fin anterior.')
   const url=previous?editableURL(previous):new URL(endpoint)
   url.searchParams.set('fields',fields)
   const changeType=!!previous&&previous.allDay!==event.allDay
   const body:Record<string,unknown>=previous?{}:{
-    id:event.id,visibility:'private',transparency:'opaque',reminders:{useDefault:true},
+    id:event.id,visibility:'private',transparency:'opaque',
   }
+  // PATCH sustituye todos los avisos al incluir reminders. Sin una elección
+  // explícita conservamos los que tenga la cita, incluso si incluyen correo.
+  if(!previous||(event.googleReminder!==undefined&&event.googleReminder!==currentReminder(previous)))
+    body.reminders=googleReminders(event.googleReminder)
   if(event.title!==previous?.title)body.summary=event.title.trim()
   if(event.description!==previous?.description)body.description=event.description
   if(event.location!==previous?.location)body.location=event.location

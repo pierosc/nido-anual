@@ -73,10 +73,10 @@ export function Projection(props:Props){
       <div className="plot-area">
         <svg className="graph" viewBox="0 0 400 176" preserveAspectRatio="none" aria-hidden="true">
           <defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#366afb" stopOpacity=".26"/><stop offset="100%" stopColor="#366afb" stopOpacity=".015"/></linearGradient></defs>
-          {[0,1,2,3,4].map(i=><line key={i} x1="0" x2="400" y1={4+i*42} y2={4+i*42} stroke="#dbe2ee" strokeDasharray={i===4?'':'4 4'}/>)}
+          {[0,1,2,3,4].map(i=><line key={i} x1="0" x2="400" y1={4+i*42} y2={4+i*42} stroke="var(--line)" strokeDasharray={i===4?'':'4 4'}/>)}
           <polygon points={'0,172 '+path('savings')+' 400,172'} fill="url(#area)"/>
           <polyline points={path('target')} fill="none" stroke="#f69c45" strokeWidth="2.3" strokeDasharray="6 5" vectorEffect="non-scaling-stroke"/>
-          <polyline points={path('savings')} strokeLinejoin="round" fill="none" stroke="#3264f4" strokeWidth="3" vectorEffect="non-scaling-stroke"/>
+          <polyline points={path('savings')} strokeLinejoin="round" fill="none" stroke="var(--blue)" strokeWidth="3" vectorEffect="non-scaling-stroke"/>
           {active && <line x1={x(active.month)} x2={x(active.month)} y1={4} y2={172} stroke="#91a5d6" strokeDasharray="3 4"/>}
         </svg>
         {[0,...Array.from({length:interval},(_,i)=>Math.round((i+1)*end/interval))].map(m=>

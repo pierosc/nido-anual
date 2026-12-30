@@ -120,10 +120,10 @@ function Dates({budget,month,guide}:{budget:Budget,month?:number,guide:()=>void}
           <span className="home-day">{day}<small>{monthNames[m-1].slice(0,3)}</small></span>
           <div><b>{entry.name}</b><small>{entry.category}{budget.people.length>1?' · '+person.name:''}</small></div>
           <strong>{money(entry.amount,budget.currency)}</strong>
-          <CalendarReminder title={entry.name} day={day} month={m} year={budget.year}/>
+          <CalendarReminder paymentId={entry.id} title={entry.name} day={day} month={m} year={budget.year}/>
         </div>)}
       </div>
-      <p className="home-hint"><BellPlus size={15}/>Usa la campana para preparar un aviso en Google Calendar.</p>
+      <p className="home-hint"><BellPlus size={15}/>Pulsa la campana para recibir un aviso en el celular.</p>
     </>}
   </section>
 }

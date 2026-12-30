@@ -3,6 +3,16 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb" />
+    <script>
+      (() => {
+        let mode
+        try { mode = localStorage.getItem('nido.theme') } catch {}
+        const dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        if (dark) document.querySelector('meta[name="theme-color"]').content = '#101722'
+      })()
+    </script>
     <meta name="referrer" content="no-referrer">
     <link rel="icon" href="./favicon.svg" type="image/svg+xml">
     <title>Política de privacidad · Nido</title>
@@ -26,6 +36,13 @@
       nav {flex-wrap:wrap;gap:0 22px;margin:9px 0 -9px}
       section {border-top:1px solid #e1e6ef;padding-top:24px;margin-top:24px;scroll-margin-top:16px}
       footer {background:#ebf1ff;border-radius:14px;padding:18px 22px;margin-top:26px;font-size:.95rem}
+      :root[data-theme=dark] {color-scheme:dark}
+      [data-theme=dark] body {background:#101722;color:#c7d5e8}
+      [data-theme=dark] main {background:#192333;border-color:#304056}
+      [data-theme=dark] section {border-color:#304056}
+      [data-theme=dark] :is(h1,h2,.brand,strong,a:hover) {color:#f0f4fc}
+      [data-theme=dark] a {color:#9ec0ff}
+      [data-theme=dark] footer {background:#203759}
       @media(max-width:480px){
         body {padding:0 10px 24px}
         main {border-radius:16px}
@@ -55,8 +72,9 @@
       </section>
       <section id="calendario">
         <h2>Google Calendar</h2>
-        <p>Nido verifica con Google el correo y el identificador de cada cuenta para usar su calendario principal. Tu navegador consulta el título, horario, lugar y descripción de los eventos de las fechas visibles. También comprueba si hay invitados o repeticiones. Las invitaciones y series son de solo lectura en Nido.</p>
+        <p>Nido verifica con Google el correo y el identificador de cada cuenta para usar su calendario principal. Tu navegador consulta el título, horario, lugar y descripción de los eventos de las fechas visibles. También consulta los avisos configurados y comprueba si hay invitados o repeticiones. Las invitaciones y series son de solo lectura en Nido.</p>
         <p>Cuando eliges Google Calendar, tu navegador envía a Google las citas que creas y los cambios o eliminaciones que solicitas. Los eventos se guardan en Google. Nido los consulta en la memoria de la pestaña sin copiarlos en su base de datos. Si mueves una cita de Nido a Google, Nido la quita cuando Google confirma el guardado.</p>
+        <p>Si activas un aviso de rutina o pago, Nido crea un evento privado en la cuenta elegida. Envía a Google un identificador del aviso, el título genérico o el nombre que decidas incluir, la fecha, la hora, la zona horaria, la anticipación y, para las rutinas, los días de repetición. Nido omite los montos y los pasos. Google gestiona las notificaciones y conserva el evento hasta que lo elimines en su calendario.</p>
         <p>Si abres una copia o un recordatorio en Google Calendar mediante un enlace, Google recibe los datos que elegiste incluir. Esa copia se guarda por separado si la confirmas en Google.</p>
       </section>
       <section id="correo">
@@ -66,6 +84,7 @@
       </section>
       <section id="control">
         <h2>Cómo desconectar y borrar datos</h2>
+        <p>El tema de la pantalla y la preferencia de aviso para citas nuevas se guardan en este navegador. Puedes cambiarlos en el menú de Nido o quitar las preferencias al borrar los datos del sitio.</p>
         <p>Nido mantiene las claves temporales de acceso en memoria hasta que desconectes, recargues, cierres la página o venza el permiso. Solo si marcas la casilla para recordar un correo adicional, Nido guarda esa dirección para tu usuario en este navegador. Desconecta la cuenta en <strong>Calendario</strong> para olvidarla.</p>
         <p>Puedes revocar los permisos en <a href="https://myaccount.google.com/connections">Google</a> o <a href="https://account.live.com/consent/Manage">Microsoft</a>. Desconectar deja intactos tus mensajes, los eventos guardados en Google y los movimientos confirmados.</p>
         <p>Elimina los eventos en Google Calendar y los registros de Nido desde su sección. Al borrar un movimiento se conserva la huella del aviso. <strong>Reiniciar año</strong> borra el presupuesto completo de ese año, incluidas las huellas. Para quitar todos los datos locales de invitado, borra los datos del sitio en tu navegador.</p>

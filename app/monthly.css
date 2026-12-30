@@ -5,23 +5,23 @@
 .cost-shortcuts {display:flex;flex-wrap:wrap;gap:10px;margin-top:17px}
 .cost-shortcuts button {
   padding:0 14px;gap:10px;min-height:41px;border:1px solid var(--line);
-  color:#29405f;border-radius:12px;background:#fcfdff
+  color:var(--primary-text,#29405f);border-radius:12px;background:var(--neutral-surface,#fcfdff)
 }
-.cost-shortcuts button:hover {border-color:#aac3f8;color:var(--blue);background:#f4f8ff}
+.cost-shortcuts button:hover {border-color:var(--accent-line,#aac3f8);color:var(--blue);background:var(--blue-surface,#f4f8ff)}
 .cost-shortcuts button svg:last-child {color:var(--muted);margin-left:4px}
-.monthly-costs .red {color:#d83b4d}
-.monthly-costs .violet {color:#7d52d4}
-.monthly-costs .blue {color:#2468df}
-.monthly-costs .green {color:#068571}
-.monthly-costs .orange {color:#d56a14}
+.monthly-costs .red {color:var(--red-text,#d83b4d)}
+.monthly-costs .violet {color:var(--violet-text,#7d52d4)}
+.monthly-costs .blue {color:var(--blue-text,#2468df)}
+.monthly-costs .green {color:var(--teal-text,#068571)}
+.monthly-costs .orange {color:var(--orange-text,#d56a14)}
 .cost-summary {
   display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:12px;
-  align-items:center;margin:22px 0 3px;padding:15px 20px;background:#f2f6ff;border-radius:13px
+  align-items:center;margin:22px 0 3px;padding:15px 20px;background:var(--blue-surface,#f2f6ff);border-radius:13px
 }
-.cost-summary .choice {background:white;padding:9px 12px;color:var(--deep);border:1px solid #d6e3fa}
+.cost-summary .choice {background:var(--surface);padding:9px 12px;color:var(--deep);border:1px solid var(--neutral-line,#d6e3fa)}
 .cost-summary .choice svg:last-of-type {margin-left:auto}
 .cost-summary div:not(.choice) {text-align:right;overflow-wrap:anywhere}
-.cost-summary span {display:block;font-size:.83rem;color:#566683;margin-bottom:2px}
+.cost-summary span {display:block;font-size:.83rem;color:var(--secondary-text,#566683);margin-bottom:2px}
 .cost-summary strong {font:760 1.14rem var(--title)}
 .cost-list {margin-bottom:14px}
 .cost-row {
@@ -31,15 +31,15 @@
 .cost-title {display:flex;align-items:center;gap:13px}
 .cost-title svg {flex:none}
 .cost-title strong,.cost-value strong {font-size:1rem;color:var(--ink)}
-.cost-period {color:#415479}
+.cost-period {color:var(--secondary-text,#415479)}
 .monthly-costs small {display:block;margin-top:3px;font-size:.83rem;color:var(--muted);line-height:1.5}
 .cost-value {text-align:right;font-size:.82rem;color:var(--muted)}
 .cost-amount {grid-column:1/-1}
 .cost-preview {
-  background:#eef4ff;color:#284585;display:flex;flex-wrap:wrap;justify-content:space-between;
+  background:var(--blue-surface,#eef4ff);color:var(--blue-text,#284585);display:flex;flex-wrap:wrap;justify-content:space-between;
   font-size:.92rem;gap:6px;padding:13px 15px;border-radius:10px;overflow-wrap:anywhere
 }
-.ledger-form small.error {color:#b12739}
+.ledger-form small.error {color:var(--red-text,#b12739)}
 @container costs (max-width:700px) {
   .cost-summary {grid-template-columns:repeat(3,minmax(0,1fr));padding:14px}
   .cost-summary .choice {grid-column:1/-1}
@@ -58,7 +58,7 @@
   .cost-shortcuts button svg:last-child {margin-left:auto}
   .cost-summary {grid-template-columns:1fr 1fr;padding:12px}
   .cost-summary strong {font-size:1rem}
-  .cost-summary div:last-child {grid-column:1/-1;display:flex;justify-content:space-between;border-top:1px solid #d9e4fa;padding-top:10px}
+  .cost-summary div:last-child {grid-column:1/-1;display:flex;justify-content:space-between;border-top:1px solid var(--neutral-line,#d9e4fa);padding-top:10px}
   .cost-summary div:last-child strong {text-align:right}
   .cost-title {gap:8px}
   .cost-period {margin-left:30px}

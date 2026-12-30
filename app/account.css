@@ -3,13 +3,13 @@
 .account-loading>svg {color:var(--blue)}
 .account-guest,.account-login {border-radius:10px;height:39px;padding:0 13px;white-space:nowrap;gap:7px;font-size:.88rem}
 .account-guest {color:var(--base);background:var(--bg)}
-.account-login {color:#fff;background:var(--blue)}
-.account-login:hover {background:var(--deep);color:#fff}
+.account-login {color:#fff;background:var(--action)}
+.account-login:hover {background:var(--action-hover);color:#fff}
 .account-menu,.account-state,.account-warning {display:flex;align-items:center}
 .account-menu {gap:13px;flex:none}
 .account-state,.account-warning {gap:5px;white-space:nowrap;font-size:.82rem;font-weight:580}
 .account-state {color:var(--muted)}
-.account-state>svg {color:#18795c}
+.account-state>svg {color:var(--teal-text,#18795c)}
 .account-state>.spin {color:var(--blue)}
-.account-warning {color:#b44124;min-height:36px}
-.account-warning:hover {color:#972912}
+.account-warning {color:var(--red-text,#b44124);min-height:36px}
+.account-warning:hover {color:var(--red-text,#972912)}

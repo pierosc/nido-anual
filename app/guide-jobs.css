@@ -5,18 +5,18 @@
 .job-tools,.guide-opening{justify-content:space-between;flex-wrap:wrap}
 .job-tools h2{font-size:1.12rem}
 .job-tools .btn{min-height:38px;padding-inline:13px;font-size:.9rem;gap:6px}
-.job-card{border:1px solid #dde5f2;border-radius:15px;min-width:0}
-.job-card.expanded{border-color:#cdddfb}
-.job-header{background:#f7f9fc;border-radius:inherit;padding:0 13px 0 17px;gap:9px}
-.expanded .job-header{background:#f0f5ff;border-bottom:1px solid #dce6f8;border-radius:14px 14px 0 0}
+.job-card{border:1px solid var(--neutral-line,#dde5f2);border-radius:15px;min-width:0}
+.job-card.expanded{border-color:var(--neutral-line,#cdddfb)}
+.job-header{background:var(--neutral-surface,#f7f9fc);border-radius:inherit;padding:0 13px 0 17px;gap:9px}
+.expanded .job-header{background:var(--blue-surface,#f0f5ff);border-bottom:1px solid var(--neutral-line,#dce6f8);border-radius:14px 14px 0 0}
 .job-title{flex:1;justify-content:flex-start;min-height:71px;text-align:left;padding:11px 0}
 .job-title[aria-expanded=true]>svg{transform:rotate(180deg)}
 .job-caption{flex:1;overflow-wrap:anywhere}
-.job-icon{display:grid;place-items:center;width:35px;height:35px;background:white;border:1px solid #dbe6fc;color:var(--blue);border-radius:10px;flex:none}
+.job-icon{display:grid;place-items:center;width:35px;height:35px;background:var(--surface);border:1px solid var(--neutral-line,#dbe6fc);color:var(--blue);border-radius:10px;flex:none}
 .job-title b{display:block;font-size:1rem}
-.job-title small{display:block;margin-top:3px;font-size:.8rem;color:#5b6c88;font-weight:500}
-.job-deposit{max-width:42%;text-align:right;color:#007963;font-size:1.02rem;font-weight:750;overflow-wrap:anywhere}
-.job-header .remove:hover{color:#c63b4b;background:#ffedf0}
+.job-title small{display:block;margin-top:3px;font-size:.8rem;color:var(--secondary-text,#5b6c88);font-weight:500}
+.job-deposit{max-width:42%;text-align:right;color:var(--teal-text,#007963);font-size:1.02rem;font-weight:750;overflow-wrap:anywhere}
+.job-header .remove:hover{color:var(--red-text,#c63b4b);background:var(--red-surface,#ffedf0)}
 .job-card .guide-pay{padding:19px;gap:17px 13px}
 .job-name{grid-column:1/-1}
 .job-name input.control{display:block}
@@ -29,7 +29,7 @@
 .job-card .extra-row .copy-net{font-size:.81rem}
 .job-card .job-caption small,.guide-opening label{font-weight:600}
 .job-notice,.guide-opening p{font-size:.88rem;line-height:1.45;color:var(--base)}
-.job-notice{border-radius:12px;padding:13px 15px;background:#eef7ff}
+.job-notice{border-radius:12px;padding:13px 15px;background:var(--blue-surface,#eef7ff)}
 .guide-opening{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
 .guide-opening>div:first-child{flex:1;min-width:min(235px,100%)}
 .guide-opening p{color:var(--muted);margin-top:6px}

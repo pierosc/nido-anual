@@ -94,7 +94,7 @@ export function Distribution({summary:s,cur}:Props){
     <div className="allocation" onMouseLeave={()=>highlight(-1)}>
       <div className="ring">
         <svg viewBox="0 0 100 100" role="img" aria-label="Distribución de gastos anuales">
-          {!s.expenses&&<circle cx="50" cy="50" r="43" stroke="#ebeff6" strokeWidth="12" fill="none"/>}
+          {!s.expenses&&<circle cx="50" cy="50" r="43" stroke="var(--line)" strokeWidth="12" fill="none"/>}
           {s.categories.map((c,i)=>{
             const angle=c.value/s.expenses*100
             const offset=start

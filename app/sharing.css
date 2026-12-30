@@ -1,6 +1,6 @@
-.pending-dot {width:8px;height:8px;position:absolute;right:-10px;top:calc(50% - 12px);background:#ed634b;border-radius:50%;box-shadow:0 0 0 2px white}
+.pending-dot {width:8px;height:8px;position:absolute;right:-10px;top:calc(50% - 12px);background:#ed634b;border-radius:50%;box-shadow:0 0 0 2px var(--surface)}
 .team-bar,.team-inbox {
-  background:#fff;border:1px solid var(--line);border-radius:16px;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
   padding:17px 22px;margin:0 0 22px;overflow-wrap:anywhere
 }
 .team-bar,.team-bar>div,.team-row,.share-buttons,.goal-team,.share-subject,.sharing-error,.share-breakdown>div,.share-breakdown>div>span {
@@ -16,7 +16,7 @@
 .team-bar .share-buttons {gap:19px}
 .share-buttons .icon-button {color:var(--blue)}
 .share-buttons .icon-button:hover {background:var(--pale)}
-.team-inbox {background:#f1f6ff;border-color:#d1dcfc}
+.team-inbox {background:var(--blue-surface,#f1f6ff);border-color:var(--neutral-line,#d1dcfc)}
 .team-inbox h2,.team-heading {font-size:1.13rem;gap:9px}
 .team-inbox h2 svg {color:var(--blue)}
 .team-heading {margin:26px 0 15px}
@@ -38,16 +38,16 @@
 .share-subject {color:var(--deep);font-weight:650;margin:0 0 12px;gap:8px}
 .share-amounts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:0 13px}
 .share-amounts+small {margin-top:10px}
-.share-form .share-notice {color:#097258;margin:10px 0}
+.share-form .share-notice {color:var(--teal-text,#097258);margin:10px 0}
 .share-form h3 {border-top:1px solid var(--line);padding-top:15px;margin-bottom:0}
-.sharing-error {font-size:.92rem;gap:8px;color:#b13730;margin:11px 0 15px;overflow-wrap:anywhere}
-.share-breakdown {padding:15px;background:#f2f6ff;border-radius:13px;margin-bottom:16px}
+.sharing-error {font-size:.92rem;gap:8px;color:var(--red-text,#b13730);margin:11px 0 15px;overflow-wrap:anywhere}
+.share-breakdown {padding:15px;background:var(--blue-surface,#f2f6ff);border-radius:13px;margin-bottom:16px}
 .share-breakdown>div {gap:6px 12px;flex-wrap:wrap;font-size:.9rem;color:var(--base)}
 .share-breakdown>div span {gap:6px}
 .share-breakdown>div b {color:var(--blue)}
 .share-breakdown>.bar {margin:10px 0}
-.share-breakdown>div:nth-child(n+4) {border-top:1px solid #dce4f5;padding-top:9px;margin-top:9px;font-size:.86rem}
-.wizard-team {margin-top:15px;background:#f4f7ff;border-radius:12px;padding:12px 16px}
+.share-breakdown>div:nth-child(n+4) {border-top:1px solid var(--neutral-line,#dce4f5);padding-top:9px;margin-top:9px;font-size:.86rem}
+.wizard-team {margin-top:15px;background:var(--blue-surface,#f4f7ff);border-radius:12px;padding:12px 16px}
 .wizard-team small:first-child {margin:0}
 .wizard-team .team-row {padding:7px 0;font-size:.89rem}
 .wizard-team .team-row span {text-align:right;color:var(--base)}

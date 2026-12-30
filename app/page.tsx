@@ -15,7 +15,7 @@ import { Sidebar, type Section } from '../src/Sidebar'
 import { Routines } from '../src/routines/Routines'
 import { Notes } from '../src/notes/Notes'
 import { Calendar } from '../src/calendar/Calendar'
-import { useCalendarAccess } from '../src/calendar/Access'
+import { CalendarContext, useCalendarAccess } from '../src/calendar/Access'
 import { canSaveSection } from '../src/storage'
 import { Welcome } from '../src/Welcome'
 import { useBook, budgetGoal } from '../src/useBook'
@@ -217,7 +217,7 @@ function Workspace(){
   const section=screen==='editor'?'goals':screen==='guide'?'budget':screen
   const currencyControl=<Choice label="Moneda" className="currency" options={currencyOptions.map(c=>[c,c+' · '+(c==='CLF'?'Unidad de fomento':new Intl.DisplayNames(['es'],{type:'currency'}).of(c))])}
     value={cur} onSelect={next=>changeCurrency(next)}><Globe2 size={20}/><span>Moneda</span>{cur}</Choice>
-  return <>
+  return <CalendarContext.Provider value={calendarAccess}>
     <div className={welcome?undefined:'workspace'}>
       {!welcome&&<Sidebar active={section} visit={page=>visit({page})} busy={converting}
         currency={screen!=='routines'&&screen!=='notes'&&screen!=='calendar'&&currencyControl} help={()=>show('help')}
@@ -295,7 +295,9 @@ function Workspace(){
       <p>En «Movimientos» puedes buscar, editar y eliminar registros. Filtra por año, persona, tipo y mes. Si haces trabajos freelance, pulsa «Ingreso freelance» cuando sepas el monto neto. Elige el mes en que lo cobraste y solo se sumará a ese mes.</p>
       <h3>Planifica pagos con fecha</h3>
       <p>En «Con fecha», pulsa + junto a Cumpleaños, Mantenimiento u otra categoría. Indica la fecha, el monto y la frecuencia. Pulsa «Listo» para cerrar la fila. Puedes añadir varios pagos por categoría y revisarlos en el calendario. Al crear otro año, elige «Solo pagos programados» para llevar únicamente los que se repiten.</p>
-      <p>Pulsa la campana junto a un pago en Inicio o en el calendario del presupuesto. Elige la hora y abre Google Calendar. Allí añade una notificación y guarda el evento. Cada fecha se agrega por separado.</p>
+      <p>Pulsa la campana junto a un pago en Inicio o en el calendario del presupuesto. Elige la cuenta, la hora y el aviso. Cada fecha se agrega por separado a Google Calendar y el monto queda en Nido.</p>
+      <h3>Apariencia y notificaciones</h3>
+      <p>En el menú lateral puedes elegir Claro, Oscuro o Sistema. En «Notificaciones» configura el aviso que prefieres para las citas nuevas. En «Mis rutinas» la campana crea una serie semanal. Puedes cambiar o eliminar los avisos en Google Calendar. Para recibirlos en tu celular, permite las notificaciones de Google Calendar con esa cuenta.</p>
       <h3>Guarda tus notas</h3>
       <p>En Notas puedes guardar un título, un texto o ambos. Elige un color, fija los apuntes importantes y encuentra cualquier nota con el buscador.</p>
       <h3>Consulta tu calendario</h3>
@@ -353,5 +355,5 @@ function Workspace(){
     </Dialog>}
     {converting&&<div role="status" className="toast"><LoaderCircle size={18} className="spin"/>Convirtiendo importes…</div>}
     {status&&!converting&&<div role="status" className="toast">{rateError?<CircleAlert size={18}/>:<Check size={18}/>}{status}<button className="clear" aria-label="Cerrar aviso" onClick={()=>report('')}><X size={16}/></button></div>}
-  </>
+  </CalendarContext.Provider>
 }

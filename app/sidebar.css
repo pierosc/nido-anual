@@ -1,7 +1,7 @@
 .workspace {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
 .sidebar {
   position:sticky;top:0;z-index:3;width:clamp(220px,17vw,244px);height:100dvh;
-  overflow:auto;scrollbar-width:thin;background:#fff;border-right:1px solid var(--line);
+  overflow:auto;scrollbar-width:thin;background:var(--surface);border-right:1px solid var(--line);
   display:flex;flex-direction:column;padding:24px 16px 20px;gap:30px
 }
 .side-brand,.side-tools,.side-account {display:flex;align-items:center}
@@ -12,7 +12,7 @@
 .sidebar nav {display:grid;gap:5px}
 .sidebar nav button,.sidebar .side-help,.sidebar .currency {
   position:relative;justify-content:flex-start;gap:13px;width:100%;min-height:46px;
-  font-size:.94rem;color:#50607a;font-weight:600;border-radius:11px;padding:0 14px
+  font-size:.94rem;color:var(--secondary-text,#50607a);font-weight:600;border-radius:11px;padding:0 14px
 }
 .sidebar nav button:hover,.sidebar .side-help:hover,.sidebar .currency:hover {background:var(--bg);color:var(--blue)}
 .sidebar nav button[aria-current] {background:var(--pale);color:var(--deep);font-weight:720}

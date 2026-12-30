@@ -1,5 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { CalendarCheck, CalendarDays, ChartColumn, CircleHelp, Heart, House, Menu, PanelLeftClose, PanelLeftOpen, ReceiptText, StickyNote, Target, X } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { NotificationSettings } from './calendar/NotificationSettings'
+import { Bell, CalendarCheck, CalendarDays, ChartColumn, CircleHelp, Heart, House, Menu, PanelLeftClose, PanelLeftOpen, ReceiptText, StickyNote, Target, X } from 'lucide-react'
+import { ThemeChoice } from './Theme'
 import { AccountMenu } from './Account'
 import '../app/sidebar.css'
 
@@ -28,6 +31,7 @@ export function Sidebar({active, visit, help, currency, pending, busy}:Props) {
   const [compact, setCompact] = useState(() => {
     try { return localStorage.getItem(preference) === 'true' } catch { return false }
   })
+  const [notifications,display] = useState(false)
   const drawer = useRef<HTMLDialogElement>(null)
   function toggle() {
     setCompact(!compact)
@@ -49,8 +53,12 @@ export function Sidebar({active, visit, help, currency, pending, busy}:Props) {
       </button>
     )}
   </nav>
-  const support = <button className="side-help" title="Cómo funciona" aria-label="Cómo funciona"
-    onClick={()=>{drawer.current?.close();help()}}><CircleHelp size={20}/><span>Cómo funciona</span></button>
+  const support = <>
+    <button className="side-help" title="Notificaciones" aria-label="Notificaciones" aria-haspopup="dialog"
+      onClick={()=>{drawer.current?.close();display(true)}}><Bell size={20}/><span>Notificaciones</span></button>
+    <button className="side-help" title="Cómo funciona" aria-label="Cómo funciona"
+      onClick={()=>{drawer.current?.close();help()}}><CircleHelp size={20}/><span>Cómo funciona</span></button>
+  </>
   const toggleLabel = compact?'Ampliar barra lateral':'Contraer barra lateral'
   return <aside className={'sidebar'+(compact?' compact':'')} inert={busy} aria-label="Nido">
     <div className="side-brand">
@@ -65,6 +73,7 @@ export function Sidebar({active, visit, help, currency, pending, busy}:Props) {
     {navigation}
     <div className="side-tools">
       {currency}
+      <ThemeChoice/>
       {support}
       <div className="side-account"><AccountMenu/></div>
     </div>
@@ -76,8 +85,12 @@ export function Sidebar({active, visit, help, currency, pending, busy}:Props) {
           <button className="side-close" aria-label="Cerrar menú" onClick={()=>drawer.current?.close()}><X size={21}/></button>
         </div>
         {navigation}
-        {support}
+        <div className="drawer-tools">
+          <ThemeChoice/>
+          {support}
+        </div>
       </div>
     </dialog>
+    {notifications&&createPortal(<NotificationSettings close={()=>display(false)}/>,document.body)}
   </aside>
 }

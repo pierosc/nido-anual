@@ -77,19 +77,20 @@ export function Choice({label,value,onSelect,options,children,className=''}:{
   </div>
 }
 
-export function Dialog({title, children, close}: {title:string,children:ReactNode,close:()=>void}){
+export function Dialog({title, children, close,busy=false}: {title:string,children:ReactNode,close:()=>void,busy?:boolean}){
+  const heading=useId()
   const ref=useRef<HTMLDialogElement>(null)
   useEffect(()=>{
     const el=ref.current!
     el.showModal()
     return ()=>el.close()
   },[])
-  return <dialog aria-labelledby="dialog-title" ref={ref} onCancel={close}
-    onClick={e=>{if(e.target===ref.current)close()}}>
+  return <dialog aria-labelledby={heading} ref={ref} aria-busy={busy} onCancel={e=>{e.preventDefault();if(!busy)close()}}
+    onClick={e=>{if(e.target===ref.current&&!busy)close()}}>
     <div className="modal-inner">
       <div className="modal-head">
-        <h2 id="dialog-title">{title}</h2>
-        <button className="icon-button" aria-label="Cerrar" onClick={close}><X size={21}/></button>
+        <h2 id={heading}>{title}</h2>
+        <button className="icon-button" disabled={busy} aria-label="Cerrar" onClick={close}><X size={21}/></button>
       </div>
       {children}
     </div>

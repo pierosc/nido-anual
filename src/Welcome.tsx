@@ -1,3 +1,4 @@
+import { ThemeChoice } from './Theme'
 import { Gallery } from './Gallery'
 import {ChartColumn,Target,ArrowRight,CircleHelp,Heart,CalendarCheck,CalendarDays,ShieldCheck,StickyNote} from 'lucide-react'
 import { AccountMenu } from './Account'
@@ -9,7 +10,10 @@ export function Welcome({help,budget,create,wishes,routines,notes,calendar}:Prop
     <section className="cover">
       <Gallery/>
       <div className="cover-copy">
-        <div className="brand"><img src="./favicon.svg" width="36" height="36" alt=""/>Nido</div>
+        <div className="welcome-brand">
+          <div className="brand"><img src="./favicon.svg" width="36" height="36" alt=""/>Nido</div>
+          <ThemeChoice/>
+        </div>
         <h1>Tu dinero en orden.<br/><em>Tus metas más cerca.</em></h1>
         <p>Organiza tus ingresos, gastos y metas de ahorro. Planifica tus días con rutinas, notas y eventos en tu calendario.</p>
         <div className="cover-links">

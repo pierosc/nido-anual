@@ -99,7 +99,7 @@ export function BirthdayCalendar({ people, year, currency, month, select, add, c
           </div>
           <strong>{money(entry.amount, currency)}</strong>
           <div className="ledger-buttons">
-            <CalendarReminder title={entry.name} year={year} month={month} day={day}/>
+            <CalendarReminder paymentId={entry.id} title={entry.name} year={year} month={month} day={day}/>
             {controls(person, entry)}
           </div>
         </li>)}</ul> : <div className="birthday-empty">

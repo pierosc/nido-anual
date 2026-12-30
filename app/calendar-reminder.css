@@ -1,20 +1,49 @@
-.icon-button.calendar-reminder {color:var(--blue);background:#edf3ff}
-.icon-button.calendar-reminder:hover {color:var(--deep);background:#dce8ff}
+.icon-button.calendar-reminder {color:var(--blue);background:var(--blue-surface,#edf3ff)}
+.icon-button.calendar-reminder:hover {color:var(--deep);background:var(--blue-hover,#dce8ff)}
 .reminder-details {display:grid;grid-template-columns:minmax(0,1fr);gap:15px;overflow-wrap:anywhere}
 .reminder-date {
   display:flex;align-items:center;gap:13px;padding:14px 16px;
-  color:var(--deep);border-radius:12px;background:#f1f6ff
+  color:var(--deep);border-radius:12px;background:var(--blue-surface,#f1f6ff)
 }
 .reminder-date b {color:var(--ink)}
 .reminder-details span {color:var(--muted);font-size:.86rem;line-height:1.45;font-weight:450}
 .reminder-date span {display:block;margin-top:3px}
 .reminder-details [type=time] {display:block;min-width:0;appearance:none}
-.reminder-details small {margin-top:-8px;color:#984009}
+.reminder-details small {margin-top:-8px;color:var(--orange-text,#984009)}
 .reminder-details .reminder-privacy {display:flex;gap:9px;align-items:center;cursor:pointer}
 .reminder-privacy input {flex:none;accent-color:var(--blue);margin:0;width:18px;height:18px}
 .reminder-details .reminder-privacy+p {margin:0}
 .reminder-details .btn {display:flex;align-items:center;justify-content:center;text-decoration:none}
-.reminder-details .btn:hover {background:var(--deep)}
+.reminder-details .btn.primary:hover {background:var(--action-hover)}
+.reminder-details p {margin:0;font-size:.9rem}
+.reminder-details p[role=alert] {color:var(--red-text,#ad303f)}
+.reminder-details .btn {white-space:normal;padding:8px 12px}
+.reminder-details .reminder-date {flex-wrap:nowrap}
+.reminder-time {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:12px}
+.reminder-time+span {margin-top:-10px}
+.reminder-account>div {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}
+.reminder-account b,.reminder-account button {font-size:.88rem}
+.reminder-account:has(>div:only-child) {display:none}
+.reminder-details select.control,.notification-settings select.control {display:block;height:44px;padding-inline:9px}
+.reminder-details summary {cursor:pointer;color:var(--deep);font-weight:600;font-size:.87rem;padding:6px 0}
+.reminder-details details[open] a {margin-top:10px}
+.reminder-details .btn.outline {background:var(--pale)}
+.routine-list .routine-info>button:first-child>span:last-child {min-width:0}
+.notification-settings {display:grid;gap:16px;overflow-wrap:anywhere}
+.notification-settings section {padding:14px 16px;background:var(--pale);border-radius:14px}
+.notification-settings h3 {display:flex;align-items:center;color:var(--deep);margin:0 0 6px;gap:9px}
+.notification-settings p {font-size:.91rem}
+.notification-settings small {color:var(--muted);line-height:1.5}
+.notification-settings small,.notification-settings select {display:block;margin-top:6px}
+.notification-settings a {display:inline-flex;min-height:36px;align-items:center;gap:5px;font-size:.9rem;font-weight:600;margin:6px 20px 0 0}
+.notification-settings .actions {margin-top:2px}
+@media(max-width:420px){
+  .routine-list .routine-info .routine-icon {display:none}
+  .reminder-details {gap:13px}
+}
+@media(max-width:365px){
+  .reminder-time {grid-template-columns:minmax(0,1fr)}
+}
 .reminder-details .btn[aria-disabled=true] {opacity:.5;pointer-events:none}
 @container birthday (max-width:370px) {
   .birthday-agenda .ledger-buttons:has(>.calendar-reminder) {flex-direction:column}

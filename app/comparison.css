@@ -22,12 +22,12 @@
 .compare-row.income {--track:#0d9984}
 .compare-row+.compare-row,.compare-details,.compare-note {border-top:1px solid var(--line)}
 .money-comparison>.compare-row:last-child {padding-bottom:0}
-.compare-concept>span {display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:10px;color:#b25614;background:#fff0e4}
-.compare-row.income .compare-concept>span {color:#007966;background:#dcf7ef}
+.compare-concept>span {display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:10px;color:var(--orange-text,#b25614);background:var(--orange-surface,#fff0e4)}
+.compare-row.income .compare-concept>span {color:var(--teal-text,#007966);background:var(--teal-surface,#dcf7ef)}
 .compare-concept b {width:76px;font-weight:660;color:var(--ink)}
-.compare-track {display:flex;flex:1;min-width:0;gap:0;height:8px;background:#ebeff7;border-radius:6px;overflow:hidden}
+.compare-track {display:flex;flex:1;min-width:0;gap:0;height:8px;background:var(--neutral-hover,#ebeff7);border-radius:6px;overflow:hidden}
 .compare-track i {background:var(--track)}
-.compare-track i+i {border-left:2px solid white}
+.compare-track i+i {border-left:2px solid var(--surface)}
 .compare-row.excess .compare-track i+i {background:#df6247}
 .compare-row.above .compare-track i+i {background:#007563}
 .compare-row dl,.compare-columns {display:grid;grid-template-columns:var(--compare-cols);gap:8px;text-align:right;margin:0;min-width:0}
@@ -36,8 +36,8 @@
 .compare-row dt {position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px}
 .compare-row dd {margin:0;font-weight:550}
 .compare-row dl>div:nth-child(2) dd {color:var(--ink);font-weight:720}
-.compare-row.excess dl>div:last-child dd {color:#b03d28}
-.compare-row.above dl>div:last-child dd {color:#007561}
+.compare-row.excess dl>div:last-child dd {color:var(--red-text,#b03d28)}
+.compare-row.above dl>div:last-child dd {color:var(--teal-text,#007561)}
 .compare-note {padding-top:13px}
 .compare-details summary {list-style:none;color:var(--deep);font-size:.91rem;font-weight:650;gap:6px;padding-top:14px;cursor:pointer;width:fit-content}
 .compare-details summary::-webkit-details-marker {display:none}

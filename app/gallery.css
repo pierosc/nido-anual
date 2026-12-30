@@ -3,15 +3,15 @@
 /* La imagen anterior se mantiene opaca mientras entra la siguiente. */
 .gallery-frame img {width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 0s var(--fade)}
 .gallery-frame img.show {z-index:1;opacity:1;transition:opacity var(--fade) ease-in-out}
-.gallery-frame:after {content:'';z-index:2;background:linear-gradient(90deg,#d9f3ff 0%,#d9f3ff 36%,#d9f3fff5 44%,transparent 56%)}
+.gallery-frame:after {content:'';z-index:2;background:linear-gradient(90deg,var(--banner,#d9f3ff) 0%,var(--banner,#d9f3ff) 36%,var(--banner-fade,#d9f3fff5) 44%,transparent 56%)}
 .gallery-controls {
   position:absolute;bottom:14px;right:20px;display:flex;align-items:center;
-  background:#fffffff2;border-radius:32px;box-shadow:0 1px 7px #18306122;padding:2px 5px
+  background:var(--floating-surface,#fffffff2);border-radius:32px;box-shadow:0 1px 7px #18306122;padding:2px 5px
 }
 .gallery-controls button {
-  width:24px;height:27px;border-radius:18px;display:grid;place-items:center;color:#173b75
+  width:24px;height:27px;border-radius:18px;display:grid;place-items:center;color:var(--blue-text,#173b75)
 }
-.gallery-controls button:hover {background:#e1ecff}
+.gallery-controls button:hover {background:var(--blue-hover,#e1ecff)}
 .gallery-controls button span {display:block;background:#899ab3;border-radius:9px;width:7px;height:7px}
 .gallery-controls button[aria-pressed=true] span {background:var(--blue);width:18px}
 .gallery-controls button:last-child {margin-left:3px}
@@ -19,32 +19,32 @@
 .highlights .vista {padding-block:14px}
 .highlights .vista>strong {margin-block:5px 10px}
 .vista .gallery-frame img {object-position:80% 30%}
-.vista .gallery-frame:after {background:linear-gradient(90deg,#d9f3ff 28%,#d9f3ffdf 40%,transparent 65%)}
+.vista .gallery-frame:after {background:linear-gradient(90deg,var(--banner,#d9f3ff) 28%,var(--banner-fade,#d9f3ffdf) 40%,transparent 65%)}
 .ledger-welcome .gallery-frame img {width:auto;min-width:60%;left:auto;object-position:80% 30%}
-.ledger-welcome .gallery-frame:after {background:linear-gradient(90deg,#ddf4ff 41%,#ddf4ffeb 47%,transparent 65%)}
+.ledger-welcome .gallery-frame:after {background:linear-gradient(90deg,var(--banner,#ddf4ff) 41%,var(--banner-fade,#ddf4ffeb) 47%,transparent 65%)}
 @media(min-width:741px) {
   .ledger-welcome .gallery-controls {bottom:auto;top:11px;right:13px}
 }
 @media(min-width:741px) and (max-width:1000px) {
-  .ledger-welcome .gallery-frame:after {background:linear-gradient(90deg,#ddf4ff 37%,#ddf4fff5 56%,transparent 72%)}
+  .ledger-welcome .gallery-frame:after {background:linear-gradient(90deg,var(--banner,#ddf4ff) 37%,var(--banner-fade,#ddf4fff5) 56%,transparent 72%)}
   .ledger-welcome p {max-width:50cqw}
 }
 @media(max-width:840px) {
   .cover .gallery-frame img {object-position:64% 50%}
-  .cover .gallery-frame:after {background:linear-gradient(90deg,#dff5ff 36%,#dff5fff7 52%,transparent 65%)}
+  .cover .gallery-frame:after {background:linear-gradient(90deg,var(--banner,#dff5ff) 36%,var(--banner-fade,#dff5fff7) 52%,transparent 65%)}
 }
 @media(max-width:740px) {
   .dashboard .ledger-welcome {padding-bottom:calc(51vw + 13px)}
   .ledger-welcome .gallery-frame {inset:auto 0 0;height:55cqw}
   .ledger-welcome .gallery-frame img {width:100%;object-position:94% bottom}
-  .ledger-welcome .gallery-frame:after {background:linear-gradient(#ddf4ff 2%,transparent 18%)}
+  .ledger-welcome .gallery-frame:after {background:linear-gradient(var(--banner,#ddf4ff) 2%,transparent 18%)}
   .ledger-welcome .gallery-controls {right:auto;left:50%;bottom:calc(55cqw - 14px);transform:translateX(-50%)}
 }
 @media(max-width:610px) {
   .welcome .cover .cover-copy {padding-bottom:calc(71cqw + 34px)}
   .cover .gallery-frame {inset:auto 0 0;height:71cqw}
   .cover .gallery-frame img {object-position:97% bottom}
-  .cover .gallery-frame:after {background:linear-gradient(#ddf4ff 2%,transparent 14%)}
+  .cover .gallery-frame:after {background:linear-gradient(var(--banner,#ddf4ff) 2%,transparent 14%)}
   .cover .gallery-controls {bottom:calc(71cqw - 11px);left:50%;right:auto;transform:translateX(-50%)}
   .vista .gallery-controls {margin-top:8px}
   .highlights .vista>strong {margin-block:3px 7px}

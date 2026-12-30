@@ -1,10 +1,10 @@
 .listing-label{margin-bottom:8px}
-.listing-label span{color:#586a85;font-weight:500}
-.invalid-amount .control.numeric{border-color:#cc3e53;background:#fffafb}
+.listing-label span{color:var(--secondary-text,#586a85);font-weight:500}
+.invalid-amount .control.numeric{border-color:#cc3e53;background:var(--red-surface,#fffafb)}
 .invalid-amount .control.numeric:focus-within{box-shadow:0 0 0 3px #cc3e5326}
 .number-wrap .field-error{
   display:flex;align-items:flex-start;gap:6px;margin-top:7px;line-height:1.35;
-  color:#af2940;font-weight:570;font-size:.85rem;overflow-wrap:anywhere
+  color:var(--red-text,#af2940);font-weight:570;font-size:.85rem;overflow-wrap:anywhere
 }
 .field-error svg{margin-top:1px;flex-shrink:0}
 @media(prefers-reduced-motion:no-preference){

@@ -3,6 +3,7 @@ import { ClerkFailed, ClerkLoaded, ClerkLoading, ClerkProvider, SignInButton, Si
 import { esMX } from '@clerk/localizations/es-MX'
 import { CircleAlert, CloudCheck, CloudOff, LoaderCircle, LogIn, UserRound } from 'lucide-react'
 import type { Book } from './useBook'
+import { useTheme } from './Theme'
 import { calendarIdentity, type CalendarIdentity, type CalendarUser } from './calendar/identity'
 import type { Saved } from './model'
 import { Dialog } from './controls'
@@ -49,9 +50,17 @@ function Loading({ children }: Child) {
   </main>
 }
 
+const darkAppearance={variables:{
+  colorBackground:'#192333',colorForeground:'#f0f4fc',colorNeutral:'#ffffff',
+  colorMuted:'#223147',colorMutedForeground:'#b1c1d8',colorBorder:'#3e5069',
+  colorInput:'#111c2c',colorInputForeground:'#f0f4fc',colorModalBackdrop:'#030912',
+  colorPrimary:'#87adff',colorPrimaryForeground:'#0e1f40',colorDanger:'#ff9c9c',
+}}
+
 export function Accounts({ children }: Child) {
+  const {dark}=useTheme()
   if (!key) return <AccountContext.Provider value={guest}>{children}</AccountContext.Provider>
-  return <ClerkProvider publishableKey={key} localization={esMX}
+  return <ClerkProvider appearance={dark?darkAppearance:{}} publishableKey={key} localization={esMX}
     afterSignOutUrl={base} signInFallbackRedirectUrl={base} signUpFallbackRedirectUrl={base}>
     <ClerkLoading><Loading>Comprobando la sesión…</Loading></ClerkLoading>
     <ClerkFailed>

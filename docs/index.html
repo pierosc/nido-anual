@@ -3,12 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <script>
+      (() => {
+        let mode
+        try { mode = localStorage.getItem('nido.theme') } catch {}
+        const dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        if (dark) document.querySelector('meta[name="theme-color"]').content = '#101722'
+      })()
+    </script>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <meta name="description" content="Organiza tu presupuesto, tus metas de ahorro y tus rutinas. Guarda notas y consulta tus eventos de Google Calendar en Nido." />
     <title>Nido · Presupuesto anual y metas de ahorro</title>
-    <script type="module" crossorigin src="./assets/index-CIetrwSm.js"></script>
+    <script type="module" crossorigin src="./assets/index-BgiIFT7A.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-wMinxHhO.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-DruFZbH7.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-u7lAfKUV.css">
   </head>
   <body>
     <div id="root"></div>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CalendarCheck, Check, ChevronRight, CircleCheck, Clock3, LayoutGrid, Pencil, Plus } from 'lucide-react'
+import { RoutineReminder } from '../CalendarReminder'
 import { Dialog } from '../controls'
 import type { Saved } from '../model'
 import { canSaveRoutines } from '../storage'
@@ -90,6 +91,7 @@ function Agenda({routines,date,today,edit,toggle,pick}:{
           <RoutineIcon routine={r}/>
           <span><b>{r.name}</b><small>{frequency(r.days)}{r.time&&' · '+r.time}</small></span>
         </button>
+        <RoutineReminder routine={r}/>
         <button className="icon-button" aria-label={'Configurar '+r.name} title="Editar rutina" onClick={()=>edit(r)}>
           <Pencil size={16}/>
         </button>

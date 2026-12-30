@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, CalendarDays, Check, ChevronDown, ExternalLink, House, LoaderCircle, LockKeyhole, Plus, Trash2, X } from 'lucide-react'
-import { eventLimits, localMinute, validateEvent, type CalendarEvent, type GoogleEvent } from './model'
+import { ArrowRight, Bell, CalendarDays, Check, ChevronDown, ExternalLink, House, LoaderCircle, LockKeyhole, Plus, Trash2, X } from 'lucide-react'
+import { currentReminder, eventLimits, localMinute, validateEvent, type CalendarEvent, type GoogleDraft, type GoogleEvent, type GoogleReminder } from './model'
+import { leadLabel, leadTimes, preferredReminder } from './notifications'
 import { shiftDay } from '../routines/model'
 import '../../app/event-editor.css'
 
@@ -27,8 +28,22 @@ type Props={
   busy:boolean
   error:string
   close:()=>void
-  save:(value:CalendarEvent,google:boolean)=>void
+  save:(value:GoogleDraft,google:boolean)=>void
   remove:()=>void
+}
+
+function reminderLabel(choice:GoogleReminder|'keep'){
+  if(choice==='default')return 'Usar el de Google'
+  if(choice==='none')return 'Sin avisos'
+  if(choice==='keep')return 'Conservar avisos actuales'
+  return leadLabel(choice)
+}
+
+function reminderSummary(event:GoogleEvent){
+  const choice=currentReminder(event)
+  if(choice!=='keep')return reminderLabel(choice)
+  return event.reminderOverrides?.map(r=>(r.method==='email'?'Correo':'Notificación')+' '+leadLabel(r.minutes).toLowerCase())
+    .join(' · ')||'Avisos personalizados en Google Calendar'
 }
 
 function accountLabel(account:CalendarAccount){
@@ -86,8 +101,13 @@ export function EventEditor({initial,editing,connected,accounts,accountKey,accou
   connect,startInGoogle,busy,error,close,save,remove}:Props){
   const dialog=useRef<HTMLDialogElement>(null)
   const heading=useId()
+  const reminderHelp=useId()
   const remote='etag' in initial?initial:undefined
   const [google,choose]=useState(editing?!!remote:connected||!!startInGoogle)
+  const original=currentReminder(remote)
+  const [reminder,selectReminder]=useState<GoogleReminder|'keep'>(()=>remote?original:preferredReminder())
+  const [replace,allowReplace]=useState(false)
+  const replacing=original==='keep'&&reminder!=='keep'
   const [draft,setDraft]=useState(()=>fields(initial))
   const [message,fail]=useState('')
   const [confirm,ask]=useState(false)
@@ -115,13 +135,14 @@ export function EventEditor({initial,editing,connected,accounts,accountKey,accou
   }
   function submit(e:FormEvent){
     e.preventDefault()
-    if(busy||locked||confirm)return
-    const event={
+    if(busy||locked||confirm||(replacing&&!replace))return
+    const event:GoogleDraft={
       id:initial.id,title:draft.title.trim(),description:draft.description,location:draft.location.trim(),
       allDay:draft.allDay,...values(draft),
     }
     const problem=validateEvent(event)
     if(problem)return fail(problem)
+    if(google&&reminder!=='keep'&&reminder!==original)event.googleReminder=reminder
     save(event,google)
   }
   const link=remote?.htmlLink&&<a href={remote.htmlLink} target="_blank" rel="noreferrer">
@@ -179,7 +200,7 @@ export function EventEditor({initial,editing,connected,accounts,accountKey,accou
                 {calendars.map(account=><option key={account.key} value={account.key}>{accountLabel(account)}</option>)}
               </select>
             </div>:email&&<bdi>{email}</bdi>}
-            <p>Cita privada sin invitados en el calendario principal. Google marcará ese horario como ocupado y usará tus recordatorios predeterminados.</p>
+            <p>Cita privada sin invitados en el calendario principal. Google marcará ese horario como ocupado.</p>
             {connectButton}
           </div>:<small>{editing?'Elige Google Calendar para mover esta cita.':'Se guardará solo en Nido.'}</small>}
         </div>}
@@ -188,6 +209,7 @@ export function EventEditor({initial,editing,connected,accounts,accountKey,accou
           <p>{[initial.start,initial.end].filter((v,i)=>!i||v!==initial.start).map(dateLabel).join(' – ')}{initial.allDay&&' · Todo el día'}</p>
           {initial.location&&<p>{initial.location}</p>}
           {initial.description&&<p>{initial.description}</p>}
+          <small><Bell size={14}/> {reminderSummary(remote)}</small>
           <small>{remote.recurring?'Este evento se repite. ':''}Puedes gestionarlo desde Google Calendar.</small>
           <div className="actions"><button type="button" className="btn primary" onClick={dismiss}>Listo</button></div>
         </div>:<>
@@ -217,6 +239,29 @@ export function EventEditor({initial,editing,connected,accounts,accountKey,accou
                 <input type="time" required className="control" value={draft.endTime} onChange={e=>patch({endTime:e.target.value})}/>
               </label>}
             </div>
+            {google&&<div className="event-reminder">
+              <label><Bell size={16}/>Aviso de Google Calendar
+                <select className="control" value={reminder} aria-describedby={reminderHelp} onChange={e=>{
+                  const value=e.target.value
+                  selectReminder(value==='default'||value==='none'||value==='keep'?value:Number(value))
+                  allowReplace(false)
+                }}>
+                  {original==='keep'&&<option value="keep">{reminderLabel('keep')}</option>}
+                  <option value="default">{reminderLabel('default')}</option>
+                  <option value="none">{reminderLabel('none')}</option>
+                  {typeof original==='number'&&!leadTimes.includes(original)&&<option value={original}>{leadLabel(original)}</option>}
+                  {leadTimes.map(time=><option key={time} value={time}>{leadLabel(time)}</option>)}
+                </select>
+              </label>
+              <small id={reminderHelp}>
+                {remote&&original==='keep'&&<span>{reminderSummary(remote)}</span>}
+                Para recibir avisos en tu celular, activa las notificaciones de Google Calendar para esta cuenta.
+              </small>
+              {replacing&&<label className="event-replace">
+                <input type="checkbox" required checked={replace} onChange={e=>allowReplace(e.target.checked)}/>
+                Reemplazar todos los avisos actuales de esta cita
+              </label>}
+            </div>}
             <label>Lugar <small>(opcional)</small>
               <input aria-label="Lugar" className="control" maxLength={eventLimits.location} value={draft.location}
                 placeholder="Dirección o enlace" onChange={e=>patch({location:e.target.value})}/>
@@ -240,7 +285,7 @@ export function EventEditor({initial,editing,connected,accounts,accountKey,accou
             {editing&&!moving&&<button className="icon-button event-remove" type="button" aria-label="Eliminar evento"
               disabled={busy||locked} title="Eliminar evento" onClick={()=>ask(true)}><Trash2 size={18}/></button>}
             <button type="button" className="btn ghost" disabled={busy} onClick={dismiss}>Cancelar</button>
-            <button className="btn primary" disabled={busy||locked}>
+            <button className="btn primary" disabled={busy||locked||(replacing&&!replace)}>
               {busy?<LoaderCircle className="spin" size={17}/>:<Check size={17}/>}
               {busy?'Guardando…':action}
             </button>

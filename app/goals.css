@@ -4,7 +4,7 @@
 .goals-welcome,.goal-card {
   border:1px solid var(--line);
   border-radius:19px;
-  background:white;
+  background:var(--surface);
   box-shadow:0 3px 9px #1c335007,0 1px 2px #1c335003;
 }
 .goals-welcome {display:flex;align-items:center;flex-direction:column;padding:clamp(46px,8vw,95px) 22px;text-align:center}
@@ -20,7 +20,7 @@
   color:var(--blue);
 }
 .goals-mark svg:first-child {stroke-width:1.7}
-.goals-mark svg:last-child {position:absolute;right:0;top:1px;color:#e98b33;fill:#ffecd3}
+.goals-mark svg:last-child {position:absolute;right:0;top:1px;color:var(--orange-text,#e98b33);fill:#ffecd3}
 .goals-welcome h2 {font-size:clamp(1.38rem,2vw,1.75rem);letter-spacing:-.9px}
 .goals-welcome p {max-width:430px;line-height:1.55;margin:12px 0 25px;color:var(--muted)}
 .goals-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
@@ -33,13 +33,13 @@
   overflow:hidden;
   transition:border-color .2s,box-shadow .2s;
 }
-.goal-card.goal-reached {--progress-color:#128167}
-.goal-card:has(.goal-access:hover,.goal-access:focus-visible) {border-color:#9eb5f8;box-shadow:0 6px 20px #23469e15}
-.goal-panorama {overflow:hidden;position:relative;aspect-ratio:2.52;background:linear-gradient(120deg,#e4edff,#bcd2ff)}
+.goal-card.goal-reached {--progress-color:var(--teal-text,#128167)}
+.goal-card:has(.goal-access:hover,.goal-access:focus-visible) {border-color:var(--accent-line,#9eb5f8);box-shadow:0 6px 20px #23469e15}
+.goal-panorama {overflow:hidden;position:relative;aspect-ratio:2.52;background:linear-gradient(120deg,var(--blue-surface,#e4edff),var(--blue-hover,#bcd2ff))}
 .goal-panorama img {display:block;width:100%;height:100%;object-fit:cover;object-position:75% 62%}
 .goal-panorama[data-kind="Auto"] img {transform:scale(1.58);transform-origin:91% 87%}
 .goal-panorama>svg{position:absolute;inset:0;height:100%}
-.goal-kind {display:inline-flex;align-items:center;gap:7px;position:absolute;top:16px;left:16px;border-radius:18px;background:#fffffff2;color:var(--base);font-weight:650;font-size:.85rem;padding:7px 12px}
+.goal-kind {display:inline-flex;align-items:center;gap:7px;position:absolute;top:16px;left:16px;border-radius:18px;background:var(--floating-surface,#fffffff2);color:var(--base);font-weight:650;font-size:.85rem;padding:7px 12px}
 .goal-kind svg {color:var(--blue)}
 .goal-details {display:flex;flex-direction:column;flex:1;padding:20px 22px}
 .goal-name,.goal-numbers,.goal-card-actions {display:flex;align-items:center;justify-content:space-between;gap:12px}

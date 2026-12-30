@@ -5,10 +5,10 @@
 .annual-header h1{font-size:clamp(1.9rem,3vw,2.27rem)}
 .year-actions{margin-top:8px;gap:12px;color:var(--muted);font-size:.9rem}
 .year-actions button{color:var(--blue);font-size:.88rem;gap:5px}
-.year-actions button::before{content:'';display:inline-block;height:15px;width:1px;background:#c7d0df;margin-right:7px}
+.year-actions button::before{content:'';display:inline-block;height:15px;width:1px;background:var(--neutral-strong,#c7d0df);margin-right:7px}
 .annual-actions{gap:11px}
-.annual-actions .choice,.smallctl{border:1px solid #d9e0ec;background:white;border-radius:10px;color:var(--base);padding:0 14px;min-height:44px;gap:9px;font-size:.91rem}
-.annual-actions .choice:hover,.smallctl:hover{color:var(--blue);border-color:#a8bafa}
+.annual-actions .choice,.smallctl{border:1px solid var(--neutral-line,#d9e0ec);background:var(--surface);border-radius:10px;color:var(--base);padding:0 14px;min-height:44px;gap:9px;font-size:.91rem}
+.annual-actions .choice:hover,.smallctl:hover{color:var(--blue);border-color:var(--accent-line,#a8bafa)}
 .annual-actions .choice>span {max-width:156px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .annual-actions .choice svg:first-child {color:var(--muted)}
 .annual-actions .btn{gap:6px}
@@ -16,15 +16,15 @@
 .dashboard{grid-template-columns:minmax(0,1fr)}
 .highlights{grid-template-columns:2.06fr 1fr 1fr}
 .highlights .panel,.vista{border-radius:19px;overflow:hidden;position:relative}
-.vista{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:214px;background:#ddf4ff;color:#12294c;padding:22px 22px 34px 30px;border:1px solid #cfe3ef;isolation:isolate}
+.vista{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:214px;background:var(--banner,#ddf4ff);color:var(--primary-text,#12294c);padding:22px 22px 34px 30px;border:1px solid var(--neutral-line,#cfe3ef);isolation:isolate}
 .vista>span{font-size:1.05rem;font-weight:640}
 .vista>strong,.metric>strong,.ring-center b{font-family:var(--title);font-weight:800;letter-spacing:-1.35px;line-height:1.24;overflow-wrap:anywhere}
 .vista>strong{font-size:clamp(2rem,3.8vw,3.05rem);margin:7px 0 16px;letter-spacing:-2px}
 .vista>strong.big-money{font-size:clamp(1.4rem,2.6vw,2.3rem);max-width:67%;letter-spacing:-1px}
-.ratio{display:inline-flex;font-size:.89rem;font-weight:680;border-radius:20px;padding:7px 13px;gap:7px;color:#1356b7;background:#ffffffc9}
-.ratio.deficit{color:#ad3e24}
-.metric.panel{display:flex;align-items:flex-start;flex-direction:column;padding:23px 23px 68px;--accent:#09a687;--soft:#def8f1}
-.metric.expenses{--accent:#f08a3c;--soft:#fff0e4}
+.ratio{display:inline-flex;font-size:.89rem;font-weight:680;border-radius:20px;padding:7px 13px;gap:7px;color:var(--blue-text,#1356b7);background:var(--floating-surface,#ffffffc9)}
+.ratio.deficit{color:var(--red-text,#ad3e24)}
+.metric.panel{display:flex;align-items:flex-start;flex-direction:column;padding:23px 23px 68px;--accent:var(--teal-text,#09a687);--soft:var(--teal-surface,#def8f1)}
+.metric.expenses{--accent:var(--orange-text,#f08a3c);--soft:var(--orange-surface,#fff0e4)}
 .met-title{gap:11px;font-size:.965rem;color:var(--base);font-weight:600;letter-spacing:-.25px}
 .met-title>span{width:34px;height:34px;justify-content:center;border-radius:50%;color:var(--accent);background:var(--soft)}
 .met-title svg{stroke-width:2.4}
@@ -35,14 +35,14 @@
 .graphhead{gap:9px;min-height:34px}
 .smallctl{min-height:32px;border-radius:8px;padding:0 11px;gap:7px;font-size:.82rem;font-weight:600}
 .key{gap:20px;margin:13px 0 24px}
-.key span{font-size:.88rem;color:#57667e;gap:7px}
+.key span{font-size:.88rem;color:var(--secondary-text,#57667e);gap:7px}
 .key span:before,.cat-list i{content:'';width:10px;height:10px;border-radius:3px;background:var(--blue);display:inline-block;flex-shrink:0}
 .key span+span:before{background:#ffa563}
 .bars{height:211px;padding:0 0 26px;display:flex;gap:10px;font-size:.8rem;color:var(--muted)}
 .ticks{display:flex;flex-direction:column;line-height:1;justify-content:space-between;text-align:right;margin:-.5em 0}
 .columns{position:relative;display:flex;flex:1}
 .guides{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
-.guides i{border-top:1px dashed #dfe5ed;width:100%}
+.guides i{border-top:1px dashed var(--neutral-line,#dfe5ed);width:100%}
 .guides i:last-child{border-top-style:solid}
 .month{flex:1;padding:0 1%;align-items:flex-end;position:relative;gap:8%;border-radius:6px 6px 0 0}
 .month:hover,.month:focus-visible{background:#2f60ee0b}
@@ -55,7 +55,7 @@
 .month-table{overflow:auto;max-height:269px;margin-top:10px}
 .month-table table{width:100%;border-collapse:collapse;font-size:.92rem}
 .month-table td,.month-table th{text-align:right;border-bottom:1px solid var(--line);padding:9px 7px}
-.month-table th{position:sticky;top:0;background:white}
+.month-table th{position:sticky;top:0;background:var(--surface)}
 .month-table tr>*:first-child{text-align:left}
 .distribution{display:flex;flex-direction:column}
 .allocation{flex:1;gap:6%;padding:7px 0 0}
@@ -75,7 +75,7 @@
 .allocation p{font-size:.95rem;line-height:1.55;color:var(--muted)}
 .annual-foot{padding:0 0 34px;color:var(--muted);gap:14px;flex-wrap:wrap;font-size:.9rem}
 .with-budget>.panel{padding-bottom:16px;border-radius:18px 18px 0 0;border-bottom:0;box-shadow:none}
-.with-budget>.text-button{width:100%;padding:8px 10px 20px;background:white;border:1px solid var(--line);border-top:0;border-radius:0 0 18px 18px}
+.with-budget>.text-button{width:100%;padding:8px 10px 20px;background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 18px 18px}
 @media(max-width:1150px){
  .wrap{width:94%}
  .dashboard,.highlights,.analytics{gap:16px}

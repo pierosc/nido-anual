@@ -1,9 +1,9 @@
-[data-note="white"] {--paper:#fff;--edge:#dce3ed;--swatch:#fff}
-[data-note="yellow"] {--paper:#fff8dc;--edge:#f2df9f;--swatch:#ffe89c}
-[data-note="mint"] {--paper:#e3f8ef;--edge:#b8e7d5;--swatch:#a9ecd7}
-[data-note="sky"] {--paper:#e7f3ff;--edge:#c3dff9;--swatch:#b6dbff}
-[data-note="lavender"] {--paper:#f1ebff;--edge:#dbcef9;--swatch:#d9c9ff}
-[data-note="rose"] {--paper:#ffedf3;--edge:#f3ccdb;--swatch:#ffc6d9}
+[data-note="white"] {--paper:var(--surface);--edge:var(--neutral-line,#dce3ed);--swatch:#fff}
+[data-note="yellow"] {--paper:var(--yellow-surface,#fff8dc);--edge:var(--neutral-line,#f2df9f);--swatch:#ffe89c}
+[data-note="mint"] {--paper:var(--teal-surface,#e3f8ef);--edge:var(--neutral-line,#b8e7d5);--swatch:#a9ecd7}
+[data-note="sky"] {--paper:var(--blue-surface,#e7f3ff);--edge:var(--neutral-line,#c3dff9);--swatch:#b6dbff}
+[data-note="lavender"] {--paper:var(--violet-surface,#f1ebff);--edge:var(--neutral-line,#dbcef9);--swatch:#d9c9ff}
+[data-note="rose"] {--paper:var(--pink-surface,#ffedf3);--edge:var(--neutral-line,#f3ccdb);--swatch:#ffc6d9}
 
 .notes {padding-bottom:48px}
 .notes .intro {margin:32px 0 24px}
@@ -23,8 +23,8 @@
   box-shadow:0 3px 9px #1c335007,0 1px 2px #1c335003;transition:box-shadow .16s,transform .16s
 }
 .note-card:has(.note-open:hover) {transform:translateY(-2px);box-shadow:0 6px 16px #25478512}
-.note-card .icon-button {color:#52617a}
-.note-card .icon-button:hover {background:#ffffffa8;color:var(--deep)}
+.note-card .icon-button {color:var(--secondary-text,#52617a)}
+.note-card .icon-button:hover {background:var(--floating-surface,#ffffffa8);color:var(--deep)}
 .note-card .note-pin {position:absolute;right:12px;top:12px}
 .note-pin[aria-pressed=true] {color:var(--deep)}
 .note-open {
@@ -42,13 +42,13 @@
 .note-open span {white-space:pre-wrap;-webkit-line-clamp:5}
 .note-open span:only-child {margin-right:30px;-webkit-line-clamp:6}
 .note-open strong+span {margin-top:9px}
-.note-foot {display:flex;align-items:center;gap:7px;padding:0 12px 10px 21px;color:#53627c;font-size:.8rem}
+.note-foot {display:flex;align-items:center;gap:7px;padding:0 12px 10px 21px;color:var(--secondary-text,#53627c);font-size:.8rem}
 .note-foot .icon-button {position:relative;margin-left:auto}
-.note-foot .icon-button:hover {color:#bc3548}
+.note-foot .icon-button:hover {color:var(--red-text,#bc3548)}
 
 .notes .notes-empty {
   display:grid;justify-items:center;gap:10px;padding:clamp(35px,6vw,78px) 22px;text-align:center;
-  background:radial-gradient(ellipse at 50% 24%,#f4f7ff,transparent 60%),white
+  background:radial-gradient(ellipse at 50% 24%,var(--blue-surface,#f4f7ff),transparent 60%),var(--surface)
 }
 .notes-empty[role=status] {margin-top:20px}
 .notes-empty>svg {color:var(--blue);margin-bottom:5px}
@@ -70,7 +70,7 @@
   box-shadow:0 12px #e9b85c,0 24px #e9b85c
 }
 .notes-art span svg {transform:translateY(-5px)}
-.notes-art>svg {position:absolute;z-index:1;color:#547cef}
+.notes-art>svg {position:absolute;z-index:1;color:var(--blue-text,#547cef)}
 .notes-art>svg:first-of-type {right:24px;bottom:12px;fill:#c4d9ff;transform:rotate(-8deg)}
 .notes-art>svg:last-child {left:0;top:0}
 
@@ -79,14 +79,14 @@ dialog:has(.note-editor) {width:min(565px,94%);max-height:92dvh}
 .note-editor .control {display:block;background:var(--paper);border-color:var(--edge)}
 .note-editor .control:focus {border-color:#6993ff}
 .note-editor textarea.control {margin-top:8px;line-height:1.55;font-weight:450;min-height:115px;max-height:42dvh}
-.note-editor .control::placeholder {color:#697891}
+.note-editor .control::placeholder {color:var(--subtle-text,#697891)}
 .note-length {margin-top:-10px;text-align:right;color:var(--muted)}
 .note-options,.note-colors {display:flex;align-items:center}
 .note-options {justify-content:space-between;gap:12px;flex-wrap:wrap}
 .note-colors {gap:9px}
 .note-colors button {background:var(--swatch);border:1px solid #14244122;border-radius:50%;width:31px;height:31px;color:var(--ink)}
 .note-colors button:hover {border-color:var(--blue)}
-.note-colors button[aria-pressed=true] {box-shadow:0 0 0 2px white,0 0 0 4px var(--blue)}
+.note-colors button[aria-pressed=true] {box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--blue)}
 .note-editor .note-pin {border-radius:9px;min-height:37px;font-size:.89rem;padding:0 11px;color:var(--base)}
 .note-editor .note-pin:is(:hover,[aria-pressed=true]) {color:var(--deep);background:var(--pale)}
 .note-editor .actions {margin:0;padding-top:16px;border-top:1px solid var(--line)}

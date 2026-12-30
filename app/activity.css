@@ -2,7 +2,7 @@
 .mail-head,.mail-head h2,.mail-sources,.mail-connect,.mail-linked,.mail-status,.real-row,.real-actions,.real-icon,.mail-duplicate b,.mail-duplicate label{display:flex;align-items:center;gap:10px}
 .mail-head{justify-content:space-between;flex-wrap:wrap}
 .mail-head h2{font-size:1.23rem;letter-spacing:-.6px}
-.mail-head h2 em{background:#eaf0ff;border-radius:8px;color:var(--blue);padding:4px 8px;font-size:.86rem;font-style:normal}
+.mail-head h2 em{background:var(--blue-surface,#eaf0ff);border-radius:8px;color:var(--blue);padding:4px 8px;font-size:.86rem;font-style:normal}
 .mail-more{font-size:.83rem;margin-top:6px}
 .mail-panel .btn{min-height:39px;padding:0 14px;font-size:.9rem;gap:6px}
 .mail-caption{font-size:.92rem;color:var(--muted);margin-top:10px;line-height:1.5;display:block}
@@ -10,16 +10,16 @@
 .mail-sources{margin-top:17px;gap:12px;flex-wrap:wrap}
 .mail-source{min-width:0;max-width:100%}
 .mail-source small{display:block;font-size:.78rem;color:var(--muted);margin-top:3px;max-width:285px}
-.mail-connect,.mail-linked{padding:10px 15px;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:white;min-height:46px;font-size:.95rem;font-weight:650;text-align:left;width:100%}
-.mail-connect:hover{border-color:var(--blue);background:#f6f9ff}
+.mail-connect,.mail-linked{padding:10px 15px;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:var(--surface);min-height:46px;font-size:.95rem;font-weight:650;text-align:left;width:100%}
+.mail-connect:hover{border-color:var(--blue);background:var(--blue-surface,#f6f9ff)}
 .mail-connect svg:last-child{margin-left:auto;color:var(--muted)}
-.mail-linked{gap:7px;padding-block:6px;background:#f4fcf9;border-color:#d4eee7}
+.mail-linked{gap:7px;padding-block:6px;background:var(--teal-surface,#f4fcf9);border-color:var(--neutral-line,#d4eee7)}
 .mail-linked span{flex:1}
 .mail-linked .icon-button{width:30px}
-.mail-linked .icon-button:hover{background:white;color:var(--blue)}
-.mail-linked small{margin-top:0;color:#007a69;font-weight:500}
+.mail-linked .icon-button:hover{background:var(--surface);color:var(--blue)}
+.mail-linked small{margin-top:0;color:var(--teal-text,#007a69);font-weight:500}
 .mail-paste{font-size:.91rem;min-height:34px;margin-left:auto}
-.mail-status{background:#eaf8f4;color:#077663;border-radius:10px;padding:6px 12px;margin-top:12px;font-size:.9rem;overflow-wrap:anywhere}
+.mail-status{background:var(--teal-surface,#eaf8f4);color:var(--teal-text,#077663);border-radius:10px;padding:6px 12px;margin-top:12px;font-size:.9rem;overflow-wrap:anywhere}
 .mail-status .icon-button{margin-left:auto}
 .mail-other{font-size:.87rem;margin-top:10px}
 .mail-info{display:grid;gap:14px}
@@ -27,21 +27,21 @@
 .mail-info a{color:var(--blue)}
 .mail-info textarea.control{min-height:150px;padding:12px;resize:vertical;line-height:1.45;font:inherit}
 .mail-info textarea.control,.mail-info input.control{width:100%;display:block;margin-top:8px}
-.mail-setup,.mail-duplicate{background:#f4f7ff;padding:15px;border-radius:12px;display:grid;gap:7px}
+.mail-setup,.mail-duplicate{background:var(--blue-surface,#f4f7ff);padding:15px;border-radius:12px;display:grid;gap:7px}
 .mail-setup summary{color:var(--blue);font-size:.9rem;font-weight:630;cursor:pointer;padding-block:6px}
 .mail-setup code{overflow-wrap:anywhere}
 .mail-setup details>p,.mail-setup small{display:block;margin-bottom:9px}
-.mail-duplicate{background:#fff6e8;color:#865115}
+.mail-duplicate{background:var(--orange-surface,#fff6e8);color:var(--yellow-text,#865115)}
 .mail-duplicate label{margin:0;font-size:.9rem}
 .mail-duplicate input{accent-color:var(--blue);width:17px;height:17px}
-.mail-source .mail-error,.mail-info .mail-error,.ledger-form small.mail-error{color:#ac3640}
+.mail-source .mail-error,.mail-info .mail-error,.ledger-form small.mail-error{color:var(--red-text,#ac3640)}
 .real-row{padding:14px 0;gap:14px;border-top:1px solid var(--line);min-width:0}
 :not(.real-row)+.real-row{margin-top:16px}
 .real-row:last-child{padding-bottom:0}
 .real-icon{width:38px;height:38px;border-radius:12px;flex:none;justify-content:center}
-.real-icon.expense{background:#fff0e5;color:#d96a24}
-.real-row .income{color:#007963}
-.real-icon.income{background:#e1f7f1}
+.real-icon.expense{background:var(--orange-surface,#fff0e5);color:var(--orange-text,#d96a24)}
+.real-row .income{color:var(--teal-text,#007963)}
+.real-icon.income{background:var(--teal-surface,#e1f7f1)}
 .real-caption{flex:1;min-width:0;overflow-wrap:anywhere}
 .real-caption small{display:block;color:var(--muted);margin-top:3px;font-size:.84rem;line-height:1.45}
 .real-row strong{font-size:1rem;max-width:36%;overflow-wrap:anywhere;text-align:right}

@@ -1,29 +1,29 @@
 .ledger-welcome {
-  border:1px solid #ccdfed;
+  border:1px solid var(--neutral-line,#ccdfed);
   border-radius:19px;
   padding:clamp(26px,4vw,48px);
   display:grid;
   align-content:center;
   min-height:278px;
   position:relative;isolation:isolate;overflow:hidden;container-type:inline-size;
-  background:#ddf4ff;
+  background:var(--banner,#ddf4ff);
 }
 .ledger-welcome h2 {
   display:block;
   font-weight:800;
   font-size:clamp(1.45rem,2.3vw,1.85rem);
   letter-spacing:-.85px;
-  color:#12294c;
+  color:var(--primary-text,#12294c);
 }
 .ledger-welcome p,.ledger-no-costs p {
-  color:#455a76;
+  color:var(--secondary-text,#455a76);
   line-height:1.52;
   max-width:390px;
   margin-top:11px;
 }
 .ledger-welcome > .register-actions {display:flex;gap:11px;flex-wrap:wrap;margin-top:23px}
-.ledger-first-cost {background:#fff;color:var(--blue);box-shadow:0 1px 3px #18306117}
-.ledger-first-cost:hover {color:var(--deep);background:#f9fbff}
+.ledger-first-cost {background:var(--surface);color:var(--blue);box-shadow:0 1px 3px #18306117}
+.ledger-first-cost:hover {color:var(--deep);background:var(--neutral-surface,#f9fbff)}
 .ledger-members > div {
   display:flex;
   gap:12px;
@@ -93,8 +93,8 @@
 .ledger-table tr > :first-child {padding-left:0;width:23%}
 .ledger-table tr > :last-child {padding-right:0;width:84px}
 .ledger-table tr > :nth-last-child(2), .ledger-people tr > :not(:first-child) {text-align:right}
-.ledger-table .ledger-positive {color:#09836c;font-weight:700}
-.ledger-table .ledger-negative {color:#bb384b;font-weight:700}
+.ledger-table .ledger-positive {color:var(--teal-text,#09836c);font-weight:700}
+.ledger-table .ledger-negative {color:var(--red-text,#bb384b);font-weight:700}
 .ledger-table .ledger-expense {color:var(--ink);font-weight:650}
 .ledger-person {max-width:100%;text-align:left;gap:10px;font-size:.96rem}
 .ledger-person span:last-child {min-width:0;overflow-wrap:anywhere}
@@ -157,7 +157,7 @@
   background:var(--bg);
 }
 .ledger-switch button {flex:1;height:38px;border-radius:9px;color:var(--muted)}
-.ledger-switch button[aria-pressed=true] {color:var(--blue);background:white;box-shadow:0 1px 5px #243d6626}
+.ledger-switch button[aria-pressed=true] {color:var(--blue);background:var(--surface);box-shadow:0 1px 5px #243d6626}
 @container ledger (max-width:730px) {
   .ledger-table {display:block}
   .ledger-table thead {display:none}

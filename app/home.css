@@ -8,9 +8,9 @@
 .home-subheading:empty{display:none}
 .home-subheading button{font-size:inherit}
 .home-period{flex-shrink:0}
-.home-switch,.home-date-picker{border-radius:12px;padding:4px;background:#fff;border:1px solid #dae2ee;gap:3px;min-height:46px}
+.home-switch,.home-date-picker{border-radius:12px;padding:4px;background:var(--surface);border:1px solid var(--neutral-line,#dae2ee);gap:3px;min-height:46px}
 .home-switch button{padding:0 17px;height:36px;border-radius:8px;font-size:.91rem;color:var(--muted)}
-.home-switch button[aria-pressed=true]{background:var(--blue);color:white;box-shadow:0 1px 4px #224fd735}
+.home-switch button[aria-pressed=true]{background:var(--action);color:white;box-shadow:0 1px 4px #224fd735}
 .home-date-picker{gap:7px;color:var(--base)}
 .home-date-picker button{color:var(--base)}
 .home-date-picker button:disabled{opacity:.3}
@@ -21,7 +21,7 @@
 .home-balance .highlights>*{min-width:0}
 .home-balance .vista>strong{max-width:68%}
 .home-balance .metric.panel{padding-bottom:60px}
-.home-summary .graphhead>svg{color:#8193b2}
+.home-summary .graphhead>svg{color:var(--subtle-text,#8193b2)}
 .home-summary .graphhead{flex-wrap:wrap}
 .home-summary .graphhead .text-button{gap:5px}
 .home-goal-list,.home-list{margin-top:8px;max-height:324px;overflow:auto;scrollbar-width:thin;scrollbar-color:#c7d3ea transparent}
@@ -34,14 +34,14 @@
 .home-goal-body>span{display:flex;align-items:center;justify-content:space-between;gap:5px 10px}
 .home-goal-body b{font-size:1.01rem;overflow-wrap:anywhere}
 .home-goal-body strong{color:var(--blue);white-space:nowrap}
-.home-goal-body strong em{font-style:normal;color:#00836d}
+.home-goal-body strong em{font-style:normal;color:var(--teal-text,#00836d)}
 .home-legend,.home-legend span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .home-legend{gap:6px 12px}
 .home-legend span:before{content:'';width:9px;height:9px;border-radius:3px;background:var(--blue)}
 .home-legend span+span:before{background:#19b69c}
 .home-summary .shortcuts{margin-top:8px}
-.home-goal>svg{color:#7990b2}
-.home-track,.home-track i{height:8px;border-radius:12px;background:#e8edf7}
+.home-goal>svg{color:var(--subtle-text,#7990b2)}
+.home-track,.home-track i{height:8px;border-radius:12px;background:var(--neutral-hover,#e8edf7)}
 .home-goal-body .home-track{justify-content:flex-start;gap:0;overflow:hidden}
 .home-track i{background:var(--blue);border-radius:0}
 .home-track i+i{background:#19b69c}
@@ -49,19 +49,19 @@
   font-size:.82rem;color:var(--muted);font-weight:450;line-height:1.4
 }
 .home-goal-facts{flex-wrap:wrap;overflow-wrap:anywhere}
-.home-goal-facts em{color:#007c66;font-weight:650;font-style:normal}
+.home-goal-facts em{color:var(--teal-text,#007c66);font-weight:650;font-style:normal}
 .home-goal-actions{border-top:1px solid var(--line);padding-top:16px;flex-wrap:wrap}
 .home-no-goals{display:grid;justify-items:center;text-align:center;gap:7px;padding:14px 0 8px}
-.home-no-goals>span{display:grid;place-items:center;width:55px;height:55px;background:#ebf1ff;border-radius:50%;color:var(--blue);margin-bottom:4px}
+.home-no-goals>span{display:grid;place-items:center;width:55px;height:55px;background:var(--blue-surface,#ebf1ff);border-radius:50%;color:var(--blue);margin-bottom:4px}
 .home-no-goals p{font-weight:700;font-size:1.08rem}
 .home-no-goals .btn{margin-top:9px}
 .home-list{max-height:282px;overflow-wrap:anywhere}
 .home-list>div{padding:11px 2px}
 .home-list>div>span{width:36px;height:36px;flex-shrink:0;display:grid;place-content:center;text-align:center;border-radius:10px}
-.home-list .income>span{background:#def8f1}
-.home-list .income>span,.home-list .income>strong{color:#05826d}
-.home-list .expense>span{color:#df701c;background:#fff0e4}
-.home-list .home-day{height:43px;width:42px;background:#ecf2ff;font-weight:750;color:#2557da;line-height:1.15}
+.home-list .income>span{background:var(--teal-surface,#def8f1)}
+.home-list .income>span,.home-list .income>strong{color:var(--teal-text,#05826d)}
+.home-list .expense>span{color:var(--orange-text,#df701c);background:var(--orange-surface,#fff0e4)}
+.home-list .home-day{height:43px;width:42px;background:var(--blue-surface,#ecf2ff);font-weight:750;color:var(--blue-text,#2557da);line-height:1.15}
 .home-list .home-day small{font-size:.74rem;color:inherit;font-weight:550}
 .home-list b,.home-list small{display:block}
 .home-list b{font-weight:650;font-size:.94rem}
@@ -69,11 +69,11 @@
 .home-hint{border-top:1px solid var(--line);gap:7px;margin-top:8px;padding-top:13px}
 .home-no-dates,.home-activity>p{font-size:.94rem;line-height:1.5;margin-top:24px;color:var(--muted)}
 .home-no-dates button{margin-top:14px}
-.home-start{position:relative;isolation:isolate;overflow:hidden;background:#d9f3ff;border-radius:20px;border:1px solid #cfe3ef;padding:40px}
+.home-start{position:relative;isolation:isolate;overflow:hidden;background:var(--banner,#d9f3ff);border-radius:20px;border:1px solid var(--neutral-line,#cfe3ef);padding:40px}
 .home-start h2{font-size:clamp(1.38rem,2.4vw,1.8rem);letter-spacing:-.8px}
 .home-start p{font-size:1.02rem;max-width:min(425px,46%);color:var(--base);line-height:1.55;margin:12px 0 20px}
 .home-start .gallery-frame img{object-position:82% 40%;max-width:67%;left:auto}
-.home-start .gallery-frame:after{background:linear-gradient(90deg,#d9f3ff 42%,transparent 70%)}
+.home-start .gallery-frame:after{background:linear-gradient(90deg,var(--banner,#d9f3ff) 42%,transparent 70%)}
 .home-start>div:last-child{flex-wrap:wrap;gap:12px 20px}
 .home-title{display:flex;align-items:center;flex-wrap:wrap;gap:0 16px}
 .home-title .home-subheading{flex-basis:100%}
@@ -100,7 +100,7 @@
   .home-goal-scene{width:102px}
   .home-start h2,.home-start>div:last-child{max-width:53%}
   .home-start .gallery-frame img{max-width:80%;object-position:91% 40%}
-  .home-start .gallery-frame:after{background:linear-gradient(90deg,#d9f3ff 40%,transparent 67%)}
+  .home-start .gallery-frame:after{background:linear-gradient(90deg,var(--banner,#d9f3ff) 40%,transparent 67%)}
 }
 @media(max-width:610px){
   .home-summary{gap:13px;margin-top:18px}
@@ -135,7 +135,7 @@
   .home-start p{font-size:.93rem}
   .home-start .gallery-frame{top:auto;height:50vw}
   .home-start .gallery-frame img{max-width:100%;object-position:right 45%}
-  .home-start .gallery-frame:after{background:linear-gradient(#d9f3ff,transparent 18%)}
+  .home-start .gallery-frame:after{background:linear-gradient(var(--banner,#d9f3ff),transparent 18%)}
 }
 @media(max-width:410px){
   .home-date-picker:has([aria-label="Año del resumen"]){min-width:215px}

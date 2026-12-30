@@ -4,35 +4,35 @@
 .welcome-footer a:hover{color:var(--ink)}
 .cover{
   position:relative;isolation:isolate;overflow:hidden;border-radius:24px;
-  width:100%;aspect-ratio:2.4;display:flex;align-items:center;background:#ddf4ff;
-  border:1px solid #d3e6f5;container-type:inline-size
+  width:100%;aspect-ratio:2.4;display:flex;align-items:center;background:var(--banner,#ddf4ff);
+  border:1px solid var(--neutral-line,#d3e6f5);container-type:inline-size
 }
 .cover-copy{padding:0 0 2.3% 5%;width:51%}
 .cover-copy .brand{display:flex;align-items:center;font-size:clamp(1.45rem,2.6cqw,1.95rem);margin-bottom:2.3cqw}
-.cover h1{font-size:4.24cqw;font-weight:800;line-height:1.18;letter-spacing:-.206cqw;color:#102541}
-.cover h1 em{font-style:normal;color:#2959df}
-.cover-copy p{font-size:clamp(1rem,1.61cqw,1.25rem);font-weight:450;line-height:1.55;letter-spacing:-.012em;color:#3b536d;max-width:40cqw;margin:1.8cqw 0 2.6cqw}
+.cover h1{font-size:4.24cqw;font-weight:800;line-height:1.18;letter-spacing:-.206cqw;color:var(--primary-text,#102541)}
+.cover h1 em{font-style:normal;color:var(--blue-text,#2959df)}
+.cover-copy p{font-size:clamp(1rem,1.61cqw,1.25rem);font-weight:450;line-height:1.55;letter-spacing:-.012em;color:var(--secondary-text,#3b536d);max-width:40cqw;margin:1.8cqw 0 2.6cqw}
 .cover-links{display:flex;align-items:center;gap:12px}
 .cover-links button{min-height:49px;font-size:1rem;padding:0 21px;border-radius:11px;width:auto}
 .cover-links .account-login span{display:inline;font-size:inherit}
-.btn.outline{background:#ffffffed;border:1px solid #cedfec;color:#214fce}
-.btn.outline:hover{background:white;border-color:#8daafa}
+.btn.outline{background:var(--floating-surface,#ffffffed);border:1px solid var(--neutral-line,#cedfec);color:var(--blue-text,#214fce)}
+.btn.outline:hover{background:var(--surface);border-color:var(--accent-line,#8daafa)}
 .shortcuts,.local-start{margin-top:34px}
 .shortcuts h2,.local-start h2{font-size:1.47rem;letter-spacing:-.9px}
 .shortcuts .goal-options{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:18px;gap:13px}
 .shortcuts .option-card span{font-size:.94rem;padding:13px}
 .local-start p{font-size:.985rem;color:var(--muted);margin:6px 0 18px}
 .local-start>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.local-start button{background:white;justify-content:flex-start;gap:13px;text-align:left;min-height:110px;
+.local-start button{background:var(--surface);justify-content:flex-start;gap:13px;text-align:left;min-height:110px;
   padding:17px;border-radius:17px;border:1px solid var(--line);box-shadow:0 2px 7px #142e5106}
-.local-start button:hover{transform:translateY(-2px);box-shadow:0 7px 18px #203e720e;border-color:#bdceef}
-.shortcut-badge{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;border-radius:13px;color:var(--blue);background:#eaf0ff}
-.local-start button+button .shortcut-badge{color:#098875;background:#dcf8f1}
-.local-start button:nth-child(3) .shortcut-badge{color:#c44273;background:#ffebf3}
-.local-start button:nth-child(4) .shortcut-badge{color:#8050c7;background:#f0eaff}
-.local-start button:nth-child(5) .shortcut-badge{color:#ae650b;background:#fff1d6}
-.local-start button:last-child .shortcut-badge{color:#146fae;background:#e1f4ff}
-.local-start button>span+span{font-size:.9rem;color:#63738c;font-weight:450}
+.local-start button:hover{transform:translateY(-2px);box-shadow:0 7px 18px #203e720e;border-color:var(--accent-line,#bdceef)}
+.shortcut-badge{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;border-radius:13px;color:var(--blue);background:var(--blue-surface,#eaf0ff)}
+.local-start button+button .shortcut-badge{color:var(--teal-text,#098875);background:var(--teal-surface,#dcf8f1)}
+.local-start button:nth-child(3) .shortcut-badge{color:var(--pink-text,#c44273);background:var(--pink-surface,#ffebf3)}
+.local-start button:nth-child(4) .shortcut-badge{color:var(--violet-text,#8050c7);background:var(--violet-surface,#f0eaff)}
+.local-start button:nth-child(5) .shortcut-badge{color:var(--yellow-text,#ae650b);background:var(--yellow-surface,#fff1d6)}
+.local-start button:last-child .shortcut-badge{color:var(--sky-text,#146fae);background:var(--sky-surface,#e1f4ff)}
+.local-start button>span+span{font-size:.9rem;color:var(--subtle-text,#63738c);font-weight:450}
 .local-start strong{display:block;color:var(--ink);font:760 1.04rem var(--title);letter-spacing:-.5px;margin-bottom:5px}
 .local-start button>svg{margin-left:auto;color:var(--blue)}
 .picture.on-road{background-image:url('/ruta.webp');background-position:85% center;background-size:cover}

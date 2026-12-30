@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useEffect, useRef, useState } from 'react'
 import { ExternalLink, LoaderCircle } from 'lucide-react'
 import { Dialog } from '../controls'
 import { useAccount } from '../Account'
@@ -55,6 +55,7 @@ export function useCalendarAccess(){
   return {accounts,connect,disconnect,toggle,expire,storageWarning,canRemember:!!storageKey,owner}
 }
 export type CalendarAccess=ReturnType<typeof useCalendarAccess>
+export const CalendarContext=createContext<CalendarAccess|null>(null)
 
 type ConnectionProps={
   close:()=>void,access:CalendarAccess,target?:CalendarConnection,adding:boolean,connected:(key:string)=>void,

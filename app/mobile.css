@@ -1,0 +1,101 @@
+/* Los mismos controles se usan en los paneles y en sus diálogos. */
+@media (max-width: 960px), (max-width: 1024px) and (pointer: coarse) {
+  :is(main,dialog) .icon-button {min-width:40px;min-height:40px}
+  :is(main,dialog) :is(.text-button,.smallctl,.btn,.choice.control),
+  .home-switch button,.home-date-picker>.choice,.year-actions button,.cat-list button,
+  .ledger-person,.advanced-trigger,.job-card .extra-presets .btn,.wish-states button,.event-destination button,
+  .wizard .people .add,.presets button,
+  .agenda-legend label,.event-timing label,.agenda-access .agenda-remember,
+  .budget-guide .guide-period,.guide-months summary,.guide-options .choice {min-height:40px}
+  :is(main,dialog) .btn.primary,.modal-inner .actions .btn {min-height:44px}
+  :is(main,dialog) :is(button,a,summary,select,input,textarea) {scroll-margin-block:16px}
+
+  /* El texto de los campos debe poder leerse sin activar el zoom de Safari. */
+  :is(main,dialog) :is(input.control,select.control,textarea,.control input,.choice select):not([type=checkbox]):not([type=radio]) {
+    font-size:max(1rem,16px);
+    max-width:100%
+  }
+  .modal-inner .modal-head {align-items:flex-start;gap:8px}
+  .modal-head h2 {min-height:40px;overflow-wrap:anywhere}
+  .modal-inner .modal-head .icon-button {border-radius:12px;background:var(--bg)}
+  dialog[open] {overscroll-behavior:contain}
+
+  .home-switch button {padding-inline:12px}
+  .vista .gallery-controls button {height:36px;width:30px}
+  .year-actions {margin-top:2px}
+  .split-panel .split-row strong {flex-shrink:0}
+  .loan-totals b {flex-shrink:0;max-width:55%}
+  .goal-name .remove {margin:0}
+  .plot-area .years {margin-inline:0}
+  .wizard .wizard-steps,.budget-guide .guide-steps {margin-inline:auto}
+  .wizard-steps button {width:100%}
+  .guide-bill.editable {grid-template-columns:minmax(0,1fr) minmax(94px,34%) 40px}
+  .guide-months tbody :is(th,td) {padding-block:3px}
+  .wish-picker .wish-options {margin-inline:0}
+  .wish-picker-tools .text-button {white-space:normal}
+  .wish-card-tools button {width:36px;height:36px}
+  .wish-picture .wish-tag {max-width:calc(100% - 94px)}
+  .wish-card-actions .wish-priority+button {min-height:40px}
+  .note-colors {flex-wrap:wrap}
+  .note-colors button {width:38px;height:38px}
+  .routine-rows button {width:38px;height:40px}
+  .agenda-buttons .btn {flex:1 1 auto;white-space:normal}
+}
+
+@media (max-width: 610px) {
+  /* Más superficie para editar sin acercar los controles al borde. */
+  dialog[open]:not(.side-drawer) {width:calc(100% - 20px);max-width:510px;max-height:calc(100dvh - 24px)}
+  dialog .modal-inner {padding:16px}
+  .modal-inner .actions .btn {white-space:normal;padding-block:8px}
+  .home-title .home-subheading {gap:5px 10px}
+  .home-subheading>span {order:-1}
+  .home-subheading .text-button {padding-inline:12px;background:var(--pale);border-radius:9px}
+  .home-period .home-date-picker:has(button) {min-width:min(100%,245px)}
+  .home-switch button {flex:1}
+  .highlights .vista {width:100%;min-width:0}
+  .split-panel .split-row {gap:8px}
+  .split-panel .split-row small {display:block;margin:2px 0 0}
+  .wish-group-tools {gap:2px}
+  .agenda-buttons .btn {padding:7px 10px;font-size:.86rem}
+  .agenda-toolbar .btn,.routine-week-heading .btn {min-width:42px}
+  .agenda-grid button {min-height:44px}
+  .agenda-legend {margin-top:7px;row-gap:3px}
+  .routine-form .routine-label {flex-wrap:wrap}
+  .routine-rows>div {display:grid;grid-template-columns:22px 1fr repeat(3,auto);gap:4px}
+  .routine-rows input.control {grid-area:1/2/2/-1;margin:0}
+  .routine-rows>div span {width:auto;text-align:center}
+  .routine-rows button:first-of-type {grid-column:3}
+  .routine-rows {gap:12px}
+  .routine-rows button {background:var(--bg)}
+  .routine-rows button:last-child {margin-left:8px}
+  .routine-repeat button {min-height:42px}
+}
+
+@media (max-width: 420px) {
+  .home-period .home-date-picker:has(button) {min-width:100%}
+  .home-period .home-switch {flex-grow:1}
+  .home-subheading .text-button {width:100%;justify-content:space-between}
+  .agenda-buttons .btn.outline {flex-basis:100%}
+  .agenda-buttons .btn.outline svg {display:block}
+  .agenda-toolbar h2,.routine-week-heading h2 {text-wrap:balance}
+  .note-colors {width:100%;gap:7px;justify-content:space-between}
+  .note-colors button {width:min(38px,calc((100% - 35px)/6));height:auto;aspect-ratio:1}
+  .wish-toolbar .wish-search {width:100%;height:44px}
+  .wish-picture .wish-tag {top:auto;bottom:6px;max-width:calc(100% - 14px)}
+  .wish-picture .wish-tag span {font-size:.75rem}
+  .wish-icons button {min-height:40px}
+  .bars {padding-bottom:39px;height:198px}
+  .month span {top:calc(100% + 8px);transform:rotate(-50deg);font-size:.73rem}
+}
+
+@media (max-width: 365px) {
+  .event-dates,.routine-when,.date-editor {grid-template-columns:minmax(0,1fr)}
+  .agenda-toolbar .btn,.routine-week-heading .btn {padding-inline:6px}
+  .guide-steps button,.wizard-steps button {font-size:.7rem;line-height:1.3}
+  .wizard-steps li {min-width:0}
+  .wizard-steps button {overflow-wrap:anywhere}
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  dialog[open]:not(.side-drawer) {max-height:calc(100dvh - 16px)}
+}

@@ -9,12 +9,25 @@ export type CalendarEvent={
   end:string
   allDay:boolean
 }
+// Solo se envía a Google cuando el usuario elige un aviso distinto.
+export type GoogleReminder='default'|'none'|number
+export type GoogleDraft=CalendarEvent & {googleReminder?:GoogleReminder}
+export type ReminderOverride={method:'email'|'popup',minutes:number}
 export type GoogleEvent=CalendarEvent & {
   accountKey?:string
   etag:string
   htmlLink:string
   readOnly:boolean
   recurring:boolean
+  // Ausente para los avisos predeterminados, [] para ninguno y null si el formato es desconocido.
+  reminderOverrides?:ReminderOverride[]|null
+}
+export function currentReminder(event?:GoogleEvent):GoogleReminder|'keep'{
+  const overrides=event?.reminderOverrides
+  if(overrides===undefined)return 'default'
+  if(overrides===null)return 'keep'
+  if(!overrides.length)return 'none'
+  return overrides.length===1&&overrides[0].method==='popup'?overrides[0].minutes:'keep'
 }
 // El primer y el último mes de la vista pueden incluir días del año contiguo.
 export const eventLimits={title:150,description:4000,location:300,events:500,minDate:'1001-01-01',maxDate:'9998-12-31'} as const
