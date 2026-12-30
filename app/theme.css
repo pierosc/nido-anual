@@ -69,22 +69,6 @@
 .welcome-brand .brand {margin:0}
 .welcome-brand .theme-choice {gap:7px;min-height:37px;border-radius:20px;padding:0 12px;background:var(--floating-surface,#ffffffba);font-size:.84rem}
 .welcome-brand .theme-choice svg:first-child {width:16px}
-.drawer-tools {margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
-.side-drawer>div {padding-block:max(15px,env(safe-area-inset-top)) max(15px,env(safe-area-inset-bottom));gap:18px}
-.side-drawer .side-close,.sidebar .side-open {min-width:40px;min-height:42px}
-.side-drawer .theme-choice {min-height:46px}
-@media(min-width:961px) {
-  @container (width < 100px) {
-    .side-tools .theme-choice {padding:0;justify-content:center}
-    .side-tools .theme-choice span,.side-tools .theme-choice svg:last-of-type {display:none}
-  }
-}
-@media(max-width:960px) {
-  .side-tools .theme-choice {display:none}
-  .sidebar {padding-block:max(6px,env(safe-area-inset-top)) 6px}
-  .side-drawer {overscroll-behavior:contain}
-  .side-drawer .side-help {min-height:44px}
-}
 @media(max-width:840px) {
   .cover .gallery-controls button {width:32px;height:34px}
   .cover .gallery-controls {padding-inline:7px}

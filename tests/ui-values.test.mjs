@@ -1,6 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseAmount, example, ceilCent, span, asCurrency, goalFor, dateAt } from '../src/model.ts'
+import { parseAmount, example, ceilCent, span, asCurrency, goalFor, dateAt, currencyOptions } from '../src/model.ts'
+
+test('todos los selectores de moneda ofrecen las mismas cuatro opciones en orden',()=>{
+  assert.deepEqual(currencyOptions,[
+    ['PEN','PEN · sol peruano'],
+    ['USD','USD · dólar estadounidense'],
+    ['EUR','EUR · euro'],
+    ['MXN','MXN · peso mexicano']
+  ])
+})
 
 test('interpreta separadores locales al pegar montos',()=>{
   for (const s of ['S/ 152.560,45', '$152,560.45', '152 560,45', '152560.45']) assert.equal(parseAmount(s),152560.45)

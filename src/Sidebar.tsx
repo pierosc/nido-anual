@@ -44,7 +44,7 @@ export function Sidebar({active, visit, help, currency, pending, busy}:Props) {
   const brand = <button className="brand" aria-label="Nido, volver al inicio" onClick={()=>navigate('home')}>
     <img src="./favicon.svg" width="36" height="36" alt=""/><span>Nido</span>
   </button>
-  const navigation = <nav aria-label="Principal">
+  const navigation = <nav className="section-nav" aria-label="Principal">
     {sections.map(([page,label,Icon])=>
       <button key={page} className={page==='wishes'?'personal':undefined} onClick={()=>navigate(page)} aria-label={label} title={label}
         aria-current={page===active?'page':undefined}>
@@ -53,30 +53,31 @@ export function Sidebar({active, visit, help, currency, pending, busy}:Props) {
       </button>
     )}
   </nav>
-  const support = <>
-    <button className="side-help" title="Notificaciones" aria-label="Notificaciones" aria-haspopup="dialog"
-      onClick={()=>{drawer.current?.close();display(true)}}><Bell size={20}/><span>Notificaciones</span></button>
-    <button className="side-help" title="Cómo funciona" aria-label="Cómo funciona"
-      onClick={()=>{drawer.current?.close();help()}}><CircleHelp size={20}/><span>Cómo funciona</span></button>
-  </>
   const toggleLabel = compact?'Ampliar barra lateral':'Contraer barra lateral'
-  return <aside className={'sidebar'+(compact?' compact':'')} inert={busy} aria-label="Nido">
-    <div className="side-brand">
-      <button className="side-open" aria-label="Abrir menú" aria-haspopup="dialog" onClick={()=>drawer.current?.showModal()}>
-        <Menu size={22}/>
-      </button>
-      {brand}
-      <button className="side-toggle" onClick={toggle} aria-label={toggleLabel} title={toggleLabel}>
-        {compact?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}
-      </button>
-    </div>
-    {navigation}
-    <div className="side-tools">
-      {currency}
-      <ThemeChoice/>
-      {support}
-      <div className="side-account"><AccountMenu/></div>
-    </div>
+  return <>
+    <header className="topbar" inert={busy} aria-label="Nido">
+      <div className="side-brand">
+        <button className="side-open" aria-label="Abrir menú" aria-haspopup="dialog" onClick={()=>drawer.current?.showModal()}>
+          <Menu size={22}/>
+        </button>
+        <button className="side-toggle" onClick={toggle} aria-label={toggleLabel} title={toggleLabel}>
+          {compact?<PanelLeftOpen size={20}/>:<PanelLeftClose size={20}/>}
+        </button>
+        {brand}
+      </div>
+      <div className="topbar-tools">
+        {currency}
+        <ThemeChoice/>
+        <button title="Notificaciones" aria-label="Notificaciones" aria-haspopup="dialog"
+          onClick={()=>display(true)}><Bell size={20}/><span>Notificaciones</span></button>
+        <button title="Cómo funciona" aria-label="Cómo funciona" aria-haspopup="dialog"
+          onClick={help}><CircleHelp size={20}/><span>Cómo funciona</span></button>
+      </div>
+      <div className="topbar-account"><AccountMenu/></div>
+    </header>
+    <aside className={'sidebar'+(compact?' compact':'')} inert={busy} aria-label="Nido">
+      {navigation}
+    </aside>
     <dialog className="side-drawer" ref={drawer} aria-label="Menú de navegación"
       onClick={e=>{if(e.target===drawer.current)drawer.current.close()}}>
       <div>
@@ -85,12 +86,8 @@ export function Sidebar({active, visit, help, currency, pending, busy}:Props) {
           <button className="side-close" aria-label="Cerrar menú" onClick={()=>drawer.current?.close()}><X size={21}/></button>
         </div>
         {navigation}
-        <div className="drawer-tools">
-          <ThemeChoice/>
-          {support}
-        </div>
       </div>
     </dialog>
     {notifications&&createPortal(<NotificationSettings close={()=>display(false)}/>,document.body)}
-  </aside>
+  </>
 }

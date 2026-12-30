@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { AlertTriangle, Check } from 'lucide-react'
 import { Amount, Choice, Dialog } from '../controls'
-import { currencyList, money, symbol } from '../model'
+import { currencyOptions, money, symbol } from '../model'
 import type { Budget } from '../budget'
 import { fxFactor, loadRates } from '../exchange'
 import { possibleDuplicate, validDate, type Actual, type Suggestion } from './records'
@@ -59,7 +59,7 @@ export function RealEditor({budget,selected,row,previous,close,save}:Props){
           <div><label htmlFor="actual-amount">Monto</label><Amount id="actual-amount" label="Monto real" value={amount} prefix={symbol(currency)}
             required limit={999999999} error={attempted&&!amount?'Indica un monto mayor que cero.':undefined} onValue={v=>patch({amount:v})}/></div>
           <div><label>Moneda</label><Choice label="Moneda del movimiento real" className="control" value={currency}
-            options={Array.from(new Set([local,currency,...currencyList])).map(c=>[c,c])} onSelect={v=>patch({currency:v})}/></div>
+            options={currencyOptions} onSelect={v=>patch({currency:v})}>{currency}</Choice></div>
         </div>
         {!same&&<small>{converted?money(converted,local)+' en el presupuesto con el cambio de referencia actual.':fx?.key===key?
           'Sin conversión disponible. Puedes indicar el monto de tu cuenta en '+local+'.':'Calculando el equivalente…'}</small>}

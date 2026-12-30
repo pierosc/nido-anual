@@ -1,5 +1,4 @@
 import { fxFactor, loadRates, type FxRates } from '../src/exchange'
-import { salaryCurrencies } from '../src/salaryMoney'
 import { useEffect, useRef, useState } from 'react'
 import { Check, CircleAlert, Globe2, LoaderCircle, X } from 'lucide-react'
 import { Accounts, useAccount } from '../src/Account'
@@ -23,7 +22,7 @@ import { convertBudget } from '../src/budget'
 import { savings } from '../src/planning'
 import { membersFor, useNetwork } from '../src/Network'
 import { InviteDialog } from '../src/Sharing'
-import { asCurrency, currencyList, empty, goalFor, type Draft, type Goal, type Listing, type Saved } from '../src/model'
+import { asCurrency, currencyOptions, empty, goalFor, type Draft, type Goal, type Listing, type Saved } from '../src/model'
 import { Choice, Dialog } from '../src/controls'
 import { GoalWizard } from '../src/GoalWizard'
 import './welcome.css'
@@ -81,7 +80,6 @@ function Workspace(){
   const hasBudget=book.group.some(member=>member.entries.length>0||member.saved>0)
   const existing=!!book.budget.actuals?.length||book.budget.people.some(member=>member.entries.length>0||member.saved>0||member.name!=='Tú')||book.budget.people.length>1
   const canSave=Number.isFinite(p.price)&&p.price>0&&p.years>0
-  const currencyOptions=Array.from(new Set([...salaryCurrencies,...currencyList,cur]))
   // La cuenta solo guarda las personas locales. Los aportes compartidos se leen por separado.
   const team=membersFor(network.outgoing,id,p)
   const r=savings(team.length?{...p,people:[...p.people,...team]}:p)
@@ -215,12 +213,12 @@ function Workspace(){
   const welcome=screen==='home'&&!account.signedIn&&!existing&&!plans.length&&Object.keys(book.years).length<=1
     &&!book.record.routines?.length&&!book.record.notes?.length&&!book.record.events?.length&&!calendarAccess.accounts.length
   const section=screen==='editor'?'goals':screen==='guide'?'budget':screen
-  const currencyControl=<Choice label="Moneda" className="currency" options={currencyOptions.map(c=>[c,c+' · '+(c==='CLF'?'Unidad de fomento':new Intl.DisplayNames(['es'],{type:'currency'}).of(c))])}
-    value={cur} onSelect={next=>changeCurrency(next)}><Globe2 size={20}/><span>Moneda</span>{cur}</Choice>
+  const currencyControl=<Choice label="Moneda" className="currency" options={currencyOptions}
+    value={cur} onSelect={next=>changeCurrency(next)}><Globe2 size={20}/><span>Moneda</span><strong>{cur}</strong></Choice>
   return <CalendarContext.Provider value={calendarAccess}>
     <div className={welcome?undefined:'workspace'}>
       {!welcome&&<Sidebar active={section} visit={page=>visit({page})} busy={converting}
-        currency={screen!=='routines'&&screen!=='notes'&&screen!=='calendar'&&currencyControl} help={()=>show('help')}
+        currency={currencyControl} help={()=>show('help')}
         pending={network.incoming.some(i=>i.status==='pending')}/>}
       <main className="wrap" inert={converting}>
         {welcome?<Welcome help={()=>show('help')} budget={budget} create={()=>create()} wishes={()=>visit({page:'wishes'})} routines={routines}
@@ -289,7 +287,7 @@ function Workspace(){
       <h3>Consulta tu resumen</h3>
       <p>En Inicio usa las flechas para cambiar de mes o elige «Anual». El saldo incluye a todas las personas del presupuesto. La barra azul refleja tus ahorros registrados hasta hoy. El tramo verde muestra cuánto alcanzarías al añadir el reparto previsto desde enero hasta el mes elegido.</p>
       <h3>Organiza tu año</h3>
-      <p>Usa «Presupuesto guiado» para completar tus ingresos, gastos diarios, pagos fijos y programados de una sola vez. Cambia la moneda del presupuesto en el menú lateral o junto al logo en el celular. Los importes del año se convierten automáticamente. Ajusta los días por semana de cada gasto. El equivalente mensual usa 52 semanas repartidas en 12 meses. Revisa el resumen y pulsa «Guardar presupuesto».</p>
+      <p>Usa «Presupuesto guiado» para completar tus ingresos, gastos diarios, pagos fijos y programados de una sola vez. En «Moneda», en la barra superior, elige PEN, USD, EUR o MXN para tu presupuesto. Los importes del año se convierten automáticamente. Ajusta los días por semana de cada gasto. El equivalente mensual usa 52 semanas repartidas en 12 meses. Revisa el resumen y pulsa «Guardar presupuesto».</p>
       <p>En Presupuesto puedes registrar ingresos y gastos por persona. En Pagos fijos, usa el botón + de cualquier categoría para añadir gastos como una suscripción o el pago de la universidad. Puedes definir en qué meses se cobran. El saldo de cada mes ya descuenta esos pagos y los gastos puntuales.</p>
       <h3>Revisa tus movimientos</h3>
       <p>En «Movimientos» puedes buscar, editar y eliminar registros. Filtra por año, persona, tipo y mes. Si haces trabajos freelance, pulsa «Ingreso freelance» cuando sepas el monto neto. Elige el mes en que lo cobraste y solo se sumará a ese mes.</p>
@@ -297,7 +295,7 @@ function Workspace(){
       <p>En «Con fecha», pulsa + junto a Cumpleaños, Mantenimiento u otra categoría. Indica la fecha, el monto y la frecuencia. Pulsa «Listo» para cerrar la fila. Puedes añadir varios pagos por categoría y revisarlos en el calendario. Al crear otro año, elige «Solo pagos programados» para llevar únicamente los que se repiten.</p>
       <p>Pulsa la campana junto a un pago en Inicio o en el calendario del presupuesto. Elige la cuenta, la hora y el aviso. Cada fecha se agrega por separado a Google Calendar y el monto queda en Nido.</p>
       <h3>Apariencia y notificaciones</h3>
-      <p>En el menú lateral puedes elegir Claro, Oscuro o Sistema. En «Notificaciones» configura el aviso que prefieres para las citas nuevas. En «Mis rutinas» la campana crea una serie semanal. Puedes cambiar o eliminar los avisos en Google Calendar. Para recibirlos en tu celular, permite las notificaciones de Google Calendar con esa cuenta.</p>
+      <p>Abre «Apariencia» en la barra superior para elegir Claro, Oscuro o Sistema. En «Notificaciones» configura el aviso que prefieres para las citas nuevas. En «Mis rutinas» la campana crea una serie semanal. Puedes cambiar o eliminar los avisos en Google Calendar. Para recibirlos en tu celular, permite las notificaciones de Google Calendar con esa cuenta.</p>
       <h3>Guarda tus notas</h3>
       <p>En Notas puedes guardar un título, un texto o ambos. Elige un color, fija los apuntes importantes y encuentra cualquier nota con el buscador.</p>
       <h3>Consulta tu calendario</h3>

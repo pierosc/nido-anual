@@ -1,91 +1,101 @@
-.workspace {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
-.sidebar {
-  position:sticky;top:0;z-index:3;width:clamp(220px,17vw,244px);height:100dvh;
-  overflow:auto;scrollbar-width:thin;background:var(--surface);border-right:1px solid var(--line);
-  display:flex;flex-direction:column;padding:24px 16px 20px;gap:30px
+:root:has(.workspace) {
+  --topbar-height:calc(66px + env(safe-area-inset-top));
+  scroll-padding-top:calc(var(--topbar-height) + 12px)
 }
-.side-brand,.side-tools,.side-account {display:flex;align-items:center}
-.side-brand {justify-content:space-between;gap:8px;padding:0 5px 0 9px}
-.side-brand .brand {font-size:1.72rem}
-.side-brand button:not(.brand) {width:34px;height:36px;border-radius:9px;color:var(--muted)}
+.workspace {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+.topbar,.topbar-tools,.topbar-account,.side-brand {display:flex;align-items:center}
+.topbar {
+  position:sticky;top:0;z-index:4;grid-column:1/-1;height:var(--topbar-height);
+  padding:env(safe-area-inset-top) 24px 0 20px;gap:18px;
+  background:var(--surface);border-bottom:1px solid var(--line)
+}
+.side-brand {justify-content:space-between;gap:12px}
+.side-brand .brand {font-size:1.65rem}
+.side-brand button:not(.brand) {width:40px;height:42px;border-radius:10px;color:var(--muted)}
 .side-brand button:not(.brand):hover {color:var(--blue);background:var(--bg)}
-.sidebar nav {display:grid;gap:5px}
-.sidebar nav button,.sidebar .side-help,.sidebar .currency {
+.side-open {display:none}
+.topbar-tools {gap:4px;margin-left:auto}
+.topbar-tools :is(.choice,button) {
+  min-height:42px;justify-content:center;gap:8px;padding:0 12px;border-radius:10px;
+  font-size:.89rem;color:var(--base);font-weight:600;white-space:nowrap
+}
+.topbar-tools .currency strong {color:var(--deep);font-size:.84rem;letter-spacing:.02em}
+.topbar-tools .choice svg:last-of-type {color:var(--muted);margin-left:-3px}
+.topbar-tools :is(.choice,button):hover,.topbar-tools .choice:focus-within {background:var(--pale);color:var(--deep)}
+.topbar-tools .choice:focus-within {outline:2px solid var(--blue)}
+.topbar-account {padding-left:20px;border-left:1px solid var(--line);min-height:32px}
+.sidebar {
+  position:sticky;top:var(--topbar-height);width:clamp(220px,17vw,244px);height:calc(100dvh - var(--topbar-height));
+  overflow:auto;scrollbar-width:thin;background:var(--surface);border-right:1px solid var(--line);padding:24px 16px;
+  container-type:inline-size
+}
+.workspace>main.wrap {width:min(1190px,94%)}
+.section-nav {display:grid;gap:5px}
+.section-nav button {
   position:relative;justify-content:flex-start;gap:13px;width:100%;min-height:46px;
   font-size:.94rem;color:var(--secondary-text,#50607a);font-weight:600;border-radius:11px;padding:0 14px
 }
-.sidebar nav button:hover,.sidebar .side-help:hover,.sidebar .currency:hover {background:var(--bg);color:var(--blue)}
-.sidebar nav button[aria-current] {background:var(--pale);color:var(--deep);font-weight:720}
-.sidebar nav button[aria-current] svg {stroke-width:2.3}
-.sidebar nav button.personal {margin-top:25px}
-.sidebar nav button.personal::before {
+.section-nav button:hover {background:var(--bg);color:var(--blue)}
+.section-nav button[aria-current] {background:var(--pale);color:var(--deep);font-weight:720}
+.section-nav button[aria-current] svg {stroke-width:2.3}
+.section-nav button.personal {margin-top:25px}
+.section-nav button.personal::before {
   content:'';position:absolute;left:12px;right:12px;top:-16px;height:1px;background:var(--line)
 }
-.sidebar .pending-dot {right:6px;top:9px}
-.side-tools {flex-direction:column;align-items:stretch;margin-top:auto;gap:3px}
-.sidebar .currency {font-size:.85rem;gap:5px}
-.sidebar .currency span {margin:0 auto 0 8px;font-size:.94rem}
-.side-account {margin-top:12px;padding:18px 6px 0;border-top:1px solid var(--line)}
-.side-account .account-menu {width:100%;justify-content:space-between;flex-direction:row-reverse;padding:0 6px}
-.side-account .account-state,.side-account .account-warning {gap:7px}
-.side-account .account-guest,.side-account .account-login {width:100%;height:42px}
-.side-open {display:none}
-.side-drawer {margin:0;width:min(286px,88%);height:100dvh;max-height:none;border-radius:0 20px 20px 0}
-.side-drawer>div {padding:20px 16px;display:flex;flex-direction:column;gap:26px;min-height:100%}
-.side-drawer .side-help {margin-top:auto}
-@media(min-width:961px){
-  .workspace>main.wrap {width:min(1190px,94%)}
-  .sidebar {container-type:inline-size}
-  .sidebar.compact {width:80px}
-  @container (width < 100px) {
-    .sidebar>.side-brand,.side-tools .account-menu {flex-direction:column;gap:16px;padding-inline:0}
-    .sidebar>.side-brand .brand span,.sidebar>nav button span,.side-tools .side-help span,
-    .side-tools .currency span,.side-tools .currency svg,.side-account :is(.account-guest,.account-login,.account-warning)>span,
-    .side-tools .account-state span {display:none}
-    .sidebar>nav button,.side-tools .side-help,.side-tools .currency {justify-content:center;padding:0}
-    .side-account,.side-account .account-guest,.side-account .account-login {padding-inline:0}
-  }
+.section-nav .pending-dot {right:6px;top:9px}
+.side-drawer {
+  margin:0;width:min(286px,88%);height:100dvh;max-height:none;border-radius:0 20px 20px 0;overscroll-behavior:contain
 }
-@media(min-width:961px) and (max-height:800px) {
-  .sidebar {padding-block:16px;gap:15px}
-  .sidebar nav {gap:3px}
-  .sidebar nav button,.sidebar .side-help,.sidebar .currency {min-height:40px}
-  .side-account {padding-top:12px;margin-top:8px}
+.side-drawer>div {padding: max(15px,env(safe-area-inset-top)) 16px max(15px,env(safe-area-inset-bottom))}
+.side-drawer .side-brand {margin:0 5px 18px 9px}
+.sidebar.compact {width:80px}
+@container (width < 100px) {
+  .sidebar .section-nav button {justify-content:center;padding:0}
+  .sidebar .section-nav button span {display:none}
 }
 @media(max-width:1219px) {
   .side-toggle {display:none}
   .side-open {display:inline-flex}
-}
-@media(min-width:961px) and (max-width:1219px) {
   .sidebar {width:80px}
-  .sidebar>.side-brand .side-open {order:1}
+  .topbar {gap:12px;padding-inline:16px}
+  .topbar-tools :is(.choice,button) {padding-inline:9px}
+  .topbar-account {padding-left:12px}
+}
+@media(max-width:1099px) {
+  .topbar-tools button span {display:none}
+  .topbar-tools button {width:44px}
 }
 @media(max-width:960px) {
+  :root:has(.workspace) {--topbar-height:calc(58px + env(safe-area-inset-top))}
   .workspace {display:block}
-  .sidebar {
-    position:relative;flex-direction:row;align-items:center;justify-content:space-between;
-    border:0;border-bottom:1px solid var(--line);width:auto;height:auto;overflow:visible;
-    padding:10px 3.5%;gap:8px
-  }
-  .sidebar>nav,.side-tools .side-help,.side-tools .currency span {display:none}
-  .sidebar>.side-brand {padding:0}
-  .sidebar>.side-brand .brand {font-size:1.46rem;gap:6px}
-  .sidebar>.side-brand img {width:30px;height:30px}
-  .side-tools {flex-direction:row;align-items:center;gap:12px;margin:0}
-  .side-tools .currency {width:auto;padding:0 4px;gap:5px;min-height:38px}
-  .side-account {border:0;margin:0;padding:0}
-  .side-account .account-menu {flex-direction:row;padding:0}
-  .side-account .account-guest,.side-account .account-login {height:38px}
+  .workspace>main.wrap {width:91%}
+  .sidebar {display:none}
+  .side-brand {gap:6px}
+  .side-brand .brand {font-size:1.46rem;gap:6px}
+  .side-brand img {width:30px;height:30px}
 }
-@media(max-width:540px){
-  .side-tools {gap:7px}
-  .side-account .account-state span,.side-account .account-warning span {display:none}
-  .side-account .account-menu {gap:8px}
-  .side-account .account-login,.side-account .account-guest {font-size:.81rem;padding:0 9px;gap:4px}
+@media(max-width:800px) {
+  .topbar-tools .choice span {display:none}
+  .topbar-tools .theme-choice svg:last-of-type {display:none}
+  .topbar-tools .theme-choice {width:44px}
+  .topbar-account .account-state span,.topbar-account .account-warning span {display:none}
 }
-@media(max-width:410px){
-  .side-tools .currency svg:first-child,.side-account .account-login svg,.side-account .account-guest span {display:none}
+@media(max-width:620px) {
+  .topbar {padding-inline:8px 12px;gap:8px}
+  .topbar-account {padding-left:8px}
+  .topbar-account .account-menu {gap:7px}
+  .topbar-account :is(.account-login,.account-guest) {width:40px;height:40px;padding:0}
+  .topbar-account :is(.account-login,.account-guest) span {display:none}
+  .topbar-tools {gap:0}
+  .topbar-tools .currency {padding-inline:6px;gap:6px}
 }
-@media(max-width:355px){
-  .sidebar>.side-brand .brand span {display:none}
+@media(max-width:480px) {
+  .topbar .brand span,.topbar-tools .currency svg:first-child {display:none}
+  .topbar-tools .theme-choice,.topbar-tools button {width:42px}
+  .topbar-account {border:0;padding:0}
+}
+@media(max-width:365px) {
+  .topbar {padding-inline:4px 7px;gap:4px}
+  .topbar .side-brand {gap:2px}
+  .topbar-tools .theme-choice,.topbar-tools button {width:40px}
 }

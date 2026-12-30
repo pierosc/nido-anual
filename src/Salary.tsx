@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { salaryCurrencies } from './salaryMoney'
 import type { Salaries } from './useSalaries'
 import { Calculator, ChevronDown, Wallet } from 'lucide-react'
 import { Amount, Choice } from './controls'
 import { monthNames } from './budget'
 import { rates, type Payroll, type Pension } from './payroll'
-import { money, num, symbol } from './model'
+import { currencyOptions, money, num, symbol } from './model'
 import '../app/salary.css'
 
 const options: [string,string][] = [
@@ -29,7 +28,6 @@ export function SalaryMode({s}:{s:State}) {
 export function SalaryAmount({s,id,label,attempted,required=false}:{
   s:State, id:string, label:string, attempted:boolean, required?:boolean
 }){
-  const codes=salaryCurrencies.includes(s.unit)?salaryCurrencies:[...salaryCurrencies,s.unit]
   const error=attempted&&required&&!s.amount?(s.grossMode?'Indica tu sueldo antes de descuentos.':'Indica un monto mayor que cero.'):
     s.error==='small'?'El importe convertido es menor que un centavo.':undefined
   return <div className="pay-gross">
@@ -38,7 +36,7 @@ export function SalaryAmount({s,id,label,attempted,required=false}:{
       <Amount id={id} label={label} required={required} value={s.amount} limit={999999999}
         onValue={v=>s.grossMode?s.update({gross:v}):s.setNet(v)} prefix={symbol(s.unit)} error={error}/>
       <Choice label="Moneda del sueldo" className="control pay-unit" value={s.unit}
-        options={codes.map(c=>[c,c])} onSelect={s.setUnit}/>
+        options={currencyOptions} onSelect={s.setUnit}>{s.unit}</Choice>
     </div>
     {s.missing?(s.failed?<small role="alert" className="error">No se pudo convertir el sueldo.{' '}
       <button type="button" className="text-button" onClick={s.retry}>Reintentar</button></small>:

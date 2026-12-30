@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Check, Link2, Plus, Trash2 } from 'lucide-react'
 import { Amount, Choice, Dialog } from '../controls'
-import { currencyList, symbol } from '../model'
+import { currencyOptions, symbol } from '../model'
 import { icons, newWish, normalize, productLink, upsertWish, type Wish, type WishGroup, type Wishes } from './list'
 import { PhotoInput } from './PhotoInput'
 import { Priority } from './Priority'
@@ -102,7 +102,7 @@ export function ProductEditor({data,item,groupId,currency,close,save,error,signe
           <Amount id="wish-price" label="Precio estimado" prefix={symbol(draft.currency)} value={draft.price} limit={999999999}
             onValue={price=>patch({price})}/></div>
         <div><label>Moneda</label><Choice label="Moneda del producto" className="control" value={draft.currency}
-          options={currencyList.map(c=>[c,c])} onSelect={currency=>patch({currency})}/></div>
+          options={currencyOptions} onSelect={currency=>patch({currency})}>{draft.currency}</Choice></div>
       </div>
       <label>Enlace de la tienda <span>Opcional</span>
         <div className="control"><Link2 size={18}/><input inputMode="url" maxLength={2048} placeholder="https://…" value={draft.url??''} onChange={e=>patch({url:e.target.value})}/></div>

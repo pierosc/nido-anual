@@ -2,17 +2,17 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultPayroll, netPayments } from '../src/payroll.ts'
 import { convertBudget, summarize, withPayroll } from '../src/budget.ts'
-import { originalSalary, salaryMoney, salaryCurrencies } from '../src/salaryMoney.ts'
+import { originalSalary, salaryMoney } from '../src/salaryMoney.ts'
 
 const rates={PEN:1,USD:0.25,EUR:0.2,MXN:5,COP:1000}
+const salaryCurrencies=Object.keys(rates)
 const salary={id:'salary',kind:'income',name:'Sueldo',category:'Sueldo',amount:0,month:0}
 const book=(currency,entry)=>({currency,year:2026,people:[{name:'Ana',id:'a',saved:0,entries:[entry]}]})
 const row=b=>b.people[0].entries[0]
 const form={...defaultPayroll(2026),pension:'onp'}
 const original=originalSalary('PEN')
 
-test('las cinco opciones conservan el neto original y lo convierten una sola vez',()=>{
-  assert.deepEqual(salaryCurrencies,['PEN','USD','EUR','MXN','COP'])
+test('se conserva el neto original y se convierte una sola vez, incluso en registros antiguos en COP',()=>{
   for(const unit of salaryCurrencies)for(const budget of salaryCurrencies){
     const net=3000*rates[unit]
     const input={original,unit,budget,grossMode:false,form,net}

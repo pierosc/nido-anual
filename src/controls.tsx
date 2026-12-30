@@ -69,9 +69,12 @@ export function Amount({label,value,onValue,prefix, suffix, limit=99999999999999
 export function Choice({label,value,onSelect,options,children,className=''}:{
   label:string, value:string, onSelect:(next:string)=>void, options:[string,string][], children?:ReactNode, className?:string
 }){
+  const selected=options.find(([key])=>key===value)
   return <div className={'choice '+className}>
-    {children ?? options.find(o=>o[0]===value)?.[1]} <ChevronDown size={16}/>
-    <select aria-label={label} value={value} onChange={e=>onSelect(e.target.value)}>
+    {children ?? selected?.[1] ?? value} <ChevronDown size={16}/>
+    <select aria-label={label} title={label} value={value} onChange={e=>onSelect(e.target.value)}>
+      {/* Evita que el navegador elija la primera opción al abrir un dato antiguo. */}
+      {!selected&&<option hidden disabled value={value}>{value}</option>}
       {options.map(([key,title])=><option key={key} value={key}>{title}</option>)}
     </select>
   </div>

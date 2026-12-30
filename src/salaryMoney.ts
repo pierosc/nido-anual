@@ -2,7 +2,6 @@ import type { Entry } from './budget'
 import { fxFactor, type FxRates } from './exchange.ts'
 import type { Payroll } from './payroll'
 
-export const salaryCurrencies=['PEN','USD','EUR','MXN','COP']
 const round=(value:number)=>Math.round(value*100+1e-7)/100
 
 export function originalSalary(budget:string,entry?:Entry){

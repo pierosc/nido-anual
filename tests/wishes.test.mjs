@@ -44,6 +44,13 @@ test('renombrar o retirar una agrupación conserva productos, foto, estado y pre
   assert.equal(moved.items[0].groupId,'clothes')
 })
 
+test('la lista conserva las monedas antiguas aunque ya no se puedan elegir',()=>{
+  const saved=readWishes({...defaults,currency:'COP',items:[wish({price:500,currency:'GBP'})]})
+  assert.equal(saved.currency,'COP')
+  assert.equal(saved.items[0].currency,'GBP')
+  assert.equal(saved.items[0].price,500)
+})
+
 test('las sumas separan monedas, omiten compras y precios vacíos y redondean centavos',()=>{
   const items=[wish({price:0.1}),wish({price:0.2}),wish({price:35,currency:'USD'}),wish({price:0}),wish({purchased:true})]
   assert.equal(pendingTotal(items),'S/ 0.30 + $35 USD')

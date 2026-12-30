@@ -23,7 +23,14 @@ export function empty(currency:string): Draft {
 const currencies: Record<string, string> = {
   PEN:'S/', USD:'$', MXN:'$', EUR:'€', COP:'$', CLP:'$', CLF:'UF', ARS:'$', BRL:'R$', BOB:'Bs', UYU:'$', PYG:'₲', CRC:'₡', GTQ:'Q', DOP:'$', HNL:'L', NIO:'C$', PAB:'B/.', VES:'Bs.', CUP:'$', GBP:'£', CAD:'$', CHF:'Fr.', AUD:'$', JPY:'¥'
 }
+// Los valores guardados e importados pueden incluir otras monedas.
 export const currencyList = Object.keys(currencies)
+export const currencyOptions: [string,string][] = [
+  ['PEN','PEN · sol peruano'],
+  ['USD','USD · dólar estadounidense'],
+  ['EUR','EUR · euro'],
+  ['MXN','MXN · peso mexicano']
+]
 export const symbol = (cur: string) => currencies[cur] ?? cur
 export function num(value:number, decimals = 2) {
   return value.toLocaleString('en-US',{maximumFractionDigits:decimals})
