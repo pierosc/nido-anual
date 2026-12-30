@@ -97,6 +97,8 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
     </div>
     {warning&&<p className="notice" role="alert">El navegador no pudo guardar los cambios. Si cierras la pestaña se perderán.</p>}
     {access.storageWarning&&<p className="notice" role="alert">No se pudo actualizar la lista de correos recordados en este navegador.</p>}
+    {access.mode==='unavailable'&&<p className="notice" role="alert">No se pudieron consultar los calendarios guardados.{' '}
+      <button className="text-button" onClick={()=>void access.retry()}>Reintentar</button></p>}
     {!!accounts.length&&<CalendarAccounts access={access} google={google} connect={openConnection}/>}
     {confirmation&&<div className="agenda-confirmation" role="status">{confirmation}</div>}
     <div className="agenda-layout">
@@ -145,7 +147,7 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
         </div>
         {!agenda.length?<div className="agenda-empty">
           <span><CalendarPlus size={29}/></span>
-          <h3>{google.reading?'Buscando eventos…':'Sin actividades'}</h3>
+          <h3>{google.reading||access.mode==='loading'||accounts.some(a=>a.renewing)?'Buscando eventos…':'Sin actividades'}</h3>
           <button className="text-button" onClick={create}>Crear evento <ChevronRight size={16}/></button>
         </div>:agenda.map(item=><button key={item.key} data-agenda={item.source} data-cal-color={accountFor(item)?.color} className="agenda-item"
           aria-label={'Abrir '+item.title} onClick={()=>item.source==='routine'?openRoutines(date):edit({item:item.event,editing:true,
@@ -164,6 +166,7 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
       accounts={accounts.map(({key,email,primary,visible,color,provider,grant})=>({key,email,primary,visible,color,provider,connected:!!grant}))}
       accountKey={active?.key} accountEmail={active?.email} chooseAccount={chooseAccount} addAccount={addAccount}
       connect={()=>openConnection(active?.key)} startInGoogle={!!active?.primary}
+      restoring={access.mode==='loading'||active?.renewing} retry={active?.retry?()=>void access.renew(active.key):undefined}
       error={error} close={close} save={change} remove={()=>void change(null,'etag' in editing.item)}/>}
     {connecting&&<ConnectCalendar access={access} adding={connecting.adding} target={accounts.find(a=>a.key===connecting.key)}
       close={()=>connect(undefined)} connected={key=>{chooseAccount(key);connect(undefined)}}/>}

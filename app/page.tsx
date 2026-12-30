@@ -301,7 +301,8 @@ function Workspace(){
       <h3>Consulta tu calendario</h3>
       <p>Elige un día y pulsa «Nuevo evento». Puedes definir horarios o marcar «Todo el día». Abre un evento para cambiarlo o eliminarlo. Las rutinas se muestran en sus días programados y se pueden ocultar.</p>
       <p>En Calendario, pulsa «Conectar Google Calendar» para tu cuenta principal o «Agregar correo» para conectar más cuentas de Google. Autoriza cada una y usa el ojo para mostrar u ocultar sus citas.</p>
-      <p>En «Nuevo evento», elige el correo donde guardar tu cita privada sin invitados. Para mover una cita de Nido, ábrela, elige «Google Calendar» y el correo, y pulsa «Mover a Google Calendar». Al recargar o vencer el permiso tendrás que volver a conectar cada cuenta.</p>
+      <p>Si iniciaste sesión, deja marcada «Mantener la conexión en mi cuenta de Nido» al autorizar cada calendario. Al abrir Nido en otro dispositivo con la misma cuenta, verás tus calendarios. Si Google retira el permiso, pulsa «Reconectar». Como invitado o con la casilla desmarcada, el acceso dura hasta que recargues, cierres la pestaña o venza el permiso.</p>
+      <p>En «Nuevo evento», elige el correo donde guardar tu cita privada sin invitados. Para mover una cita de Nido, ábrela, elige «Google Calendar» y el correo, y pulsa «Mover a Google Calendar».</p>
       <h3>Organiza tus rutinas</h3>
       <p>En Rutinas, elige una plantilla o pulsa «Nueva rutina». Indica en qué días se repite y añade los pasos. Puedes anotar la hora como referencia. Elige un día de la semana para ver lo que toca y marcar cada paso. Los avances se guardan por fecha, independientemente del presupuesto.</p>
       <h3>Guarda lo que te gustaría comprar</h3>

@@ -195,6 +195,25 @@ test('una escritura pendiente respeta el nuevo mes y se cancela si se desconecta
   assert.equal(sync.view.saving,false)
 })
 
+test('renovar la misma cuenta durante una escritura conserva el envío y usa el permiso nuevo al refrescar',async t=>{
+  const sync=fixture(t)
+  const a={...connection('a'),subject:'persona',persistent:true}
+  sync.show([a])
+  const writing=sync.change('a',appointment)
+  const renewed={...a,grant:{...a.grant,token:'actualizado'}}
+  sync.show([renewed])
+  assert.equal(sync.calls[1].signal.aborted,false)
+  assert.equal(sync.calls.length,2)
+  await sync.calls[1].reply(entry('Cita'))
+  assert.equal(await writing,'')
+  assert.deepEqual(sync.calls.map(c=>[c.method,c.token]),[['GET','a'],['POST','a'],['GET','actualizado']])
+  const second=sync.change('a',appointment)
+  sync.show([{...renewed,subject:'otra-persona',grant:{...renewed.grant,token:'otra'}}])
+  assert.ok(sync.calls[3].signal.aborted)
+  await sync.calls[3].reply(entry('Otra'))
+  assert.ok(await second)
+})
+
 test('desmontar cancela todas las operaciones y evita que una respuesta tardía cambie otra sesión',async t=>{
   const sync=fixture(t)
   const {calls}=sync

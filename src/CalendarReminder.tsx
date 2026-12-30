@@ -78,7 +78,10 @@ function ReminderDialog({source,access,close}:{source:Source,access:CalendarAcce
       if(!controller.signal.aborted)confirm({email,link:htmlLink})
     }catch(e){
       if(controller.signal.aborted)return
-      if(e instanceof CalendarError&&e.status===401)access.expire(account.key,grant)
+      if(e instanceof CalendarError&&e.status===401){
+        access.expire(account.key,grant)
+        if(account.persistent)return fail('Vuelve a intentar activar el aviso cuando se renueve el acceso.')
+      }
       fail(e instanceof CalendarError?e.message:'No se pudo confirmar el aviso. Revisa tu calendario antes de volver a intentarlo.')
     }finally{
       pending.current=null
@@ -121,7 +124,7 @@ function ReminderDialog({source,access,close}:{source:Source,access:CalendarAcce
             {!!accounts.length&&<button className="text-button" disabled={busy} onClick={()=>connect('add')}><MailPlus size={16}/>Agregar correo</button>}
           </div>
           {!!accounts.length&&<select className="control" aria-label="Cuenta de Google" value={key} disabled={busy} onChange={e=>select(e.target.value)}>
-            {accounts.map(a=><option key={a.key} value={a.key}>{a.email}{!a.grant?' · Sin conectar':''}</option>)}
+            {accounts.map(a=><option key={a.key} value={a.key}>{a.email}{a.renewing?' · Restaurando…':!a.grant?' · Sin conectar':''}</option>)}
           </select>}
         </div>
         <span>{routine?'Se creará una serie semanal privada sin los pasos.':'Se creará un evento privado solo para esta fecha, sin el monto.'} Los cambios posteriores se gestionan en Google Calendar.</span>
@@ -129,7 +132,9 @@ function ReminderDialog({source,access,close}:{source:Source,access:CalendarAcce
         {error&&<p role="alert">{error}</p>}
         {account?.grant?<button className="btn primary" disabled={!start||!!past||busy} onClick={activate}>
           {busy?<LoaderCircle className="spin" size={18}/>:<BellPlus size={18}/>}{busy?'Guardando…':'Activar aviso'}
-        </button>:<button className="btn primary" onClick={()=>connect('current')}>Conectar Google Calendar</button>}
+        </button>:access.mode==='loading'||account?.renewing?<span role="status">Restaurando conexión…</span>:
+          account?.retry?<button className="btn primary" onClick={()=>void access.renew(account.key)}>Reintentar</button>:
+          <button className="btn primary" onClick={()=>connect('current')}>Conectar Google Calendar</button>}
         {event&&<details>
           <summary>Preparar el pago manualmente</summary>
           <span>Elige «Añadir notificación» en Google Calendar y guarda el evento allí.</span>

@@ -1,10 +1,11 @@
-import { createContext, useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ExternalLink, LoaderCircle } from 'lucide-react'
 import { Dialog } from '../controls'
 import { useAccount } from '../Account'
 import { DifferentCalendarAccount, validCalendarEmail, verifyCalendarIdentity, type CalendarIdentity } from './identity'
-import { attachCalendar, calendarKey, disconnectCalendar, expireCalendar, initialCalendars, rememberedCalendars, type CalendarConnection } from './accounts'
-import { googleClient, validClient, type Grant, type MailClient } from '../mail/oauth'
+import { calendarKey, initialCalendars, rememberedCalendars, type CalendarConnection } from './accounts'
+import { googleClient, validClient, type GoogleClient } from '../mail/oauth'
+import { calendarSession } from './session'
 
 const clientId=import.meta.env.VITE_CALENDAR_CLIENT_ID?.trim()||''
 
@@ -14,17 +15,24 @@ function restore(identity:CalendarIdentity|undefined,storageKey:string){
 }
 
 export function useCalendarAccess(){
-  const {signedIn,userId,calendarIdentity:identity}=useAccount()
+  const {signedIn,userId,calendarIdentity:identity,calendarRequest}=useAccount()
   const storageKey=signedIn&&userId?'nido.calendar.accounts.v1.'+userId:''
   const owner=JSON.stringify([userId,identity])
-  const [current,reset]=useState(owner)
-  const [accounts,set]=useState(()=>restore(identity,storageKey))
+  const session=useMemo(()=>calendarSession(restore(identity,storageKey),storageKey&&clientId?calendarRequest:undefined),
+    [owner,storageKey,calendarRequest])
+  const {accounts,mode}=useSyncExternalStore(session.subscribe,session.getSnapshot)
   const [storageWarning,warn]=useState(false)
-  if(current!==owner){
-    reset(owner)
-    set(restore(identity,storageKey))
-    warn(false)
-  }
+  useEffect(()=>{
+    const resume=()=>{if(!document.hidden)void session.restore()}
+    void session.restore()
+    document.addEventListener('visibilitychange',resume)
+    window.addEventListener('online',resume)
+    return ()=>{
+      document.removeEventListener('visibilitychange',resume)
+      window.removeEventListener('online',resume)
+      session.stop()
+    }
+  },[session])
   // Solo las direcciones que se pidió recordar. Nunca se escribe la autorización.
   const saved=JSON.stringify(rememberedCalendars(accounts))
   useEffect(()=>{
@@ -35,24 +43,8 @@ export function useCalendarAccess(){
       warn(false)
     }catch{warn(true)}
   },[storageKey,saved])
-  const expire=useCallback((key:string,grant:Grant)=>set(list=>expireCalendar(list,key,grant)),[])
-  useEffect(()=>{
-    const timers=accounts.flatMap(({key,grant})=>grant?
-      [window.setTimeout(()=>expire(key,grant),Math.max(0,grant.expires-Date.now()))]:[])
-    return ()=>timers.forEach(timer=>clearTimeout(timer))
-  },[accounts,expire])
-  function connect(profile:CalendarIdentity,grant:Grant,remember:boolean){
-    const key=calendarKey(profile.email)
-    const existing=accounts.find(a=>a.key===key)
-    if(existing?.grant&&existing.grant.expires>Date.now())return false
-    if(existing?.subject&&existing.subject!==profile.subject)throw new DifferentCalendarAccount()
-    if(accounts.some(a=>a.key!==key&&a.subject&&a.subject===profile.subject))throw new DifferentCalendarAccount()
-    set(list=>attachCalendar(list,profile,grant,!!storageKey&&remember))
-    return true
-  }
-  function disconnect(key:string){set(list=>disconnectCalendar(list,key))}
-  function toggle(key:string){set(list=>list.map(a=>a.key===key?{...a,visible:!a.visible}:a))}
-  return {accounts,connect,disconnect,toggle,expire,storageWarning,canRemember:!!storageKey,owner}
+  const {expire,renew,disconnect,connect,exchange,toggle,restore:retry}=session
+  return {accounts,mode,connect,exchange,disconnect,toggle,expire,renew,retry,storageWarning,canRemember:!!storageKey,owner}
 }
 export type CalendarAccess=ReturnType<typeof useCalendarAccess>
 export const CalendarContext=createContext<CalendarAccess|null>(null)
@@ -64,10 +56,14 @@ type ConnectionProps={
 export function ConnectCalendar({close,access,target,adding,connected}:ConnectionProps){
   const [email,typeEmail]=useState('')
   const [remember,keep]=useState(!!target?.remember)
+  const [persist,setPersist]=useState(true)
+  const persistent=access.mode==='enabled'&&persist
+  const loading=access.mode==='loading'||!!target?.renewing
   const [id,choose]=useState(clientId)
   const [custom,edit]=useState('')
-  const [client,set]=useState<MailClient>()
+  const [client,set]=useState<GoogleClient>()
   const [busy,wait]=useState(false)
+  const [saving,save]=useState(false)
   const [error,fail]=useState('')
   const pending=useRef<AbortController|null>(null)
   useEffect(()=>()=>pending.current?.abort(),[])
@@ -80,33 +76,46 @@ export function ConnectCalendar({close,access,target,adding,connected}:Connectio
     return ()=>{active=false}
   },[id])
   async function authorize(){
-    if(!client||busy)return
+    if(!client||busy||loading)return
     const hint=target?.email||email.trim().toLowerCase()
     if(hint&&!validCalendarEmail(hint))return fail('Escribe un correo válido o deja el campo vacío para elegir en Google.')
-    const expected=target||(hint?{email:hint}:undefined)
+    const known=target??access.accounts.find(a=>a.email===hint)
+    const expected=known||(hint?{email:hint}:undefined)
+    const duplicate='Este correo ya está conectado. Elige otra cuenta de Google.'
+    if(known?.grant&&known.grant.expires>Date.now()&&(!persistent||known.persistent))return fail(duplicate)
     const controller=new AbortController()
     pending.current=controller
     fail('')
     wait(true)
     try{
+      if(persistent){
+        const code=await client.requestCode(hint||undefined)
+        if(controller.signal.aborted)return
+        save(true)
+        const key=await access.exchange(code,expected,controller.signal)
+        if(key)connected(key)
+        else fail(duplicate)
+        return
+      }
       const grant=await client.authorize(hint||undefined)
       if(controller.signal.aborted)return
       const profile=await verifyCalendarIdentity(grant.token,expected,controller.signal)
       if(controller.signal.aborted||grant.expires<=Date.now())throw new Error()
-      if(!access.connect(profile,grant,remember)){
-        wait(false)
-        return fail('Este correo ya está conectado. Elige otra cuenta de Google.')
-      }
+      if(!access.connect(profile,grant,access.canRemember&&remember))return fail(duplicate)
       connected(calendarKey(profile.email))
     }catch(reason){
       if(controller.signal.aborted)return
-      wait(false)
-      fail(reason instanceof DifferentCalendarAccount?
+      fail(reason instanceof Error&&'status' in reason?reason.message:reason instanceof DifferentCalendarAccount?
         (hint?'La cuenta de Google no coincide con '+hint+'. Elige ese correo para continuar.':'No se pudo confirmar la identidad de esta cuenta de Google.'):
         'No se pudo conectar. Permite las ventanas emergentes y autoriza el acceso a tu calendario en Google.')
+    }finally{
+      if(!controller.signal.aborted){
+        wait(false)
+        save(false)
+      }
     }
   }
-  return <Dialog title={adding?'Agregar correo':'Conectar Google Calendar'} close={close}>
+  return <Dialog title={adding?'Agregar correo':'Conectar Google Calendar'} close={close} busy={saving}>
     <div className="agenda-access">
       {target?<div className="agenda-identity">
         <strong>{target.primary?'Correo principal de Nido':'Cuenta de Google'}</strong>
@@ -118,12 +127,22 @@ export function ConnectCalendar({close,access,target,adding,connected}:Connectio
         </label>
         <p className="agenda-hint">Déjalo vacío para elegir la cuenta en Google.</p>
       </>}
-      {access.canRemember&&!target?.primary&&<label className="agenda-remember">
+      {loading?<p role="status">Comprobando la conexión…</p>:access.mode==='enabled'?<>
+        <label className="agenda-remember">
+          <input type="checkbox" checked={persist} disabled={busy} onChange={e=>{setPersist(e.target.checked);fail('')}}/>
+          Mantener la conexión en mi cuenta de Nido
+        </label>
+        {persistent&&<p className="agenda-hint">Nido guardará el permiso cifrado en el servidor para renovar el acceso en tus dispositivos. Puedes desconectar esta cuenta desde Calendario.</p>}
+      </>:access.mode==='unavailable'&&<p role="alert">Solo está disponible el acceso temporal.{' '}
+        <button className="text-button" onClick={()=>void access.retry()} disabled={busy}>Reintentar</button>
+      </p>}
+      {!persistent&&!loading&&access.canRemember&&!target?.primary&&<label className="agenda-remember">
         <input type="checkbox" checked={remember} disabled={busy} onChange={e=>keep(e.target.checked)}/>
         Recordar este correo en este navegador
       </label>}
+      {!access.canRemember&&clientId&&<p className="agenda-hint">Inicia sesión en Nido para mantener la conexión en tus dispositivos.</p>}
       <p>Google verificará el correo y te pedirá permiso para ver, crear, editar y eliminar eventos de tus calendarios. Nido solo sincroniza el calendario principal de esta cuenta. No lee tus mensajes.</p>
-      <p>Vuelve a conectar al recargar la página o cuando venza el permiso. Puedes <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">revocar el acceso en Google <ExternalLink size={13}/></a>.</p>
+      <p>{!persistent&&!loading&&'El acceso es temporal. Vuelve a conectar al recargar la página o cuando venza el permiso. '}Puedes <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">revocar el acceso en Google <ExternalLink size={13}/></a>.</p>
       <a href="./privacidad.html#calendario" target="_blank" rel="noreferrer">Política de privacidad <ExternalLink size={13}/></a>
       {!id&&<div className="agenda-setup">
         <strong>Falta configurar Google Calendar en Nido</strong>
@@ -138,9 +157,9 @@ export function ConnectCalendar({close,access,target,adding,connected}:Connectio
       {error&&<p role="alert">{error}</p>}
     </div>
     <div className="actions">
-      <button className="btn ghost" onClick={close}>Cerrar</button>
-      {id&&<button className="btn primary" disabled={!client||busy} onClick={authorize}>
-        {(busy||!client)&&!error&&<LoaderCircle className="spin" size={17}/>}Continuar con Google
+      <button className="btn ghost" disabled={saving} onClick={close}>Cerrar</button>
+      {id&&<button className="btn primary" disabled={!client||busy||loading} onClick={authorize}>
+        {(loading||busy||!client)&&!error&&<LoaderCircle className="spin" size={17}/>}Continuar con Google
       </button>}
     </div>
   </Dialog>

@@ -8,7 +8,7 @@ import type { CalendarEvent, GoogleEvent } from './model'
 type Status={reading:boolean,error:string,updated?:number}
 type View={events:GoogleEvent[],status:Record<string,Status>,reading:boolean,saving:boolean}
 type Connection={
-  key:string,grant:Grant,visible:boolean,events:GoogleEvent[],error:string,updated?:number,
+  key:string,grant:Grant,subject?:string,visible:boolean,events:GoogleEvent[],error:string,updated?:number,
   read?:AbortController,write?:AbortController,
 }
 const errorText=(e:unknown)=>e instanceof CalendarError?e.message:'No se pudo contactar con Google Calendar. Comprueba tu conexión y vuelve a intentarlo.'
@@ -90,18 +90,24 @@ export function calendarSync(publish:(view:View)=>void){
     until=end
     const requested=new Map(next.filter(a=>a.provider==='google'&&a.grant).map(a=>[a.key,a]))
     for(const [key,account] of active){
-      if(requested.get(key)?.grant!==account.grant){
+      const nextAccount=requested.get(key)
+      if(!nextAccount||nextAccount.grant!==account.grant){
+        // Renovar el permiso de la misma cuenta no cancela ni repite una escritura en curso.
+        if(account.write&&account.subject&&nextAccount?.persistent&&nextAccount.subject===account.subject&&nextAccount.grant){
+          account.grant=nextAccount.grant
+          continue
+        }
         cancel(account)
         active.delete(key)
       }
     }
     const pending:Connection[]=[]
-    for(const {key,grant,visible} of requested.values()){
+    for(const {key,grant,visible,subject,persistent} of requested.values()){
       if(!grant)continue
       const current=active.get(key)
       if(current&&!moved&&current.visible===visible)continue
       if(current)cancelRead(current)
-      const account:Connection=current??{key,grant,visible,events:[],error:''}
+      const account:Connection=current??{key,grant,subject:persistent?subject:undefined,visible,events:[],error:''}
       account.visible=visible
       account.events=[]
       account.error=''
@@ -128,7 +134,8 @@ export function calendarSync(publish:(view:View)=>void){
     const controller=new AbortController()
     account.write=controller
     report()
-    const {token}=account.grant
+    const grant=account.grant
+    const {token}=grant
     const start=from,end=until
     try{
       const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])
@@ -142,7 +149,10 @@ export function calendarSync(publish:(view:View)=>void){
       return ''
     }catch(error){
       if(controller.signal.aborted)return 'La conexión se cerró. Comprueba el evento en Google Calendar.'
-      if(error instanceof CalendarError&&error.status===401)expired(account)
+      if(error instanceof CalendarError&&error.status===401){
+        if(account.grant===grant)expired(account)
+        if(account.subject)return 'No se guardó el cambio. Vuelve a intentarlo cuando termine de renovarse la conexión.'
+      }
       return errorText(error)
     }finally{
       if(account.write===controller){

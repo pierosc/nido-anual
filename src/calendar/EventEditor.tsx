@@ -24,6 +24,8 @@ type Props={
   chooseAccount:(key:string)=>void
   addAccount:()=>void
   connect:()=>void
+  restoring?:boolean
+  retry?:()=>void
   startInGoogle?:boolean
   busy:boolean
   error:string
@@ -98,7 +100,7 @@ function reschedule(draft:ReturnType<typeof fields>,change:{startDate:string}|{s
 }
 
 export function EventEditor({initial,editing,connected,accounts,accountKey,accountEmail,chooseAccount,addAccount,
-  connect,startInGoogle,busy,error,close,save,remove}:Props){
+  connect,restoring,retry,startInGoogle,busy,error,close,save,remove}:Props){
   const dialog=useRef<HTMLDialogElement>(null)
   const heading=useId()
   const reminderHelp=useId()
@@ -149,7 +151,9 @@ export function EventEditor({initial,editing,connected,accounts,accountKey,accou
     Abrir en Google Calendar <ExternalLink size={14}/>
   </a>
   const disconnected=google&&!connected
-  const connectButton=disconnected&&<button type="button" className="btn outline" disabled={busy} onClick={connect}>
+  const connectButton=!disconnected?null:restoring?<p role="status">Restaurando conexión…</p>:
+    retry?<button type="button" className="btn outline" disabled={busy} onClick={retry}>Reintentar</button>:
+    <button type="button" className="btn outline" disabled={busy} onClick={connect}>
     Conectar Google Calendar <ArrowRight size={16}/>
   </button>
   return <dialog ref={dialog} className="event-editor" aria-labelledby={heading} aria-busy={busy}
@@ -165,7 +169,7 @@ export function EventEditor({initial,editing,connected,accounts,accountKey,accou
         <div>Google Calendar{email&&<bdi>{email}</bdi>}</div>
         {!confirm&&link}
         {disconnected&&<div className="event-reconnect">
-          <p className="event-problem" role="alert">Vuelve a conectar esta cuenta para continuar.</p>
+          {!restoring&&<p className="event-problem" role="alert">{retry?'No se pudo renovar la conexión.':'Vuelve a conectar esta cuenta para continuar.'}</p>}
           {connectButton}
         </div>}
       </div>}

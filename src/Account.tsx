@@ -5,6 +5,7 @@ import { CircleAlert, CloudCheck, CloudOff, LoaderCircle, LogIn, UserRound } fro
 import type { Book } from './useBook'
 import { useTheme } from './Theme'
 import { calendarIdentity, type CalendarIdentity, type CalendarUser } from './calendar/identity'
+import type { CalendarRequest } from './calendar/session'
 import type { Saved } from './model'
 import { Dialog } from './controls'
 import { NetworkProvider } from './Network'
@@ -20,6 +21,7 @@ type Account = {
   signedIn: boolean
   userId: string | null
   calendarIdentity?: CalendarIdentity
+  calendarRequest?: CalendarRequest
   ready: boolean
   data: AccountData | null
   loadPhoto: (key: string, signal: AbortSignal) => Promise<string>
@@ -212,12 +214,13 @@ function SignedAccount({session, reload, children}: Child & {session: Session, r
     const timeout = AbortSignal.timeout(18000)
     const response = await fetch(api + path, {
       method: !body ? 'GET' : path === '/username' ? 'PUT' : 'POST',
-      headers: {Authorization: 'Bearer ' + token, ...(body ? {'Content-Type':'application/json'} : {})},
+      headers: {Authorization: 'Bearer ' + token, ...(body ? {'Content-Type':'application/json'} : {}),
+        ...(path.startsWith('/calendar/') ? {'X-Requested-With':'XMLHttpRequest'} : {})},
       cache:'no-store', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer',
       body:body && JSON.stringify(body), signal:signal ? AbortSignal.any([signal,timeout]) : timeout,
     })
     const result = await response.json()
-    if (!response.ok) throw new Error(result.error || 'No se pudo completar la solicitud.')
+    if (!response.ok) throw Object.assign(new Error(result.error || 'No se pudo completar la solicitud.'),{status:response.status})
     return result
   }, [identity])
   useEffect(() => {
@@ -251,7 +254,8 @@ function SignedAccount({session, reload, children}: Child & {session: Session, r
     </div>
   </main>
   if (loaded === undefined) return <Loading>Cargando tu presupuesto…</Loading>
-  return <AccountContext.Provider value={{signedIn:true, ready:true, userId:identity.user.id, calendarIdentity:calendarIdentity(session.user), data:loaded, save, loadPhoto}}>
+  return <AccountContext.Provider value={{signedIn:true, ready:true, userId:identity.user.id, calendarIdentity:calendarIdentity(session.user),
+    calendarRequest:network, data:loaded, save, loadPhoto}}>
     <SyncContext.Provider value={{status,reload,retry:()=>queue.current?.retry()}}>
       <NetworkProvider request={network} synced={status==='saved'}>{children}</NetworkProvider>
     </SyncContext.Provider>

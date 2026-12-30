@@ -25,11 +25,28 @@ Se necesita Node.js 24. Ejecuta `npm ci` en la raíz y en `api/`. Dentro de `api
 | `GET /users?q=ana` | Sesión | Devuelve `{users}` con hasta ocho alias que comienzan por el prefijo, sin incluir al solicitante. |
 | `POST /invite` | Sesión | Recibe `{goalId, username}` para invitar desde una meta propia ya guardada. |
 | `POST /membership` | Sesión | Recibe `{id, action, saved?, monthly?}`. El identificador es el de la invitación. |
+| `GET /calendar/connections` | Sesión | Devuelve `{enabled, accounts: [{email, subject, expired}]}` sin credenciales. |
+| `POST /calendar/connect` | Sesión | Recibe `{code, email?, subject?}` y verifica la cuenta elegida con Google. |
+| `POST /calendar/refresh` | Sesión | Recibe `{subject}` y renueva el acceso temporal de esa conexión. |
+| `POST /calendar/disconnect` | Sesión | Recibe `{subject}` y elimina el permiso guardado para esa cuenta de Nido. |
 | `POST /import` | Público | Recibe únicamente `{url}` y devuelve los campos del anuncio que se pudieron leer. |
 | `GET /health` | Público | Devuelve `{ok:true}` si la comprobación de PostgreSQL fue correcta. |
 | `GET /health?storage=1` | Público | Comprueba también el acceso al bucket privado y reutiliza el resultado durante un minuto. |
 
 Si otra sesión guardó antes, la API devuelve HTTP 409. Vuelve a consultar el estado antes de combinar los cambios. El importador valida destinos públicos en cada redirección y limita la descarga, la descompresión y el tiempo de respuesta. La cuota de importaciones y el límite de consultas simultáneas se aplican por instancia. En un servicio de gran volumen conviene limitar también las solicitudes en la entrada de la red.
+
+## Renovación de Google Calendar
+
+1. Para una base existente aplica [calendar.sql](calendar.sql). En una instalación nueva, [schema.sql](schema.sql) ya incluye la tabla. Se puede conectar Google antes de guardar el primer presupuesto.
+2. Usa el [flujo de código con ventana emergente de Google](https://developers.google.com/identity/oauth2/web/guides/use-code-model). El origen JavaScript registrado en el cliente web debe coincidir con `ALLOWED_ORIGIN`. La función usa ese mismo origen como `redirect_uri`, sin ruta ni barra final. Activa Calendar API y solicita `openid`, `email` y `https://www.googleapis.com/auth/calendar.events.owned`.
+3. En la función de Neon configura `CALENDAR_CLIENT_ID` con el mismo identificador público que `VITE_CALENDAR_CLIENT_ID`. Configura `CALENDAR_CLIENT_SECRET` y `CALENDAR_ENCRYPTION_KEY` como secretos de la función. Genera para esta última 32 bytes aleatorios independientes y codifícalos en base64 estándar con relleno. Conserva la clave entre despliegues. Para cambiarla hay que volver a cifrar las autorizaciones con la clave nueva o pedir una nueva conexión. Mantén los dos secretos fuera de Vite, Git, los registros de diagnóstico y las imágenes de la aplicación.
+4. Tras desplegar, comprueba con sesión que `GET /calendar/connections` devuelve `enabled: true`. Autoriza una cuenta, recarga la página y comprueba que el calendario se actualiza sin volver a autorizar. Desconecta esa cuenta y verifica que no reaparece al recargar. Sin configuración válida la respuesta inicial es `{enabled: false, accounts: []}`.
+
+Además del token de Clerk, las rutas de calendario requieren el encabezado `X-Requested-With: XMLHttpRequest` y el origen exacto del sitio. Cada conexión pertenece a la pareja formada por el identificador verificado de Clerk y el campo `sub` que devuelve Google. La función comprueba los permisos y verifica el correo con [UserInfo](https://developers.google.com/identity/openid-connect/openid-connect) antes de devolver `{email, subject, grant: {token, expires}}` en las rutas de conexión y renovación. El navegador usa ese acceso temporal en memoria hasta la fecha indicada en milisegundos desde la época Unix.
+
+El servidor guarda en PostgreSQL el correo, los identificadores y el permiso de renovación cifrado con AES-256-GCM y ligado a ambas identidades. Los eventos se consultan directamente en Google. Si Google conserva un permiso entregado antes, la API reutiliza el de esa misma conexión. Si no hay ninguno disponible, puede ser necesario [retirar el acceso desde Google](https://myaccount.google.com/connections) y autorizar de nuevo. Retirar el acceso en Google puede afectar a las demás conexiones de esa cuenta con el mismo proyecto. La acción **Desconectar** de Nido solo elimina la conexión seleccionada del usuario actual.
+
+Cuando Google rechaza definitivamente el permiso de renovación, la API borra su valor cifrado y devuelve HTTP 410. El correo sigue disponible para reconectar. Una conexión eliminada devuelve HTTP 404 al intentar renovarla. Los errores transitorios devuelven HTTP 5xx y mantienen la autorización existente.
 
 ## Fotos de Deseos
 

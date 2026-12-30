@@ -19,6 +19,10 @@ export type MailClient={authorize:(email?:string)=>Promise<Grant>,close:()=>void
 
 type GoogleResult={access_token?:string,expires_in:number,scope:string,error?:string}
 type GoogleAccounts={
+  initCodeClient:(options:{
+    client_id:string,scope:string,include_granted_scopes:boolean,ux_mode:'popup',login_hint?:string,select_account?:boolean,
+    callback:(response:{code?:string,error?:string})=>void,error_callback:()=>void
+  })=>{requestCode:()=>void}
   initTokenClient:(options:{
     client_id:string,scope:string,include_granted_scopes:boolean,prompt:string,login_hint?:string,
     callback:(response:GoogleResult)=>void,error_callback:()=>void
@@ -28,7 +32,8 @@ function googleAccounts(){
   return (window as Window&{google?:{accounts?:{oauth2?:GoogleAccounts}}}).google?.accounts?.oauth2
 }
 
-export async function googleClient(id:string,service:'gmail'|'calendar',accountEmail?:string):Promise<MailClient>{
+export type GoogleClient=MailClient & {requestCode:(email?:string)=>Promise<string>}
+export async function googleClient(id:string,service:'gmail'|'calendar',accountEmail?:string):Promise<GoogleClient>{
   if(!validClient('gmail',id))throw Error('Identificador de aplicación no válido.')
   const scope='https://www.googleapis.com/auth/'+(service==='calendar'?'calendar.events.owned':'gmail.readonly')
   if(!googleAccounts())await new Promise<void>((ok,fail)=>{
@@ -42,11 +47,22 @@ export async function googleClient(id:string,service:'gmail'|'calendar',accountE
   })
   const google=googleAccounts()
   if(!google)throw Error('No se cargó el acceso a Google.')
+  const permissions=service==='calendar'?scope+' openid email':scope
   return {
+    requestCode:email=>new Promise<string>((resolve,reject)=>{
+      if(service!=='calendar')throw Error('Este permiso solo se usa para el calendario.')
+      const failed=()=>reject(new Error('No se completó la autorización de Google.'))
+      google.initCodeClient({
+        client_id:id,scope:permissions,include_granted_scopes:false,ux_mode:'popup',
+        ...(email?{login_hint:email}:{select_account:true}),
+        callback:result=>!result.error&&result.code?resolve(result.code):failed(),
+        error_callback:failed,
+      }).requestCode()
+    }),
     authorize:(email=accountEmail)=>new Promise<Grant>((resolve,reject)=>{
       const hint=service==='calendar'?email:undefined
       const client=google.initTokenClient({
-        client_id:id,scope:service==='calendar'?scope+' openid email':scope,include_granted_scopes:false,
+        client_id:id,scope:permissions,include_granted_scopes:false,
         ...(hint?{login_hint:hint,prompt:''}:{prompt:'select_account'}),
         callback:result=>{
           if(result.error||!result.access_token||!result.scope?.split(' ').includes(scope)||!(result.expires_in>0)){

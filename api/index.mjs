@@ -5,6 +5,7 @@ import { importListing, publicUrl } from './import.mjs'
 import { validUpdate } from './validation.mjs'
 import { HttpError, readJson } from './http.mjs'
 import { makeSocial } from './social.mjs'
+import { makeCalendar } from './calendar.mjs'
 import { objectStorage } from './storage.mjs'
 import { preparePhotos, validKey } from './photos.mjs'
 
@@ -115,10 +116,11 @@ async function putState(db,user,update,photos){
 }
 
 export function makeApi({
-  db=pool,origin=allowedOrigin,identify=clerkVerifier(issuer,origin),readListing=importListing,photos=objectStorage(),
+  db=pool,origin=allowedOrigin,identify=clerkVerifier(issuer,origin),readListing=importListing,photos=objectStorage(),calendarConfig,
 }={}){
   const runImport=importQuota()
   const social=makeSocial(db,identify)
+  const calendar=makeCalendar(db,identify,origin,calendarConfig)
   let lastCheck=0,checking,lastStorageCheck=0,checkingStorage
   return {async fetch(request){
     const from=request.headers.get('origin')
@@ -130,7 +132,7 @@ export function makeApi({
       if(from&&from!==origin)return json({error:'Origen no permitido.'},403)
       if(from===origin)headers.set('Access-Control-Allow-Origin',origin)
       if(request.method==='OPTIONS'){
-        headers.set('Access-Control-Allow-Headers','Authorization, Content-Type')
+        headers.set('Access-Control-Allow-Headers','Authorization, Content-Type, X-Requested-With')
         headers.set('Access-Control-Allow-Methods','GET, PUT, POST, OPTIONS')
         headers.set('Access-Control-Max-Age','600')
         return new Response(null,{status:204,headers})
@@ -184,6 +186,7 @@ export function makeApi({
         const limit=searchParams.get('photos')==='1'?3:1
         return json(await putState(db,user,await readJson(request,limit*1024*1024),photos))
       }
+      if(path.startsWith('/calendar/'))return json(await calendar(path,request))
       if(social.has(path))return json(await social.handle(path,request))
       if(['/health','/import','/state'].includes(path))return json({error:'Método no permitido.'},405)
       return json({error:'Ruta desconocida.'},404)
