@@ -25,6 +25,24 @@ test('sin una cuenta verificada inequívoca no hay destino de Calendar',()=>{
 
 const profile={sub:'123456',email:'Maria@Example.com',email_verified:true}
 const signal=new AbortController().signal
+test('al añadir otra cuenta se usa exclusivamente el correo verificado y el identificador de Google',async t=>{
+  t.mock.method(globalThis,'fetch',async()=>Response.json({
+    ...profile,email:'Otra+Agenda@Example.ORG',sub:'789',name:'No guardar',picture:'https://example.org/foto',
+  }))
+  assert.deepEqual(await verifyCalendarIdentity('prueba',undefined,signal),{email:'otra+agenda@example.org',subject:'789'})
+})
+
+test('sin cuenta preseleccionada también se rechazan perfiles inválidos o sin verificar',async t=>{
+  let info
+  t.mock.method(globalThis,'fetch',async()=>Response.json(info))
+  const invalid=['','maria','@example.org','x@','a@@example.org','a@b',' a@example.org','a b@example.org',
+    'a@example.org\n','x'.repeat(250)+'@example.org',false,null]
+  for(info of [null,{},[],{...profile,sub:''},{...profile,sub:123},{...profile,email_verified:'true'},
+    {...profile,email_verified:false},...invalid.map(email=>({...profile,email}))]){
+    await assert.rejects(verifyCalendarIdentity('prueba',undefined,signal),DifferentCalendarAccount)
+  }
+})
+
 test('la verificación usa solo UserInfo de Google y el token temporal en el encabezado',async t=>{
   t.mock.method(globalThis,'fetch',async(url,init)=>{
     assert.equal(url,'https://openidconnect.googleapis.com/v1/userinfo')

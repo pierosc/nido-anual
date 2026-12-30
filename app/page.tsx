@@ -213,7 +213,7 @@ function Workspace(){
     report('Aportes calculados con el saldo mensual medio de '+book.budget.year+'.')
   }
   const welcome=screen==='home'&&!account.signedIn&&!existing&&!plans.length&&Object.keys(book.years).length<=1
-    &&!book.record.routines?.length&&!book.record.notes?.length&&!book.record.events?.length&&!calendarAccess.grant
+    &&!book.record.routines?.length&&!book.record.notes?.length&&!book.record.events?.length&&!calendarAccess.accounts.length
   const section=screen==='editor'?'goals':screen==='guide'?'budget':screen
   const currencyControl=<Choice label="Moneda" className="currency" options={currencyOptions.map(c=>[c,c+' · '+(c==='CLF'?'Unidad de fomento':new Intl.DisplayNames(['es'],{type:'currency'}).of(c))])}
     value={cur} onSelect={next=>changeCurrency(next)}><Globe2 size={20}/><span>Moneda</span>{cur}</Choice>
@@ -300,7 +300,8 @@ function Workspace(){
       <p>En Notas puedes guardar un título, un texto o ambos. Elige un color, fija los apuntes importantes y encuentra cualquier nota con el buscador.</p>
       <h3>Consulta tu calendario</h3>
       <p>Elige un día y pulsa «Nuevo evento». Puedes definir horarios o marcar «Todo el día». Abre un evento para cambiarlo o eliminarlo. Las rutinas se muestran en sus días programados y se pueden ocultar.</p>
-      <p>Conecta Google Calendar para sincronizar el calendario principal de tu cuenta de Nido. Elige Google Calendar al guardar para reservar una cita privada sin invitados. Si ya guardaste la cita en Nido, ábrela y pulsa «Google Calendar» y «Mover a Google Calendar». Al recargar o vencer el permiso tendrás que volver a conectar.</p>
+      <p>En Calendario, pulsa «Conectar Google Calendar» para tu cuenta principal o «Agregar correo» para conectar más cuentas de Google. Autoriza cada una y usa el ojo para mostrar u ocultar sus citas.</p>
+      <p>En «Nuevo evento», elige el correo donde guardar tu cita privada sin invitados. Para mover una cita de Nido, ábrela, elige «Google Calendar» y el correo, y pulsa «Mover a Google Calendar». Al recargar o vencer el permiso tendrás que volver a conectar cada cuenta.</p>
       <h3>Organiza tus rutinas</h3>
       <p>En Rutinas, elige una plantilla o pulsa «Nueva rutina». Indica en qué días se repite y añade los pasos. Puedes anotar la hora como referencia. Elige un día de la semana para ver lo que toca y marcar cada paso. Los avances se guardan por fecha, independientemente del presupuesto.</p>
       <h3>Guarda lo que te gustaría comprar</h3>

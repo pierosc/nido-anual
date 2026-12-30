@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, CircleAlert, CloudCheck, LoaderCircle, MapPin, Plus, RefreshCw, Unplug } from 'lucide-react'
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, MailPlus, MapPin, Plus } from 'lucide-react'
 import { formatDay, useToday } from '../routines/Week'
 import type { Routine } from '../routines/model'
 import { dayNames, week } from '../routines/plans'
 import { ConnectCalendar, type CalendarAccess } from './Access'
 import { useGoogleEvents } from './useGoogleEvents'
+import { CalendarAccounts } from './CalendarAccounts'
 import { EventEditor } from './EventEditor'
 import { eventLimits, newEvent, type CalendarEvent, type GoogleEvent } from './model'
 import { calendarGrid, dayItems, moveMonth, timeLabel } from './month'
@@ -14,7 +15,7 @@ type Props={
   events:CalendarEvent[], save:(events:CalendarEvent[])=>boolean, warning:boolean,
   routines:Routine[], openRoutines:(date:string)=>void, access:CalendarAccess,
 }
-type Edit={item:CalendarEvent|GoogleEvent,editing:boolean}
+type Edit={item:CalendarEvent|GoogleEvent,editing:boolean,accountKey?:string}
 const monthTitle=new Intl.DateTimeFormat('es-PE',{month:'long',year:'numeric',timeZone:'UTC'})
 const dayTitle=new Intl.DateTimeFormat('es-PE',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})
 const label=(key:string,format:Intl.DateTimeFormat)=>{
@@ -28,7 +29,7 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
   const today=useToday()
   const [selected,select]=useState('')
   const [editing,edit]=useState<Edit>()
-  const [connecting,connect]=useState(false)
+  const [connecting,connect]=useState<{key?:string,adding:boolean}>()
   const [error,fail]=useState('')
   const [showRoutines,show]=useState(true)
   const [confirmation,confirm]=useState('')
@@ -41,9 +42,18 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
   const month=date.slice(0,7)
   const {days,from,until}=calendarGrid(date)
   const google=useGoogleEvents(access,from,until)
-  const connected=!!access.grant
-  const accountEmail=access.identity?.email
-  const openConnection=()=>{fail('');connect(true)}
+  const {accounts}=access
+  const visible=accounts.filter(a=>a.grant&&a.visible)
+  const preferred=visible[0]??accounts[0]
+  const active=accounts.find(a=>a.key===editing?.accountKey)
+  const accountFor=(item:ReturnType<typeof dayItems>[number])=>item.source==='google'?
+    accounts.find(a=>a.key===item.event.accountKey):undefined
+  const openConnection=(key?:string)=>{fail('');connect({key,adding:false})}
+  const addAccount=()=>{fail('');connect({adding:true})}
+  function chooseAccount(key:string){
+    fail('')
+    edit(current=>current&&!('etag' in current.item)?{...current,accountKey:key}:current)
+  }
   const entries=(key:string)=>dayItems(key,events,google.events,showRoutines?routines:[])
   const agenda=entries(date)
   const pick=(key:string)=>select(key===today?'':key)
@@ -53,19 +63,20 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
   }
   function create(){
     confirm('')
-    edit({item:newEvent(date,accountEmail||connected?new Date():undefined),editing:false})
+    edit({item:newEvent(date,preferred?.primary||preferred?.grant?new Date():undefined),editing:false,accountKey:preferred?.key})
   }
   async function change(event:CalendarEvent|null,remote:boolean){
     if(!editing)return
     const {item}=editing
     if(remote){
-      const issue=await google.change(event,'etag' in item?item:undefined)
+      if(!active?.grant)return fail('Conecta el correo elegido para continuar.')
+      const issue=await google.change(active.key,event,'etag' in item?item:undefined)
       if(issue)return fail(issue)
       const moving=editing.editing&&!('etag' in item)
       if(moving&&!save(events.filter(e=>e.id!==item.id)))
         return fail('Google guardó la cita. No se pudo quitar la copia de Nido. Vuelve a intentar el traslado.')
-      confirm(!event?'Evento eliminado de Google Calendar.':moving?'Cita movida a Google Calendar.':
-        editing.editing?'Evento actualizado en Google Calendar.':'Cita guardada en tu calendario de Google.')
+      const action=!event?'Evento eliminado de ':moving?'Cita movida a ':editing.editing?'Evento actualizado en ':'Cita guardada en '
+      confirm(action+active.email+(event&&!active.visible?' · Calendario oculto':''))
     }else{
       if(!editing.editing&&events.length>=eventLimits.events)
         return fail('Tienes '+eventLimits.events+' eventos en Nido. Elimina uno para crear otro.')
@@ -77,35 +88,17 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
   }
   return <div className="agenda">
     <div className="intro">
-      <div><h1>Calendario</h1><p>{accountEmail?'Reserva tiempo para ti y consulta tu agenda diaria.':'Organiza tus eventos y consulta la agenda de cada día.'}</p></div>
+      <div><h1>Calendario</h1><p>Reúne tus calendarios y reserva tiempo para ti.</p></div>
       <div className="agenda-buttons">
-        {!connected&&<button className="btn outline" onClick={openConnection}><CalendarDays size={18}/>Conectar Google Calendar</button>}
+        {accounts.length?<button className="btn outline" onClick={addAccount}><MailPlus size={18}/>Agregar correo</button>:
+          <button className="btn outline" onClick={()=>openConnection()}><CalendarDays size={18}/>Conectar Google Calendar</button>}
         <button className="btn primary" onClick={create}><Plus size={19}/>Nuevo evento</button>
       </div>
     </div>
     {warning&&<p className="notice" role="alert">El navegador no pudo guardar los cambios. Si cierras la pestaña se perderán.</p>}
-    {!connected&&accountEmail&&<div className="agenda-profile">
-      <CalendarDays size={21}/>
-      <div><strong>Tu calendario de Google</strong><bdi>{accountEmail}</bdi></div>
-      <p>Conéctalo para crear citas privadas sin invitados.</p>
-    </div>}
-    {connected&&<div className="agenda-sync">
-      <CloudCheck size={20}/>
-      <div><strong>Google Calendar</strong>{accountEmail&&<bdi>{accountEmail}</bdi>}</div>
-      <span role="status">{google.reading?'Sincronizando…':google.error?'Sin actualizar':google.updated?
-        'Actualizado a las '+new Date(google.updated).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}):'Conectado'}</span>
-      <button className="icon-button" title="Sincronizar" aria-label="Sincronizar Google Calendar"
-        disabled={google.reading||google.saving} onClick={()=>void google.refresh()}>
-        {google.reading?<LoaderCircle size={18} className="spin"/>:<RefreshCw size={17}/>}
-      </button>
-      <button className="icon-button" aria-label="Desconectar Google Calendar" title="Desconectar" onClick={access.disconnect}>
-        <Unplug size={17}/>
-      </button>
-    </div>}
-    {connected&&confirmation&&<div className="agenda-confirmation" role="status">{confirmation}</div>}
-    {(google.error||access.expired)&&<div className="agenda-error" role="alert">
-      <CircleAlert size={17}/>{access.expired?'La conexión venció. Vuelve a conectar Google Calendar para ver tus eventos.':google.error}
-    </div>}
+    {access.storageWarning&&<p className="notice" role="alert">No se pudo actualizar la lista de correos recordados en este navegador.</p>}
+    {!!accounts.length&&<CalendarAccounts access={access} google={google} connect={openConnection}/>}
+    {confirmation&&<div className="agenda-confirmation" role="status">{confirmation}</div>}
     <div className="agenda-layout">
       <section className="panel agenda-month">
         <div className="agenda-toolbar">
@@ -125,16 +118,19 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
               disabled={key<eventLimits.minDate||key>eventLimits.maxDate} onClick={()=>pick(key)}>
               <b>{Number(key.slice(8))}</b>
               <span className="agenda-chips">
-                {items.slice(0,2).map(item=><span key={item.key} data-agenda={item.source} title={item.title}>{item.title}</span>)}
+                {items.slice(0,2).map(item=><span key={item.key} data-agenda={item.source} data-cal-color={accountFor(item)?.color}
+                  title={item.title+(accountFor(item)?' · '+accountFor(item)?.email:'')}>{item.title}</span>)}
                 {count>2&&<small>+{count-2}</small>}
               </span>
-              <span className="agenda-dots">{items.slice(0,3).map(item=><i key={item.key} data-agenda={item.source}/>)}</span>
+              <span className="agenda-dots">{items.slice(0,3).map(item=><i key={item.key} data-agenda={item.source} data-cal-color={accountFor(item)?.color}/>)}</span>
             </button>
           })}
         </div>
         <div className="agenda-legend">
           <span data-agenda="nido">Nido</span>
-          {connected&&<span data-agenda="google">Google Calendar</span>}
+          {visible.map(a=><span key={a.key} data-agenda="google" data-cal-color={a.color} title={a.email}>
+            {visible.length===1?'Google Calendar':a.email}
+          </span>)}
           {!!routines.length&&<label data-agenda="routine">
             <input type="checkbox" checked={showRoutines} onChange={e=>show(e.target.checked)}/>Rutinas
           </label>}
@@ -151,21 +147,25 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
           <span><CalendarPlus size={29}/></span>
           <h3>{google.reading?'Buscando eventos…':'Sin actividades'}</h3>
           <button className="text-button" onClick={create}>Crear evento <ChevronRight size={16}/></button>
-        </div>:agenda.map(item=><button key={item.key} data-agenda={item.source} className="agenda-item"
-          aria-label={'Abrir '+item.title} onClick={()=>item.source==='routine'?openRoutines(date):edit({item:item.event,editing:true})}>
+        </div>:agenda.map(item=><button key={item.key} data-agenda={item.source} data-cal-color={accountFor(item)?.color} className="agenda-item"
+          aria-label={'Abrir '+item.title} onClick={()=>item.source==='routine'?openRoutines(date):edit({item:item.event,editing:true,
+            accountKey:item.source==='google'?item.event.accountKey:preferred?.key})}>
           <span>
             <small>{timeLabel(item,date)}</small>
             <strong>{item.title}</strong>
             {item.source!=='routine'&&item.event.location&&<small className="agenda-place"><MapPin size={13}/>{item.event.location}</small>}
-            <small>{names[item.source]}{item.source==='routine'&&' · '+(item.routine.done[date]?.length??0)+' de '+item.routine.steps.length+' pasos'}</small>
+            <small>{accountFor(item)?.email??names[item.source]}{item.source==='routine'&&' · '+(item.routine.done[date]?.length??0)+' de '+item.routine.steps.length+' pasos'}</small>
           </span>
           <ChevronRight size={16}/>
         </button>)}
       </section>
     </div>
-    {editing&&<EventEditor initial={editing.item} editing={editing.editing} connected={connected} busy={google.saving}
-      accountEmail={accountEmail} connect={openConnection} startInGoogle={!!accountEmail}
+    {editing&&<EventEditor initial={editing.item} editing={editing.editing} connected={!!active?.grant} busy={google.saving}
+      accounts={accounts.map(({key,email,primary,visible,color,provider,grant})=>({key,email,primary,visible,color,provider,connected:!!grant}))}
+      accountKey={active?.key} accountEmail={active?.email} chooseAccount={chooseAccount} addAccount={addAccount}
+      connect={()=>openConnection(active?.key)} startInGoogle={!!active?.primary}
       error={error} close={close} save={change} remove={()=>void change(null,'etag' in editing.item)}/>}
-    {connecting&&<ConnectCalendar key={access.owner} close={()=>connect(false)} access={access}/>}
+    {connecting&&<ConnectCalendar access={access} adding={connecting.adding} target={accounts.find(a=>a.key===connecting.key)}
+      close={()=>connect(undefined)} connected={key=>{chooseAccount(key);connect(undefined)}}/>}
   </div>
 }

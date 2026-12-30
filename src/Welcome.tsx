@@ -1,5 +1,5 @@
 import { Gallery } from './Gallery'
-import {ChartColumn,Target,ArrowRight,CircleHelp,Heart,CalendarCheck,CalendarDays,StickyNote} from 'lucide-react'
+import {ChartColumn,Target,ArrowRight,CircleHelp,Heart,CalendarCheck,CalendarDays,ShieldCheck,StickyNote} from 'lucide-react'
 import { AccountMenu } from './Account'
 
 type Props={help:()=>void, budget:()=>void, create:()=>void, wishes:()=>void, routines:()=>void, notes:()=>void, calendar:()=>void}
@@ -48,10 +48,13 @@ export function Welcome({help,budget,create,wishes,routines,notes,calendar}:Prop
         </button>
         <button aria-label="Calendario" onClick={calendar}>
           <span className="shortcut-badge"><CalendarDays size={24}/></span>
-          <span><strong>Calendario</strong>Organiza tus eventos y rutinas.</span>
+          <span><strong>Calendario</strong>Sincroniza tus citas con Google Calendar.</span>
           <ArrowRight size={19}/>
         </button>
       </div>
     </section>
+    <footer className="welcome-footer">
+      <a href="./privacidad.html"><ShieldCheck size={17} aria-hidden="true"/>Política de privacidad</a>
+    </footer>
   </div>
 }

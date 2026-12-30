@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <title>Política de privacidad · Nido</title>
+    <style>
+      * {box-sizing:border-box}
+      body {margin:0 auto;padding:0 18px 40px;max-width:830px;background:#f5f7fb;color:#34435e;font:1rem/1.65 system-ui,sans-serif}
+      header,.brand,nav {display:flex;align-items:center}
+      header {justify-content:space-between;gap:16px;padding:20px 0;flex-wrap:wrap}
+      a {color:#244bd1;text-underline-offset:3px}
+      a:hover {color:#102541}
+      a:focus-visible {outline:3px solid #7196ff;outline-offset:4px;border-radius:4px}
+      .brand {gap:8px;font-size:1.7rem;font-weight:800;letter-spacing:-.06em}
+      header a,nav a {font-size:.93rem;font-weight:600;padding:10px 0}
+      main {background:white;border:1px solid #e1e6ef;border-radius:22px;padding:clamp(20px,5vw,46px)}
+      h1,h2,.brand,strong {color:#142441}
+      h1,h2,p {margin:0}
+      h1,h2 {line-height:1.2;letter-spacing:-.04em}
+      h1 {font-size:clamp(1.8rem,5vw,2.55rem)}
+      h2 {font-size:1.27rem}
+      p {margin-top:12px}
+      nav {flex-wrap:wrap;gap:0 22px;margin:9px 0 -9px}
+      section {border-top:1px solid #e1e6ef;padding-top:24px;margin-top:24px;scroll-margin-top:16px}
+      footer {background:#ebf1ff;border-radius:14px;padding:18px 22px;margin-top:26px;font-size:.95rem}
+      @media(max-width:480px){
+        body {padding:0 10px 24px}
+        main {border-radius:16px}
+        header {padding:12px 8px}
+        nav {gap:0 15px}
+        footer {padding:15px}
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="./favicon.svg" alt="" width="34" height="34">Nido</div>
+      <a href="./">Volver a Nido</a>
+    </header>
+    <main>
+      <h1>Política de privacidad</h1>
+      <p>Tú decides si conectas tu calendario o tu correo. Autorizas cada conexión por separado y Nido no recibe tus contraseñas de Google o Microsoft.</p>
+      <nav aria-label="En esta página">
+        <a href="#calendario">Calendario</a>
+        <a href="#correo">Correo</a>
+        <a href="#control">Desconectar y borrar</a>
+      </nav>
+      <section>
+        <h2>Tu espacio en Nido</h2>
+        <p><strong>Como invitado</strong> guardas tus presupuestos, metas, deseos, rutinas, notas y eventos de Nido en este navegador. <strong>Al iniciar sesión</strong> accedes a un espacio separado. Clerk gestiona tu identidad y Nido usa Neon para guardar y sincronizar tus datos, incluidas las fotos de tus deseos.</p>
+        <p>Si eliges un alias, otros usuarios pueden buscarlo. Al compartir una meta, las personas invitadas ven tu alias y los datos básicos de la meta. Al aceptar, también ven los aportes. Tu presupuesto, calendario y correo quedan fuera de lo compartido.</p>
+      </section>
+      <section id="calendario">
+        <h2>Google Calendar</h2>
+        <p>Nido verifica con Google el correo y el identificador de cada cuenta para usar su calendario principal. Tu navegador consulta el título, horario, lugar y descripción de los eventos de las fechas visibles. También comprueba si hay invitados o repeticiones. Las invitaciones y series son de solo lectura en Nido.</p>
+        <p>Cuando eliges Google Calendar, tu navegador envía a Google las citas que creas y los cambios o eliminaciones que solicitas. Los eventos se guardan en Google. Nido los consulta en la memoria de la pestaña sin copiarlos en su base de datos. Si mueves una cita de Nido a Google, Nido la quita cuando Google confirma el guardado.</p>
+        <p>Si abres una copia o un recordatorio en Google Calendar mediante un enlace, Google recibe los datos que elegiste incluir. Esa copia se guarda por separado si la confirmas en Google.</p>
+      </section>
+      <section id="correo">
+        <h2>Avisos de Gmail y Outlook</h2>
+        <p>En <strong>Movimientos</strong> puedes autorizar la lectura del buzón. Nido busca avisos financieros del período elegido y revisa los nuevos mientras la página está visible. Para sugerir ingresos y gastos, analiza en la memoria del navegador el remitente, asunto, fecha y texto de los posibles avisos. También puedes pegar un aviso. Nido no envía mensajes ni abre adjuntos.</p>
+        <p>Tu presupuesto conserva los movimientos que confirmas y una huella de cada aviso confirmado o descartado para evitar duplicados. Como invitado se guardan en el navegador y con sesión se sincronizan con Neon.</p>
+      </section>
+      <section id="control">
+        <h2>Cómo desconectar y borrar datos</h2>
+        <p>Nido mantiene las claves temporales de acceso en memoria hasta que desconectes, recargues, cierres la página o venza el permiso. Solo si marcas la casilla para recordar un correo adicional, Nido guarda esa dirección para tu usuario en este navegador. Desconecta la cuenta en <strong>Calendario</strong> para olvidarla.</p>
+        <p>Puedes revocar los permisos en <a href="https://myaccount.google.com/connections">Google</a> o <a href="https://account.live.com/consent/Manage">Microsoft</a>. Desconectar deja intactos tus mensajes, los eventos guardados en Google y los movimientos confirmados.</p>
+        <p>Elimina los eventos en Google Calendar y los registros de Nido desde su sección. Al borrar un movimiento se conserva la huella del aviso. <strong>Reiniciar año</strong> borra el presupuesto completo de ese año, incluidas las huellas. Para quitar todos los datos locales de invitado, borra los datos del sitio en tu navegador.</p>
+      </section>
+      <section>
+        <h2>Uso limitado de los datos de Google</h2>
+        <p>Nido limita el uso y la transferencia de los datos obtenidos mediante las API de Google a las funciones descritas aquí, según la <a href="https://developers.google.com/terms/api-services-user-data-policy">política de datos de usuario de las API de Google</a>, incluidos sus requisitos de uso limitado. Nido no vende estos datos ni los usa para publicidad.</p>
+      </section>
+      <footer>Para consultas de privacidad o solicitudes de eliminación, escribe al <strong>correo de asistencia</strong> que muestra Google al autorizar Nido.</footer>
+    </main>
+  </body>
+</html>

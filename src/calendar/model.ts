@@ -10,6 +10,7 @@ export type CalendarEvent={
   allDay:boolean
 }
 export type GoogleEvent=CalendarEvent & {
+  accountKey?:string
   etag:string
   htmlLink:string
   readOnly:boolean
@@ -82,7 +83,7 @@ export function readEvents(value:unknown):CalendarEvent[]{
   const events:CalendarEvent[]=[]
   const ids=new Set<string>()
   for(const row of value){
-    if(!row||typeof row!=='object'||'etag' in row||'htmlLink' in row||'readOnly' in row)continue
+    if(!row||typeof row!=='object'||'accountKey' in row||'etag' in row||'htmlLink' in row||'readOnly' in row)continue
     const {id,title,description,location,start,end,allDay}=row
     if(typeof id!=='string'||!id.trim()||id.length>128||id.includes('\0')||ids.has(id))continue
     const event={id,title,description,location,start,end,allDay}

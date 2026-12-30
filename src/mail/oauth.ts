@@ -15,7 +15,7 @@ export function clientId(provider:Provider){
 }
 
 export type Grant={token:string,expires:number}
-export type MailClient={authorize:()=>Promise<Grant>,close:()=>void}
+export type MailClient={authorize:(email?:string)=>Promise<Grant>,close:()=>void}
 
 type GoogleResult={access_token?:string,expires_in:number,scope:string,error?:string}
 type GoogleAccounts={
@@ -31,7 +31,6 @@ function googleAccounts(){
 export async function googleClient(id:string,service:'gmail'|'calendar',accountEmail?:string):Promise<MailClient>{
   if(!validClient('gmail',id))throw Error('Identificador de aplicación no válido.')
   const scope='https://www.googleapis.com/auth/'+(service==='calendar'?'calendar.events.owned':'gmail.readonly')
-  const hint=service==='calendar'?accountEmail:undefined
   if(!googleAccounts())await new Promise<void>((ok,fail)=>{
     const script=document.createElement('script')
     const timer=window.setTimeout(()=>{script.remove();fail()},15000)
@@ -44,9 +43,10 @@ export async function googleClient(id:string,service:'gmail'|'calendar',accountE
   const google=googleAccounts()
   if(!google)throw Error('No se cargó el acceso a Google.')
   return {
-    authorize:()=>new Promise<Grant>((resolve,reject)=>{
+    authorize:(email=accountEmail)=>new Promise<Grant>((resolve,reject)=>{
+      const hint=service==='calendar'?email:undefined
       const client=google.initTokenClient({
-        client_id:id,scope:hint?scope+' openid email':scope,include_granted_scopes:false,
+        client_id:id,scope:service==='calendar'?scope+' openid email':scope,include_granted_scopes:false,
         ...(hint?{login_hint:hint,prompt:''}:{prompt:'select_account'}),
         callback:result=>{
           if(result.error||!result.access_token||!result.scope?.split(' ').includes(scope)||!(result.expires_in>0)){

@@ -30,7 +30,7 @@ export function dayItems(date:string,events:CalendarEvent[],remote:GoogleEvent[]
   for(const event of events)if(onDay(event,date))
     items.push({key:'n-'+event.id,...slot(event),source:'nido',event})
   for(const event of remote)if(onDay(event,date))
-    items.push({key:'g-'+event.id,...slot(event),source:'google',event})
+    items.push({key:'g-'+JSON.stringify([event.accountKey,event.id]),...slot(event),source:'google',event})
   for(const routine of routines)if(scheduled(routine,date))
     items.push({key:'r-'+routine.id,title:routine.name,time:routine.time,source:'routine',routine})
   return items.sort((a,b)=>a.time.localeCompare(b.time)||a.title.localeCompare(b.title,'es'))

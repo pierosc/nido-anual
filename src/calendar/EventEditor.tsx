@@ -1,14 +1,27 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, CalendarDays, Check, ExternalLink, House, LoaderCircle, LockKeyhole, Trash2, X } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, ChevronDown, ExternalLink, House, LoaderCircle, LockKeyhole, Plus, Trash2, X } from 'lucide-react'
 import { eventLimits, localMinute, validateEvent, type CalendarEvent, type GoogleEvent } from './model'
 import { shiftDay } from '../routines/model'
 import '../../app/event-editor.css'
 
+type CalendarAccount={
+  key:string
+  email:string
+  primary:boolean
+  visible:boolean
+  color:number
+  provider:'google'
+  connected:boolean
+}
 type Props={
   initial:CalendarEvent|GoogleEvent
   editing:boolean
   connected:boolean
+  accounts:CalendarAccount[]
+  accountKey?:string
   accountEmail?:string
+  chooseAccount:(key:string)=>void
+  addAccount:()=>void
   connect:()=>void
   startInGoogle?:boolean
   busy:boolean
@@ -16,6 +29,11 @@ type Props={
   close:()=>void
   save:(value:CalendarEvent,google:boolean)=>void
   remove:()=>void
+}
+
+function accountLabel(account:CalendarAccount){
+  return [account.email,account.primary&&'Principal',!account.visible&&'Oculta',!account.connected&&'Sin conexión']
+    .filter(Boolean).join(' · ')
 }
 
 function fields(event:CalendarEvent){
@@ -64,7 +82,8 @@ function reschedule(draft:ReturnType<typeof fields>,change:{startDate:string}|{s
   return {...next,endDate,endTime}
 }
 
-export function EventEditor({initial,editing,connected,accountEmail,connect,startInGoogle,busy,error,close,save,remove}:Props){
+export function EventEditor({initial,editing,connected,accounts,accountKey,accountEmail,chooseAccount,addAccount,
+  connect,startInGoogle,busy,error,close,save,remove}:Props){
   const dialog=useRef<HTMLDialogElement>(null)
   const heading=useId()
   const remote='etag' in initial?initial:undefined
@@ -72,9 +91,12 @@ export function EventEditor({initial,editing,connected,accountEmail,connect,star
   const [draft,setDraft]=useState(()=>fields(initial))
   const [message,fail]=useState('')
   const [confirm,ask]=useState(false)
+  const calendars=accounts.filter(a=>a.provider==='google')
+  const selected=calendars.find(a=>accountKey?a.key===accountKey:a.email===accountEmail)
+  const email=selected?.email||accountEmail
   const moving=editing&&!remote&&google
   const canCopy=editing&&!google&&!connected&&!busy&&JSON.stringify(draft)===JSON.stringify(fields(initial))
-  const locked=google&&(!connected||remote?.readOnly)
+  const locked=google&&(!connected||remote?.readOnly||(!remote&&calendars.length>0&&!selected))
   const action=moving?'Mover a Google Calendar':editing?'Guardar cambios':'Guardar evento'
   const title=confirm?'¿Eliminar este evento?':!editing?'Nuevo evento':remote?.readOnly?'Detalles del evento':'Editar evento'
   useEffect(()=>{
@@ -106,6 +128,9 @@ export function EventEditor({initial,editing,connected,accountEmail,connect,star
     Abrir en Google Calendar <ExternalLink size={14}/>
   </a>
   const disconnected=google&&!connected
+  const connectButton=disconnected&&<button type="button" className="btn outline" disabled={busy} onClick={connect}>
+    Conectar Google Calendar <ArrowRight size={16}/>
+  </button>
   return <dialog ref={dialog} className="event-editor" aria-labelledby={heading} aria-busy={busy}
     onCancel={e=>{e.preventDefault();dismiss()}}
     onClick={e=>{if(e.target===dialog.current)dismiss()}}>
@@ -114,34 +139,50 @@ export function EventEditor({initial,editing,connected,accountEmail,connect,star
         <h2 id={heading}>{title}</h2>
         <button className="icon-button" type="button" aria-label="Cerrar" disabled={busy} onClick={dismiss}><X size={21}/></button>
       </div>
+      {remote&&<div className="event-origin" data-cal-color={selected?.color}>
+        <CalendarDays size={17}/>
+        <div>Google Calendar{email&&<bdi>{email}</bdi>}</div>
+        {!confirm&&link}
+        {disconnected&&<div className="event-reconnect">
+          <p className="event-problem" role="alert">Vuelve a conectar esta cuenta para continuar.</p>
+          {connectButton}
+        </div>}
+      </div>}
       {confirm?<div className="event-confirm">
-        <p>Se eliminará «{initial.title}» de {google?'tu calendario principal de Google y de la vista de Nido':'tu calendario de Nido'}.</p>
-        {(disconnected||error)&&<p className="event-problem" role="alert">{disconnected?'Se perdió la conexión con Google Calendar.':error}</p>}
+        <p>Se eliminará «{initial.title}» de {google?(email||'Google Calendar')+' y de la vista de Nido':'tu calendario de Nido'}.</p>
+        {error&&!disconnected&&<p className="event-problem" role="alert">{error}</p>}
         <div className="actions">
           <button type="button" className="btn ghost" disabled={busy} onClick={dismiss}>Cancelar</button>
           <button type="button" className="btn danger" disabled={busy||locked} onClick={remove}>{busy?'Eliminando…':'Eliminar'}</button>
         </div>
       </div>:<form onSubmit={submit}>
-        {remote?<div className="event-origin">
-          <CalendarDays size={17}/>Google Calendar{link}
-        </div>:<div className="event-calendar">
+        {!remote&&<div className="event-calendar">
           <div className="event-destination" role="group" aria-label="Guardar en">
             <button type="button" aria-pressed={google} disabled={busy} onClick={()=>choose(true)}>
               <CalendarDays size={17}/>Google Calendar
             </button>
             <button type="button" aria-pressed={!google} disabled={busy} onClick={()=>choose(false)}><House size={17}/>Nido</button>
           </div>
-          {google?<div className="event-google">
-            <div role="status">
-              <strong><LockKeyhole size={15}/>Calendario principal {accountEmail&&<bdi>{accountEmail}</bdi>}</strong>
-              <p>Cita privada sin invitados. Google marcará ese horario como ocupado y usará tus recordatorios predeterminados.</p>
+          {google?<div className="event-google" data-cal-color={selected?.color}>
+            <div className="event-account">
+              <strong><LockKeyhole size={15}/>Cuenta de Google</strong>
+              <button type="button" className="text-button" disabled={busy} onClick={addAccount}>
+                <Plus size={16}/>Agregar correo
+              </button>
             </div>
-            {disconnected&&<button type="button" className="btn outline" disabled={busy} onClick={connect}>
-              Conectar Google Calendar <ArrowRight size={16}/>
-            </button>}
+            {calendars.length>0?<div className="choice control event-picker">
+              <bdi aria-hidden="true">{selected?accountLabel(selected):email||'Elige una cuenta'}</bdi>
+              <ChevronDown size={16}/>
+              <select aria-label="Cuenta de calendario" disabled={busy} value={selected?.key??''}
+                onChange={e=>chooseAccount(e.target.value)}>
+                {!selected&&<option value="" disabled>{email||'Elige una cuenta'}</option>}
+                {calendars.map(account=><option key={account.key} value={account.key}>{accountLabel(account)}</option>)}
+              </select>
+            </div>:email&&<bdi>{email}</bdi>}
+            <p>Cita privada sin invitados en el calendario principal. Google marcará ese horario como ocupado y usará tus recordatorios predeterminados.</p>
+            {connectButton}
           </div>:<small>{editing?'Elige Google Calendar para mover esta cita.':'Se guardará solo en Nido.'}</small>}
         </div>}
-        {remote&&disconnected&&<p className="event-problem" role="alert">Se perdió la conexión con Google Calendar. Vuelve a conectarte para guardar en Google.</p>}
         {remote?.readOnly?<div className="event-details">
           <h3>{initial.title||'Sin título'}</h3>
           <p>{[initial.start,initial.end].filter((v,i)=>!i||v!==initial.start).map(dateLabel).join(' – ')}{initial.allDay&&' · Todo el día'}</p>
