@@ -98,48 +98,12 @@ function Care(){
   </>
 }
 
-function Book({x,y,cover,spine}:{x:number,y:number,cover:string,spine:string}){
-  return <g transform={`translate(${x} ${y})`}>
-    <path fill={cover} d="M8 0H97Q100 0 98 4Q94 10 98 14Q100 18 97 18H8Q0 18 0 9Q0 0 8 0"/>
-    <path fill={spine} d="M9 0H23V18H9Q0 18 0 9Q0 0 9 0"/>
-    <path fill="#fff9e9" d="M17 3H96Q93 8 96 15H17Q11 9 17 3"/>
-    <path fill="#e7c4ac" d="M17 3H96L95 6H15ZM56 10H95V11H56Z"/>
-    <path stroke="#fff4bb" strokeWidth="1.8" d="M9 2V16"/>
-  </g>
-}
-
-function Study(){
-  return <>
-    <Sprig x={200} y={67} angle={43} scale={.9}/>
-    <Sprig x={200} y={66} angle={-18} scale={.73}/>
-    <path fill="#b97579" d="M179 59H221L217 85Q216 90 211 90H189Q184 90 183 85Z"/>
-    <path fill="#ee9982" d="M179 59H213L210 83Q209 87 205 87H188Q183 87 183 83Z"/>
-    <rect x="177" y="56" width="46" height="9" rx="3" fill="#ffb891"/>
-    <ellipse cx="145" cy="96" rx="77" ry="5" fill="#684985" opacity=".25"/>
-    <Book x={78} y={77} cover="#6755b4" spine="#494189"/>
-    <Book x={87} y={59} cover="#fc8f76" spine="#de6176"/>
-    <Book x={73} y={41} cover="#618cec" spine="#4366bc"/>
-    <path fill="#ffc657" d="M110 48H122V71L116 66 110 71Z"/>
-    <path stroke="#fff" strokeWidth="2.6" strokeLinecap="round" fill="none" opacity=".9" d="M168 54C160 45 177 43 169 31M180 51C176 46 186 42 182 35"/>
-    <ellipse cx="179" cy="101" rx="37" ry="4" fill="#64417d" opacity=".31"/>
-    <path fill="none" stroke="#d57439" strokeWidth="6" d="M197 69C222 65 220 90 195 89"/>
-    <path fill="none" stroke="#ffbb54" strokeWidth="4" d="M197 68C221 64 220 88 195 87"/>
-    <path fill="#e78733" d="M151 62H201V81Q201 102 176 102Q151 102 151 81Z"/>
-    <path fill="#ffbf54" d="M151 62H195V81Q195 99 174 99Q151 99 151 81Z"/>
-    <ellipse cx="176" cy="62" rx="25" ry="5.5" fill="#ffedba"/>
-    <ellipse cx="176" cy="63" rx="21" ry="3.5" fill="#99553d"/>
-    <path fill="#fff9e3" d="M175 89Q163 81 168 76Q171 73 175 77Q179 73 182 76Q187 81 175 89"/>
-    <path fill="none" stroke="#ffdf87" strokeWidth="3" strokeLinecap="round" d="M156 71V81Q156 85 158 87"/>
-  </>
-}
-
 const scenes={
   exercise:[Exercise,'#a5e9e0','#e5fff2','#58beb3'],
   care:[Care,'#ffc5c5','#fff1df','#e98f84'],
-  study:[Study,'#cbc1fb','#fceeff','#9283d0'],
 } as const
 
-export function RoutineArt({kind}:{kind:'exercise'|'care'|'study'}){
+export function RoutineArt({kind}:{kind:'exercise'|'care'}){
   const light=useId()
   const [Scene,top,bottom,tint]=scenes[kind]
   return <svg viewBox="0 0 300 118" width="100%" preserveAspectRatio="xMidYMid slice"

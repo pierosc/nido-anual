@@ -1,0 +1,115 @@
+.care-products,.care-journal,.care-form {
+  --rose:var(--pink-text,#ac3568);--blush:var(--pink-surface,#ffebf3);
+  overflow-wrap:anywhere;color:var(--base)
+}
+.care-row,.care-tags,.care-tags button,.care-card>small,.care-meter,.care-empty {
+  display:flex;align-items:center;gap:10px
+}
+.care-row {justify-content:space-between}
+.care-heading {flex-wrap:wrap;margin-bottom:16px}
+.care-heading .btn {min-height:40px;padding:0 14px;font-size:.89rem}
+.care-heading h2,.care-card h3,.care-history h2,.care-daily h3 {color:var(--ink)}
+.care-products p,.care-journal p {font-size:.92rem;line-height:1.5;color:var(--muted)}
+.care-empty {text-align:center;flex-direction:column;gap:13px}
+.care-empty svg {max-width:78%}
+.care-empty p {max-width:450px}
+.care-empty .btn {margin:6px 0 8px}
+.care-products .control,.care-history .control {font-size:.96rem}
+.care-find {display:flex;gap:10px;flex-wrap:wrap}
+.care-find .control:first-child {flex:1 0 min(245px,100%);max-width:465px}
+.care-find select {width:auto}
+.care-products .control svg,.care-history .control svg {color:var(--muted)}
+.care-tags {flex-wrap:wrap;gap:8px}
+.care-products .care-tags {margin:14px 0}
+.care-tags button,.care-moods button {
+  border:1px solid var(--line);color:var(--base);background:var(--surface);font-size:.87rem;
+  padding:8px 12px;border-radius:12px;font-weight:580;gap:6px
+}
+.care-tags button:hover,.care-moods button:hover {background:var(--bg);border-color:var(--accent-line,#a9bbf8)}
+.care-tags button[aria-pressed=true],.care-moods button[aria-pressed=true] {
+  background:var(--pale);border-color:var(--accent-line,#a9bbf8);color:var(--deep)
+}
+.care-tags b {font-size:.81rem}
+.care-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(255px,100%),1fr));gap:15px;margin-top:16px}
+.care-card.panel {padding:19px;display:flex;flex-direction:column;gap:12px}
+.care-card .care-row>div {flex:auto;min-width:0}
+.care-card h3 {font-size:1rem;letter-spacing:-.25px;margin-bottom:1px}
+.care-card small,.care-card p {font-size:.86rem;font-weight:490;color:var(--muted)}
+.care-card>small {gap:7px;line-height:1.45}
+.care-card p,.care-history button small {
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+}
+.care-card p {white-space:pre-line;border-top:1px solid var(--line);padding-top:11px}
+.care-card .tile,.care-history h2 svg,.care-moods .tile {color:var(--rose)}
+.care-card .tile,.care-moods .tile,.care-history .tile {background:var(--blush)}
+.care-card [data-zone=Cabello],.care-card [data-zone=Pies],.care-journal [data-mood=Regular] {
+  color:var(--violet-text,#7848bc);background:var(--violet-surface,#f0eaff)
+}
+.care-card [data-zone=Cuerpo],.care-card [data-zone=Boca],.care-journal :is([data-mood=Bien],[data-mood="Muy bien"]) {
+  color:var(--teal-text,#127962);background:var(--teal-surface,#ddf8ed)
+}
+.care-journal :is([data-mood=Mal],[data-mood="Muy mal"]) {color:var(--orange-text,#9b5311);background:var(--orange-surface,#fff1df)}
+.care-meter {display:grid;gap:7px;font-size:.84rem;color:var(--teal-text,#127962);font-weight:600}
+.care-meter>div+div {height:6px;border-radius:8px;background:var(--neutral-hover,#e8edf5)}
+.care-meter>div+div span {display:block;height:100%;background:#22b390;border-radius:inherit}
+.care-meter[data-status=low]>div+div span {background:#e58a39}
+.care-card [data-status=low] {color:var(--orange-text,#99500b)}
+.care-card [data-status=expired] {color:var(--red-text,#b43747)}
+dialog:has(.care-form) {width:min(515px,94%)}
+.care-form,.care-pair {display:grid;gap:15px;grid-template-columns:minmax(0,1fr)}
+.care-pair {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.care-form .control {display:block;padding:0 10px}
+.care-form small,.modal-inner .care-form p {color:var(--muted);font-size:.85rem;line-height:1.42;font-weight:470}
+.care-form div>small,.care-level small {display:block;margin-top:5px}
+.care-level b {float:right;color:var(--deep)}
+.care-level input {display:block;min-height:28px;width:100%;margin:3px 0 0;accent-color:var(--action);cursor:pointer}
+.care-level input:focus-visible {outline:2px solid var(--blue);outline-offset:3px;border-radius:8px}
+.modal-inner .care-form textarea,.care-daily textarea {
+  display:block;height:auto;line-height:1.45;font-weight:460;resize:vertical;padding:10px 12px;margin-top:8px
+}
+.modal-inner .care-form .actions {margin-top:0}
+.care-form .actions .icon-button,.care-daily .actions .icon-button {margin-right:auto;color:var(--red-text,#b43747)}
+.care-journal {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(295px,1fr);gap:20px;align-items:start}
+.care-daily .care-heading {margin-bottom:10px;min-height:36px}
+.care-daily .care-heading .btn {min-height:34px}
+.care-date {margin-bottom:18px;gap:6px}
+.care-date .icon-button {color:var(--base);border:1px solid var(--line);height:40px;width:40px}
+.care-date input {display:block;height:40px;padding:0 10px;text-align:center;flex:1}
+.care-daily h3,.care-daily label {margin:18px 0 10px;font-size:.96rem;font-family:inherit;font-weight:670;color:var(--ink)}
+.care-moods {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.care-moods button {flex-direction:column;justify-content:flex-start;padding:10px 2px;font-size:.82rem}
+.care-moods .tile {border-radius:50%}
+.care-daily .actions {margin-top:18px}
+.care-daily .actions .btn:disabled {opacity:1;background:var(--neutral-hover,#e8edf5);color:var(--base);box-shadow:none}
+.care-history .control {margin:16px 0 10px;padding:0 12px}
+.care-history p {margin-top:12px}
+.care-history .care-row {text-align:left;width:100%;padding:12px 0;color:var(--ink)}
+.care-history .care-row+.care-row {border-top:1px solid var(--line)}
+.care-history .care-row:hover,.care-history .care-row[aria-current] {color:var(--blue)}
+.care-history .tile {color:var(--rose)}
+.care-history .care-row span+span {flex:1;min-width:0}
+.care-history button small {margin-top:3px;line-height:1.4;color:var(--muted);font-size:.85rem;font-weight:480}
+.care-history .text-button {margin-top:8px}
+@media(max-width:960px){
+  .care-tags button {min-height:40px}
+}
+@media(max-width:830px){
+  .care-journal {grid-template-columns:minmax(0,1fr);gap:14px}
+}
+@media(max-width:540px){
+  .care-find .control,.care-find select {width:100%;max-width:none}
+  .care-tags {gap:6px}
+  .care-tags button {padding:7px 10px;font-size:.84rem}
+  .care-products .care-heading .btn {width:100%}
+  .care-moods button {font-size:.78rem}
+  .care-moods .tile {height:32px;width:32px}
+}
+@media(max-width:440px){
+  .care-pair {grid-template-columns:minmax(0,1fr)}
+  .care-moods {gap:3px}
+  .care-moods button {font-size:.75rem;padding:8px 2px;line-height:1.2}
+  .care-daily .actions {gap:4px}
+  .care-daily .actions .btn {font-size:.9rem;padding:0 13px}
+  .modal-inner .care-form .actions {gap:5px}
+  .modal-inner .care-form .actions .btn {font-size:.85rem;padding-inline:8px;gap:5px}
+}

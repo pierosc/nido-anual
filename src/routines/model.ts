@@ -1,5 +1,15 @@
+import { readTraining, type TrainingLog } from './exerciseLog.ts'
+import type { Care } from './careData.ts'
+
 const kinds=['exercise','care','study','home','rest','custom'] as const
 export type RoutineKind=typeof kinds[number]
+export type PlanKind='exercise'|'care'
+export const planKind=(r:Routine)=>r.kind==='exercise'||r.kind==='care'?r.kind:'legacy'
+export const planLabels={exercise:'Ejercicios',care:'Cuidado corporal',legacy:'Otras actividades'} as const
+export type PlanStep={
+  id:string,name:string,note?:string,productId?:string,
+  sets?:number,reps?:number,kg?:number,minutes?:number,rest?:number
+}
 export type Routine={
   id:string
   name:string
@@ -7,7 +17,9 @@ export type Routine={
   days:number[]
   time:string
   start:string
-  steps:{id:string,name:string}[]
+  focus?:string
+  steps:PlanStep[]
+  training?:TrainingLog
   done:Record<string,string[]>
 }
 export const routineLimits={name:80,step:160,steps:30,routines:100} as const
@@ -64,6 +76,32 @@ function readDone(value:unknown,steps:Routine['steps']):Routine['done']{
 const validId=(id:unknown):id is string=>typeof id==='string'&&id.length<=128&&!!id.trim()
 const readName=(value:unknown,max:number)=>typeof value==='string'?value.trim().slice(0,max):''
 
+function readStep(value:PlanStep,kind:RoutineKind):PlanStep{
+  const step:PlanStep={id:value.id,name:readName(value.name,routineLimits.step)}
+  const note=readName(value.note,240)
+  if(note)step.note=note
+  if(kind==='care'&&validId(value.productId))step.productId=value.productId
+  if(kind==='exercise'){
+    for(const [key,min,max] of [['sets',1,30],['reps',1,9999],['minutes',1,1440],['rest',0,3600]] as const){
+      const n=value[key]
+      if(typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max)step[key]=n
+    }
+    const kg=value.kg
+    if(typeof kg==='number'&&kg>=0&&kg<=2000)step.kg=Math.round(kg*100)/100
+  }
+  return step
+}
+
+// La eliminación de un producto solo retira el vínculo, sin borrar el paso o su avance.
+export function unlinkProducts(routines:Routine[],care:Care):Routine[]{
+  const ids=new Set(care.products.map(p=>p.id))
+  return routines.map(r=>r.kind!=='care'?r:{...r,steps:r.steps.map(step=>{
+    if(!step.productId||ids.has(step.productId))return step
+    const {productId,...rest}=step
+    return rest
+  })})
+}
+
 export function readRoutines(value:unknown):Routine[]{
   if(!Array.isArray(value))return []
   const result:Routine[]=[]
@@ -74,17 +112,20 @@ export function readRoutines(value:unknown):Routine[]{
     const name=readName(item.name,routineLimits.name)
     const days=[...new Set<number>(item.days.filter((d:unknown)=>typeof d==='number'&&Number.isInteger(d)&&d>=0&&d<=6))]
     if(!name||!days.length)continue
+    const kind:RoutineKind=kinds.includes(item.kind)?item.kind:'custom'
     const steps:Routine['steps']=[]
     for(const step of item.steps){
       if(!validId(step?.id)||steps.some(s=>s.id===step.id))continue
-      const label=readName(step.name,routineLimits.step)
-      if(label)steps.push({id:step.id,name:label})
+      const row=readStep(step,kind)
+      if(row.name)steps.push(row)
       if(steps.length===routineLimits.steps)break
     }
     if(!steps.length)continue
     const time=typeof item.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time)?item.time:''
-    const kind=kinds.includes(item.kind)?item.kind:'custom'
-    result.push({id:item.id,name,kind,days,time,start:item.start,steps,done:readDone(item.done,steps)})
+    const focus=readName(item.focus,60)
+    const training=kind==='exercise'?readTraining(item.training,steps):undefined
+    result.push({id:item.id,name,kind,days,time,start:item.start,steps,done:readDone(item.done,steps),
+      ...(focus&&{focus}),...(training&&{training})})
     ids.add(item.id)
     if(result.length===routineLimits.routines)break
   }
@@ -102,5 +143,7 @@ export function toggleStep(routine:Routine,key:string,stepId:string):Routine{
 
 // Cambiar el orden o el nombre de un paso conserva sus marcas por fecha.
 export function updateRoutine(previous:Routine,next:Routine):Routine{
-  return {...next,id:previous.id,done:readDone(previous.done,next.steps)}
+  const {training:oldLog,...plan}=next
+  const training=next.kind==='exercise'?readTraining(previous.training,next.steps):undefined
+  return {...plan,id:previous.id,done:readDone(previous.done,next.steps),...(training&&{training})}
 }

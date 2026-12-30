@@ -1,11 +1,11 @@
 import { ThemeChoice } from './Theme'
 import { Gallery } from './Gallery'
-import {ChartColumn,Target,ArrowRight,CircleHelp,Heart,CalendarCheck,CalendarDays,ShieldCheck,StickyNote,Utensils} from 'lucide-react'
+import {ChartColumn,Target,ArrowRight,CircleHelp,Heart,Dumbbell,Droplets,CalendarDays,ShieldCheck,StickyNote,Utensils} from 'lucide-react'
 import { AccountMenu } from './Account'
 
-type Props={help:()=>void, budget:()=>void, create:()=>void, wishes:()=>void, routines:()=>void, food:()=>void, notes:()=>void, calendar:()=>void}
+type Props={help:()=>void, budget:()=>void, create:()=>void, wishes:()=>void, exercise:()=>void, care:()=>void, food:()=>void, notes:()=>void, calendar:()=>void}
 
-export function Welcome({help,budget,create,wishes,routines,food,notes,calendar}:Props){
+export function Welcome({help,budget,create,wishes,exercise,care,food,notes,calendar}:Props){
   return <div className="welcome public-welcome">
     <section className="cover">
       <Gallery/>
@@ -15,7 +15,7 @@ export function Welcome({help,budget,create,wishes,routines,food,notes,calendar}
           <ThemeChoice/>
         </div>
         <h1>Tu dinero en orden.<br/><em>Tus metas más cerca.</em></h1>
-        <p>Organiza tus ingresos, gastos y metas de ahorro. Planifica tus comidas, rutinas y citas de la semana.</p>
+        <p>Organiza tus ingresos, gastos y metas de ahorro. Planifica tus entrenamientos, cuidados, comidas y citas de la semana.</p>
         <div className="cover-links">
           <AccountMenu/><button className="btn outline" onClick={help}><CircleHelp size={18}/>Cómo funciona</button>
         </div>
@@ -40,9 +40,14 @@ export function Welcome({help,budget,create,wishes,routines,food,notes,calendar}
           <span><strong>Lista de deseos</strong>Organiza tus próximas compras.</span>
           <ArrowRight size={19}/>
         </button>
-        <button aria-label="Rutinas" onClick={routines}>
-          <span className="shortcut-badge"><CalendarCheck size={24}/></span>
-          <span><strong>Rutinas</strong>Planifica tu semana paso a paso.</span>
+        <button aria-label="Ejercicios" onClick={exercise}>
+          <span className="shortcut-badge"><Dumbbell size={24}/></span>
+          <span><strong>Ejercicios</strong>Planifica tus entrenamientos y registra cada serie.</span>
+          <ArrowRight size={19}/>
+        </button>
+        <button aria-label="Cuidado corporal" onClick={care}>
+          <span className="shortcut-badge"><Droplets size={24}/></span>
+          <span><strong>Cuidado corporal</strong>Organiza tus cuidados, productos y diario.</span>
           <ArrowRight size={19}/>
         </button>
         <button aria-label="Alimentación" onClick={food}>

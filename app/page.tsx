@@ -11,12 +11,12 @@ import type { TrashEntry } from '../src/wishes/trash'
 import { readWishes } from '../src/wishes/list'
 import { HomeSummary, type Period } from '../src/HomeSummary'
 import { Sidebar, type Section } from '../src/Sidebar'
-import { Routines } from '../src/routines/Routines'
+import { hasCare } from '../src/routines/careData'
 import { hasFood } from '../src/food/model'
 import { Notes } from '../src/notes/Notes'
 import { Calendar } from '../src/calendar/Calendar'
 import { CalendarContext, useCalendarAccess } from '../src/calendar/Access'
-import { canSaveSection } from '../src/storage'
+import { canSaveRoutines, canSaveSection } from '../src/storage'
 import { Welcome } from '../src/Welcome'
 import { useBook, budgetGoal } from '../src/useBook'
 import { convertBudget } from '../src/budget'
@@ -28,11 +28,12 @@ import { Choice, Dialog } from '../src/controls'
 import { GoalWizard } from '../src/GoalWizard'
 import './welcome.css'
 
+const Planner=lazy(()=>import('../src/routines/Planner'))
 const FoodPlanner=lazy(()=>import('../src/food/FoodPlanner'))
 const storageKey='nido.savings.v1'
 type Modal = 'help'|'remove'|'sync'|'leave'|'unshare'|null
 type Page = Section|'editor'|'guide'
-type Destination = {page:Exclude<Section,'movements'|'routines'|'food'>,manual?:boolean}|{page:'routines'|'food',date?:string}|{page:'movements',month?:number}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
+type Destination = {page:Exclude<Section,'movements'|'exercise'|'care'|'food'>,manual?:boolean}|{page:'exercise'|'care'|'food',date?:string}|{page:'movements',month?:number}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
 
 function readGoals():Saved[] {
   try{
@@ -113,7 +114,7 @@ function Workspace(){
     report('')
     rateFail(false)
     markDirty(false)
-    setSectionDate(to.page==='routines'||to.page==='food'?to.date:undefined)
+    setSectionDate(to.page==='exercise'||to.page==='care'||to.page==='food'?to.date:undefined)
     focusLedger(to.page==='movements'?to.month:undefined)
     if(to.page==='editor'){
       const initial={...empty(book.budget.currency),kind:to.kind||'Casa' as Goal}
@@ -130,13 +131,15 @@ function Workspace(){
     window.scrollTo({top:0})
   }
   function visit(to:Destination){
+    if(screen==='care'&&to.page==='care')return
     if(dirty){setDestination(to);show('leave')}
     else go(to)
   }
   const create=(kind?:Goal)=>visit({page:'editor',kind})
   const open=(item:Saved)=>visit({page:'editor',item})
   const goals=()=>visit({page:'goals'})
-  const routines=()=>visit({page:'routines'})
+  const exercise=()=>visit({page:'exercise'})
+  const care=()=>visit({page:'care'})
   const budget=()=>visit({page:'budget'})
   function store(next:Saved[]){
     try{
@@ -213,7 +216,7 @@ function Workspace(){
     report('Aportes calculados con el saldo mensual medio de '+book.budget.year+'.')
   }
   const welcome=screen==='home'&&!account.signedIn&&!existing&&!plans.length&&Object.keys(book.years).length<=1
-    &&!hasFood(book.record.food)&&!book.record.routines?.length&&!book.record.notes?.length&&!book.record.events?.length&&!calendarAccess.accounts.length
+    &&!hasCare(book.record.care)&&!hasFood(book.record.food)&&!book.record.routines?.length&&!book.record.notes?.length&&!book.record.events?.length&&!calendarAccess.accounts.length
   const section=screen==='editor'?'goals':screen==='guide'?'budget':screen
   const currencyControl=<Choice label="Moneda" className="currency" options={currencyOptions}
     value={cur} onSelect={next=>changeCurrency(next)}><Globe2 size={20}/><span>Moneda</span><strong>{cur}</strong></Choice>
@@ -223,12 +226,14 @@ function Workspace(){
         currency={currencyControl} help={()=>show('help')}
         pending={network.incoming.some(i=>i.status==='pending')}/>}
       <main className="wrap" inert={converting}>
-        {welcome?<Welcome help={()=>show('help')} budget={budget} create={()=>create()} wishes={()=>visit({page:'wishes'})} routines={routines}
+        {welcome?<Welcome help={()=>show('help')} budget={budget} create={()=>create()} wishes={()=>visit({page:'wishes'})} exercise={exercise} care={care}
           food={()=>visit({page:'food'})} notes={()=>visit({page:'notes'})} calendar={()=>visit({page:'calendar'})}/>:
-          screen==='home'&&<HomeSummary book={book} plans={plans} routines={routines} signedIn={account.signedIn} period={period} change={setPeriod}
+          screen==='home'&&<HomeSummary book={book} plans={plans} exercise={exercise} care={care} signedIn={account.signedIn} period={period} change={setPeriod}
             open={open} create={create} goals={goals} budget={budget} guide={()=>visit({page:'guide'})}
             edit={month=>{book.select('');visit({page:'movements',month})}}/>}
-        {screen==='routines'&&<Routines book={book} plans={plans} signedIn={account.signedIn} initialDate={sectionDate}/>}
+        {(screen==='exercise'||screen==='care')&&<Suspense fallback={<p className="notice" role="status">Cargando planes…</p>}>
+          <Planner key={screen} kind={screen} dirty={dirty} markDirty={markDirty} book={book} plans={plans} signedIn={account.signedIn} initialDate={sectionDate}/>
+        </Suspense>}
         {screen==='food'&&<Suspense fallback={<p className="notice" role="status">Cargando alimentación…</p>}>
           <FoodPlanner food={book.record.food} warning={book.warning} initialDate={sectionDate} save={food=>{
             if(account.signedIn&&!canSaveSection(book.record,plans,'food',food))return false
@@ -243,7 +248,12 @@ function Workspace(){
         }}/>}
         {screen==='calendar'&&<Calendar key={calendarAccess.owner} events={book.record.events??[]} routines={book.record.routines??[]}
           meals={book.record.food?.meals??[]} openFood={date=>visit({page:'food',date})}
-          access={calendarAccess} openRoutines={date=>visit({page:'routines',date})} warning={book.warning}
+          access={calendarAccess} openPlan={(page,date)=>visit({page,date})} warning={book.warning}
+          products={book.record.care?.products??[]} saveRoutines={next=>{
+            if(account.signedIn&&!canSaveRoutines(book.record,plans,next))return false
+            book.saveRoutines(next)
+            return true
+          }}
           save={events=>{
             if(account.signedIn&&!canSaveSection(book.record,plans,'events',events))return false
             book.saveEvents(events)
@@ -305,19 +315,21 @@ function Workspace(){
       <p>En «Con fecha», pulsa + junto a Cumpleaños, Mantenimiento u otra categoría. Indica la fecha, el monto y la frecuencia. Pulsa «Listo» para cerrar la fila. Puedes añadir varios pagos por categoría y revisarlos en el calendario. Al crear otro año, elige «Solo pagos programados» para llevar únicamente los que se repiten.</p>
       <p>Pulsa la campana junto a un pago en Inicio o en el calendario del presupuesto. Elige la cuenta, la hora y el aviso. Cada fecha se agrega por separado a Google Calendar y el monto queda en Nido.</p>
       <h3>Apariencia y notificaciones</h3>
-      <p>Abre «Apariencia» en la barra superior para elegir Claro, Oscuro o Sistema. En «Notificaciones» configura el aviso que prefieres para las citas nuevas. En «Mis rutinas» la campana crea una serie semanal. Puedes cambiar o eliminar los avisos en Google Calendar. Para recibirlos en tu celular, permite las notificaciones de Google Calendar con esa cuenta.</p>
+      <p>Abre «Apariencia» en la barra superior para elegir Claro, Oscuro o Sistema. En «Notificaciones» configura el aviso que prefieres para las citas nuevas. La campana junto a cada plan de «Ejercicios» o «Cuidado corporal» crea una serie semanal privada. Puedes cambiar o eliminar los avisos en Google Calendar. Para recibirlos en tu celular, permite las notificaciones de Google Calendar con esa cuenta.</p>
       <h3>Planifica tus comidas</h3>
       <p>En «Alimentación», elige un día del menú y añade un plato libre o una receta. Ajusta las porciones para calcular cuánto necesitas. Puedes ver las comidas en el calendario de Nido sin enviarlas a Google.</p>
       <p>«Compras» reúne los ingredientes de la semana y descuenta lo que tienes en «Despensa». Usa los mismos nombres y unidades compatibles. También puedes agregar otros productos. Marcar una compra sirve para seguir tu avance en la tienda. Registra por separado lo que guardas en la despensa.</p>
       <h3>Guarda tus notas</h3>
       <p>En Notas puedes guardar un título, un texto o ambos. Elige un color, fija los apuntes importantes y encuentra cualquier nota con el buscador.</p>
       <h3>Consulta tu calendario</h3>
-      <p>Elige un día y pulsa «Nuevo evento». Puedes definir horarios o marcar «Todo el día». Abre un evento para cambiarlo o eliminarlo. Las rutinas se muestran en sus días programados y se pueden ocultar.</p>
+      <p>Elige un día y pulsa «Nuevo evento». Puedes definir horarios o marcar «Todo el día». Abre un evento para cambiarlo o eliminarlo. Puedes mostrar u ocultar entrenamientos, cuidados y comidas por separado. Si tenías otras actividades, ábrelas en «Actividades anteriores» para editarlas o pasarlas a una de las dos secciones.</p>
       <p>En Calendario, pulsa «Conectar Google Calendar» para tu cuenta principal o «Agregar correo» para conectar más cuentas de Google. Autoriza cada una y usa el ojo para mostrar u ocultar sus citas.</p>
       <p>Si iniciaste sesión, deja marcada «Mantener la conexión en mi cuenta de Nido» al autorizar cada calendario. Al abrir Nido en otro dispositivo con la misma cuenta, verás tus calendarios. Si Google retira el permiso, pulsa «Reconectar». Como invitado o con la casilla desmarcada, el acceso dura hasta que recargues, cierres la pestaña o venza el permiso.</p>
       <p>En «Nuevo evento», elige el correo donde guardar tu cita privada sin invitados. Para mover una cita de Nido, ábrela, elige «Google Calendar» y el correo, y pulsa «Mover a Google Calendar».</p>
-      <h3>Organiza tus rutinas</h3>
-      <p>En Rutinas, elige una plantilla o pulsa «Nueva rutina». Indica en qué días se repite y añade los pasos. Puedes anotar la hora como referencia. Elige un día de la semana para ver lo que toca y marcar cada paso. Los avances se guardan por fecha, independientemente del presupuesto.</p>
+      <h3>Ejercicios</h3>
+      <p>Elige un entrenamiento en «Plantillas» o crea uno con tus ejercicios, series, repeticiones, peso y descansos. En «Agenda», marca lo que terminaste o anota los resultados de cada serie. «Progreso» reúne tus registros anteriores.</p>
+      <h3>Cuidado corporal</h3>
+      <p>Registra tus productos y vincúlalos a cada paso de tu plan. Elige los días y la hora, marca tus cuidados al terminarlos y anota tus sensaciones en «Diario». Actualiza el nivel de cada producto a mano y revisa cuáles están por vencer.</p>
       <h3>Guarda lo que te gustaría comprar</h3>
       <p>En Deseos, abre un grupo y pega una foto o agrega un producto por nombre. El formulario selecciona ese grupo. Puedes marcar de una a tres estrellas al crear o editar un deseo y también desde su tarjeta. Toca la misma estrella para quitar la prioridad.</p>
       <p>Usa el lápiz para editar un grupo o producto y el cesto para eliminarlo. Podrás restaurarlo en «Papelera» hasta que recargues o cierres la pestaña.</p>
@@ -346,11 +358,11 @@ function Workspace(){
       <h3>Calcula el plazo</h3>
       <p>«Calcular mi plazo» encuentra el primer mes en que alcanzas la meta con tus aportes. «Calcular mi aporte» usa la fecha elegida y reparte el aporte necesario en partes iguales, ajustando los centavos. Las tasas anuales se aplican con capitalización mensual. La proyección se limita a 100 años.</p>
       <h3>Accede desde otros dispositivos</h3>
-      <p>Entra con Google para sincronizar tus presupuestos, metas, deseos, rutinas, notas y eventos de Nido. Los datos de invitado se guardan en este navegador y quedan separados de tu cuenta. El texto de los anuncios se procesa en tu dispositivo. Si importas un enlace, se envía al servidor la URL pública.</p>
+      <p>Entra con Google para sincronizar tus presupuestos, metas, deseos, ejercicios, cuidados, comidas, notas y eventos de Nido. Los datos de invitado se guardan en este navegador y quedan separados de tu cuenta. El texto de los anuncios se procesa en tu dispositivo. Si importas un enlace, se envía al servidor la URL pública.</p>
       <div className="actions"><button className="btn primary" onClick={close}>Entendido</button></div>
     </Dialog>}
     {modal==='leave'&&<Dialog title="Tienes cambios sin guardar" close={close}>
-      <p>Si sales sin guardar, perderás los cambios de {screen==='guide'?'este presupuesto':'esta meta'}.</p>
+      <p>Si sales sin guardar, perderás los cambios de {screen==='guide'?'este presupuesto':screen==='care'?'tu entrada del diario':'esta meta'}.</p>
       <div className="actions">
         <button className="btn ghost" onClick={close}>Seguir editando</button>
         <button className="btn ghost" onClick={()=>go(destination)}>Descartar</button>

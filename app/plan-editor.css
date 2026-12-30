@@ -1,0 +1,63 @@
+dialog:has(.routine-form.plan-editor) {width:min(590px,94%);max-height:92dvh;scroll-padding-bottom:96px}
+dialog:has(.plan-editor) .modal-inner {padding-bottom:0}
+.routine-form.plan-editor {gap:16px;overflow-wrap:anywhere}
+.plan-editor .control {display:block;min-width:0;height:42px;padding-inline:11px;text-overflow:ellipsis}
+.plan-editor :is(label,select) {min-width:0}
+.plan-editor option {color:var(--ink);background:var(--surface)}
+.plan-basics,.plan-detail,.plan-rows,.plan-step,.plan-targets {display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.plan-basics:has(select) {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+.plan-moment,.plan-step-head,.plan-step-tools {display:flex;align-items:center}
+.plan-moment {gap:6px;grid-column:2}
+.plan-moment button {flex:1;gap:6px;font-size:.84rem;min-height:34px;border-radius:9px;color:var(--base);background:var(--bg)}
+.plan-moment button:is(:hover,[aria-pressed=true]) {color:var(--tone);background:var(--wash)}
+.plan-editor .routine-when {row-gap:7px}
+.plan-hint {display:block;margin:-2px 0 11px}
+.plan-step {border-radius:14px;background:var(--bg);border:1px solid var(--line);padding:13px}
+.plan-step-head {gap:9px}
+.plan-step-head b {flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:var(--tone);background:var(--wash);font-size:.9rem}
+.plan-step-head .control {flex:1}
+.plan-step-tools {gap:2px}
+.plan-step-tools button {color:var(--base);width:34px;height:36px;border-radius:9px}
+.plan-step-tools button:disabled {opacity:.35}
+.plan-step-tools button:enabled:hover {color:var(--blue);background:var(--pale)}
+.plan-step-tools button:last-child {color:var(--red-text,#bd3141)}
+.plan-step-tools button:last-child:hover {background:var(--red-surface,#ffedf0);color:var(--red-text,#bd3141)}
+.plan-detail:has(select) {grid-template-columns:repeat(2,minmax(0,1fr))}
+.plan-step label {font-size:.82rem}
+.plan-step label .control {font-size:.93rem;margin-top:5px;height:39px}
+.plan-targets {grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.24fr);gap:8px}
+.plan-targets input.control {padding-inline:7px}
+.plan-editor .routine-add {min-height:38px}
+.plan-footer {position:sticky;bottom:0;z-index:1;padding-bottom:17px;background:var(--surface)}
+.plan-footer .routine-error {display:block;padding:10px 0}
+.plan-editor .plan-footer .actions {margin:0;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:960px){
+  .plan-moment button,.plan-step-tools button {min-height:40px}
+  .plan-step-tools button {width:40px}
+}
+@media(max-width:610px){
+  .plan-editor .routine-when {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  .plan-moment {grid-column:1/-1}
+  .plan-targets {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .plan-targets label {grid-column:span 2}
+  .plan-targets label:nth-child(n+4) {grid-column:span 3}
+  .plan-step {padding:10px}
+  .plan-footer {padding-bottom:12px}
+  .plan-editor .plan-footer .actions {padding-top:10px}
+  .plan-editor .plan-footer .btn {gap:5px;padding-inline:10px}
+}
+@media(max-width:510px){
+  .plan-basics:has(select),.plan-detail:has(select) {grid-template-columns:minmax(0,1fr)}
+  .plan-step-head:has(.plan-step-tools) {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  .plan-step-head:has(.plan-step-tools) .control {grid-area:2/1/3/-1}
+  .plan-step-tools button {background:var(--surface)}
+  .plan-step-tools button:last-child {margin-left:7px}
+}
+@media(max-width:375px){
+  .plan-editor .routine-when {grid-template-columns:minmax(0,1fr)}
+  .plan-editor .plan-footer .btn {padding-inline:6px}
+  .plan-editor .plan-footer .btn svg {display:none}
+}
+@media(max-height:390px){
+  .plan-footer {position:static}
+}

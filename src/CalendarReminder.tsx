@@ -72,7 +72,7 @@ function ReminderDialog({source,access,close}:{source:Source,access:CalendarAcce
       const id=await alertId(itemId,payment?start.slice(0,10):undefined)
       if(grant.expires<=Date.now())throw new CalendarError(401)
       const {htmlLink}=await saveCalendarAlert(grant.token,{
-        id,start,minutes,title:includeTitle?title.trim():routine?'Rutina · Nido':'Pago programado · Nido',
+        id,start,minutes,title:includeTitle?title.trim():routine?'Actividad · Nido':'Pago programado · Nido',
         days:routine?.days,
       },controller.signal)
       if(!controller.signal.aborted)confirm({email,link:htmlLink})
@@ -89,7 +89,7 @@ function ReminderDialog({source,access,close}:{source:Source,access:CalendarAcce
     }
   }
   return <>
-    <Dialog title={saved?'Aviso activado':routine?'Aviso de rutina':'Recordatorio en Google Calendar'} close={close} busy={busy}>
+    <Dialog title={saved?'Aviso activado':routine?'Aviso semanal':'Recordatorio en Google Calendar'} close={close} busy={busy}>
       {saved?<div className="reminder-details">
         <div className="reminder-date" role="status"><CheckCircle2 size={22}/>
           <div><b>{saved.email}</b><span>{routine?frequency(routine.days):when} · {time} · {leadLabel(minutes)}</span></div>
@@ -117,7 +117,7 @@ function ReminderDialog({source,access,close}:{source:Source,access:CalendarAcce
           <small role="status">La hora del aviso ya pasó. Elige una hora futura.</small>:<span>Zona horaria · {zone}</span>}
         <label className="reminder-privacy">
           <input type="checkbox" checked={includeTitle} disabled={busy} onChange={e=>include(e.target.checked)}/>
-          Incluir el nombre {routine?'de la rutina':'del pago'} en Google Calendar
+          Incluir el nombre {routine?'del plan':'del pago'} en Google Calendar
         </label>
         <div className="reminder-account">
           <div><b>Cuenta de Google</b>
@@ -127,7 +127,7 @@ function ReminderDialog({source,access,close}:{source:Source,access:CalendarAcce
             {accounts.map(a=><option key={a.key} value={a.key}>{a.email}{a.renewing?' · Restaurando…':!a.grant?' · Sin conectar':''}</option>)}
           </select>}
         </div>
-        <span>{routine?'Se creará una serie semanal privada sin los pasos.':'Se creará un evento privado solo para esta fecha, sin el monto.'} Los cambios posteriores se gestionan en Google Calendar.</span>
+        <span>{routine?'Se creará una serie semanal privada sin los detalles del plan.':'Se creará un evento privado solo para esta fecha, sin el monto.'} Los cambios posteriores se gestionan en Google Calendar.</span>
         <p>Para recibir el aviso en el celular, permite las notificaciones de Google Calendar con esa cuenta.</p>
         {error&&<p role="alert">{error}</p>}
         {account?.grant?<button className="btn primary" disabled={!start||!!past||busy} onClick={activate}>

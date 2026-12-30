@@ -1,10 +1,16 @@
 import type { Wishes } from './wishes/list'
 import type { Book } from './useBook'
+import type { Care } from './routines/careData'
 import type { Routine } from './routines/model'
 
 // En una cuenta solo queda la referencia a cada foto.
 export function storedWishes(list:Wishes){
   return {...list,items:list.items.map(i=>i.photo?{...i,photo:undefined,photoKey:'0'.repeat(36)}:i)}
+}
+
+export function canSaveCare(book:Book,plans:unknown[],care:Care,routines:Routine[]) {
+  const wishes=book.wishes&&storedWishes(book.wishes)
+  return fitsBook({...book,wishes,care,routines},plans,{care,routines},{care:book.care,routines:book.routines})
 }
 
 export function canSaveRoutines(book:Book,plans:unknown[],routines:Routine[]) {

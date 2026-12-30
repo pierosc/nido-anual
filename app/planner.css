@@ -1,0 +1,99 @@
+.routines {overflow-wrap:anywhere}
+.routines .intro {margin-bottom:18px}
+.plan-tabs,.plan-heading,.plan-feature>div,.plan-others button,.plan-library li,.care-task small {display:flex;align-items:center}
+.plan-tabs {gap:19px;border-bottom:1px solid var(--line);margin-bottom:23px}
+.plan-tabs button {position:relative;gap:9px;min-height:51px;padding:0 12px;color:var(--base);font-size:.96rem}
+.plan-tabs button:hover,.plan-tabs button[aria-current] {color:var(--deep)}
+.plan-tabs button[aria-current] {font-weight:750}
+.plan-tabs button[aria-current]:after {content:'';height:3px;background:var(--blue);position:absolute;inset:auto 0 -1px;border-radius:3px}
+.routine-week-heading h2 {margin-right:auto;text-wrap:balance}
+.routine-week button:disabled {opacity:.45}
+.plan-heading {justify-content:space-between;margin-bottom:16px;gap:10px}
+.plan-heading .text-button {font-size:.9rem;min-height:38px}
+.plan-suggestions {display:grid;gap:20px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.plan-suggestions .panel {padding:0;overflow:hidden}
+.plan-feature {display:flex;flex-direction:column}
+.plan-feature>svg {width:100%;height:clamp(155px,14vw,218px);object-fit:cover}
+.plan-feature>div {padding:17px 21px;gap:10px;justify-content:space-between;flex:1}
+.plan-feature .btn {min-height:40px;padding:0 15px;font-size:.88rem;white-space:nowrap}
+.plan-suggestions strong,.plan-shortcut strong {display:block;color:var(--ink);font:750 1.03rem/1.35 var(--title);letter-spacing:-.38px}
+.plan-suggestions small,.plan-shortcut small {display:block;color:var(--muted);font-size:.89rem;line-height:1.45;font-weight:500;margin-top:4px}
+.plan-suggestions .plan-others {display:grid;grid-template-rows:repeat(3,1fr)}
+.plan-others button {padding:15px 21px;gap:15px;text-align:left;justify-content:flex-start}
+.plan-others button+button {border-top:1px solid var(--line)}
+.plan-others button:hover {background:var(--pale)}
+.plan-others button>svg {margin-left:auto;color:var(--blue)}
+.plan-others button:nth-child(2) .routine-icon {color:var(--violet-text,#7344ae);background:var(--violet-surface,#f0eaff)}
+.plan-others button:nth-child(3) .routine-icon {color:var(--orange-text,#ad5116);background:var(--orange-surface,#ffebdb)}
+.plan-library>p {font-size:.97rem;color:var(--muted);line-height:1.5;margin:0 0 18px}
+.plan-library>div {display:grid;gap:17px;grid-template-columns:repeat(auto-fit,minmax(min(299px,100%),1fr))}
+.plan-library article.panel {display:flex;flex-direction:column;padding:20px}
+.plan-library ul {list-style:none;margin:16px 0 18px;padding:10px 0 0;border-top:1px solid var(--line)}
+.plan-library li {font-size:.92rem;gap:9px;line-height:1.4;color:var(--base);padding:5px 0}
+.plan-library li svg {color:var(--tone);flex:none}
+.plan-library li b {margin-left:auto;flex:none;font-weight:650}
+.plan-library .btn {align-self:flex-start;font-size:.9rem;min-height:40px;margin-top:auto;padding:0 15px}
+.plan-side {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.routines .routine-list .routine-info button:first-child {min-height:42px}
+.routine-list .routine-info button:first-child:hover b {color:var(--deep)}
+.routines .routine-list h2 {font-size:1.07rem}
+.routines .routine-list .icon-button {width:34px;height:36px}
+.routines .routine-checklist,.routines .routine-list {min-width:0}
+.routines .routine-info small {line-height:1.4}
+.routines .routine-info small svg {flex:none}
+.routines .routine-steps label {padding-block:12px}
+.routines .routine-steps label+label {border-top:1px solid var(--line)}
+.care-task {flex:1;display:grid;gap:4px;color:var(--ink);min-width:0}
+.care-task strong {font-size:.96rem;font-weight:680}
+.care-task small {font-size:.88rem;gap:6px;flex-wrap:wrap;color:var(--muted)}
+.care-task small b {border-radius:7px;background:var(--orange-surface,#fff1d6);color:var(--orange-text,#995003);padding:2px 6px;font-size:.78rem}
+.routines .routine-steps label:has(:checked) {text-decoration:none}
+.routine-steps input:checked~.care-task strong {color:var(--muted);text-decoration:line-through}
+.plan-shortcut.panel {display:flex;gap:13px;text-align:left;padding:19px 21px;color:var(--tone);width:100%;justify-content:flex-start}
+.plan-shortcut.panel:hover {border-color:var(--tone)}
+.plan-shortcut strong {font-size:.98rem}
+.plan-shortcut small {font-size:.85rem}
+.plan-shortcut svg:last-child {margin-left:auto}
+.plan-shortcut svg {flex:none}
+@media(max-width:960px){
+  .plan-suggestions {gap:14px}
+  .plan-others button,.plan-feature>div {padding:14px;gap:10px}
+  .plan-side .routine-list.panel {padding:17px 14px}
+  .plan-suggestions strong {font-size:.97rem}
+  .plan-suggestions small {font-size:.82rem}
+}
+@media(max-width:740px){
+  .plan-suggestions {grid-template-columns:minmax(0,1fr)}
+  .plan-feature>svg {height:auto;max-height:200px}
+  .routines .intro .btn.primary {gap:6px;white-space:nowrap}
+  .routines .intro {margin:20px 0 15px}
+  .plan-tabs {gap:8px}
+}
+@media(max-width:610px){
+  .plan-heading h2 {font-size:1.07rem}
+  .plan-heading {gap:6px;margin-bottom:11px}
+  .plan-heading .text-button {font-size:.82rem;gap:3px;white-space:nowrap}
+  .routines .intro {display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+  .routines .intro p {display:none}
+  .routines h1 {font-size:1.55rem;letter-spacing:-1px}
+  .routines .intro .btn.primary {font-size:.84rem;gap:4px;padding:0 10px}
+  .routines .routine-starters {margin-top:16px}
+  .plan-tabs {margin-bottom:15px;gap:4px}
+  .plan-tabs button {flex-direction:column;flex:1;padding:5px 0 10px;font-size:.83rem;gap:4px}
+  .routines .routine-checklist.panel {padding:17px 14px}
+  .plan-library article.panel {padding:17px}
+  .plan-library>div {gap:12px}
+  .plan-feature .btn {padding:0 10px;font-size:.82rem}
+  .plan-feature>div {padding:14px}
+  .plan-others button {min-height:78px}
+  .plan-side .routine-info .icon-button {min-width:38px;height:40px}
+}
+@media(max-width:400px){
+  .routines .intro .routine-actions,.routines .intro .btn.primary {width:100%}
+  .routines .intro .btn.primary svg {display:block}
+  .plan-tabs button {font-size:.765rem}
+  .plan-feature>div {padding:12px;gap:7px}
+  .routines .routine-week-heading h2 {font-size:.86rem}
+  .plan-heading h2 {font-size:1.02rem}
+  .plan-heading .text-button {font-size:.79rem}
+}

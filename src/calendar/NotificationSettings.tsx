@@ -31,7 +31,7 @@ export function NotificationSettings({close}:{close:()=>void}){
         </label>
         <small>Se guarda en este navegador. Puedes cambiarlo en cada cita. Los eventos existentes conservan sus avisos.</small>
       </div>
-      <p>Para una <b>rutina</b>, toca la campana en «Mis rutinas». Para un <b>pago</b>, búscala en «Pagos programados» de Inicio. Elige la cuenta, la hora y la anticipación antes de activar cada aviso.</p>
+      <p>En <b>Ejercicios</b> y <b>Cuidado corporal</b>, toca la campana junto a tu plan. Para un <b>pago</b>, búscala en «Pagos programados» de Inicio. Elige la cuenta, la hora y la anticipación antes de activar cada aviso.</p>
       {error&&<p role="alert">No se pudo guardar la preferencia en este navegador.</p>}
       <div className="actions">
         <button className="btn ghost" onClick={close}>Cancelar</button>

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, MailPlus, MapPin, Plus } from 'lucide-react'
 import { formatDay, useToday } from '../routines/Week'
 import type { Meal } from '../food/types'
 import { servingsText } from '../food/model'
-import type { Routine } from '../routines/model'
+import { planKind, planLabels, type PlanKind, type Routine } from '../routines/model'
+import type { Product } from '../routines/careData'
 import { dayNames, week } from '../routines/plans'
 import { ConnectCalendar, type CalendarAccess } from './Access'
 import { useGoogleEvents } from './useGoogleEvents'
@@ -13,10 +14,12 @@ import { eventLimits, newEvent, type CalendarEvent, type GoogleEvent } from './m
 import { calendarGrid, dayItems, moveMonth, timeLabel } from './month'
 import '../../app/agenda.css'
 
+const PreviousActivities=lazy(()=>import('../routines/PreviousActivities'))
 type Props={
   events:CalendarEvent[], save:(events:CalendarEvent[])=>boolean, warning:boolean,
   meals:Meal[], openFood:(date:string)=>void,
-  routines:Routine[], openRoutines:(date:string)=>void, access:CalendarAccess,
+  routines:Routine[], openPlan:(kind:PlanKind,date:string)=>void, access:CalendarAccess,
+  products:Product[], saveRoutines:(routines:Routine[])=>boolean,
 }
 type Edit={item:CalendarEvent|GoogleEvent,editing:boolean,accountKey?:string}
 const monthTitle=new Intl.DateTimeFormat('es-PE',{month:'long',year:'numeric',timeZone:'UTC'})
@@ -25,17 +28,21 @@ const label=(key:string,format:Intl.DateTimeFormat)=>{
   const text=format.format(new Date(key))
   return text[0].toUpperCase()+text.slice(1)
 }
-const names={nido:'Nido',google:'Google Calendar',routine:'Rutina',food:'Alimentación'}
+const names={nido:'Nido',google:'Google Calendar',food:'Alimentación',...planLabels}
+const category=(item:ReturnType<typeof dayItems>[number])=>item.source==='routine'?planKind(item.routine):item.source
 const storageError='No hay espacio suficiente para guardar el evento. Acorta la descripción o elimina eventos que ya no necesites.'
 
-export function Calendar({events,save,warning,routines,openRoutines,access,meals,openFood}:Props){
+export function Calendar({events,save,warning,routines,openPlan,products,saveRoutines,access,meals,openFood}:Props){
   const today=useToday()
   const [selected,select]=useState('')
   const [editing,edit]=useState<Edit>()
   const [connecting,connect]=useState<{key?:string,adding:boolean}>()
   const [error,fail]=useState('')
   const [showFood,setShowFood]=useState(true)
-  const [showRoutines,show]=useState(true)
+  const [enabled,setEnabled]=useState({exercise:true,care:true,legacy:true})
+  const [legacy,openLegacy]=useState<string>()
+  const groups=(['exercise','care','legacy'] as const).filter(kind=>routines.some(r=>planKind(r)===kind))
+  const shown=routines.filter(r=>enabled[planKind(r)])
   const [confirmation,confirm]=useState('')
   useEffect(()=>{
     if(!confirmation)return
@@ -58,7 +65,12 @@ export function Calendar({events,save,warning,routines,openRoutines,access,meals
     fail('')
     edit(current=>current&&!('etag' in current.item)?{...current,accountKey:key}:current)
   }
-  const entries=(key:string)=>dayItems(key,events,google.events,showRoutines?routines:[],showFood?meals:[])
+  const entries=(key:string)=>dayItems(key,events,google.events,shown,showFood?meals:[])
+  function openActivity(r:Routine){
+    const kind=planKind(r)
+    if(kind==='legacy')openLegacy(r.id)
+    else openPlan(kind,date)
+  }
   const agenda=entries(date)
   const pick=(key:string)=>select(key===today?'':key)
   function close(){
@@ -124,11 +136,11 @@ export function Calendar({events,save,warning,routines,openRoutines,access,meals
               disabled={key<eventLimits.minDate||key>eventLimits.maxDate} onClick={()=>pick(key)}>
               <b>{Number(key.slice(8))}</b>
               <span className="agenda-chips">
-                {items.slice(0,2).map(item=><span key={item.key} data-agenda={item.source} data-cal-color={accountFor(item)?.color}
+                {items.slice(0,2).map(item=><span key={item.key} data-agenda={category(item)} data-cal-color={accountFor(item)?.color}
                   title={item.title+(accountFor(item)?' · '+accountFor(item)?.email:'')}>{item.title}</span>)}
                 {count>2&&<small>+{count-2}</small>}
               </span>
-              <span className="agenda-dots">{items.slice(0,3).map(item=><i key={item.key} data-agenda={item.source} data-cal-color={accountFor(item)?.color}/>)}</span>
+              <span className="agenda-dots">{items.slice(0,3).map(item=><i key={item.key} data-agenda={category(item)} data-cal-color={accountFor(item)?.color}/>)}</span>
             </button>
           })}
         </div>
@@ -140,9 +152,10 @@ export function Calendar({events,save,warning,routines,openRoutines,access,meals
           {!!meals.length&&<label data-agenda="food">
             <input type="checkbox" checked={showFood} onChange={e=>setShowFood(e.target.checked)}/>Comidas
           </label>}
-          {!!routines.length&&<label data-agenda="routine">
-            <input type="checkbox" checked={showRoutines} onChange={e=>show(e.target.checked)}/>Rutinas
-          </label>}
+          {groups.map(kind=><label key={kind} data-agenda={kind}>
+            <input type="checkbox" checked={enabled[kind]} onChange={e=>setEnabled({...enabled,[kind]:e.target.checked})}/>{names[kind]}
+          </label>)}
+          {groups.includes('legacy')&&<button className="text-button" onClick={()=>openLegacy('')}>Actividades anteriores <ChevronRight size={16}/></button>}
         </div>
       </section>
       <section className="panel agenda-day">
@@ -156,19 +169,23 @@ export function Calendar({events,save,warning,routines,openRoutines,access,meals
           <span><CalendarPlus size={29}/></span>
           <h3>{google.reading||access.mode==='loading'||accounts.some(a=>a.renewing)?'Buscando eventos…':'Sin actividades'}</h3>
           <button className="text-button" onClick={create}>Crear evento <ChevronRight size={16}/></button>
-        </div>:agenda.map(item=><button key={item.key} data-agenda={item.source} data-cal-color={accountFor(item)?.color} className="agenda-item"
-          aria-label={'Abrir '+item.title} onClick={()=>item.source==='routine'?openRoutines(date):item.source==='food'?openFood(date):edit({item:item.event,editing:true,
+        </div>:agenda.map(item=><button key={item.key} data-agenda={category(item)} data-cal-color={accountFor(item)?.color} className="agenda-item"
+          aria-label={'Abrir '+item.title} onClick={()=>item.source==='routine'?openActivity(item.routine):item.source==='food'?openFood(date):edit({item:item.event,editing:true,
             accountKey:item.source==='google'?item.event.accountKey:preferred?.key})}>
           <span>
             <small>{timeLabel(item,date)}</small>
             <strong>{item.title}</strong>
             {'event' in item&&item.event.location&&<small className="agenda-place"><MapPin size={13}/>{item.event.location}</small>}
-            <small>{accountFor(item)?.email??names[item.source]}{item.source==='food'&&' · '+servingsText(item.meal.servings)}{item.source==='routine'&&' · '+(item.routine.done[date]?.length??0)+' de '+item.routine.steps.length+' pasos'}</small>
+            <small>{accountFor(item)?.email??names[category(item)]}{item.source==='food'&&' · '+servingsText(item.meal.servings)}{item.source==='routine'&&' · '+(item.routine.done[date]?.length??0)+' de '+item.routine.steps.length+(item.routine.kind==='exercise'?' ejercicios':' pasos')}</small>
           </span>
           <ChevronRight size={16}/>
         </button>)}
       </section>
     </div>
+    {legacy!==undefined&&<Suspense fallback={<p role="status">Cargando actividades…</p>}>
+      <PreviousActivities {...{routines,products,today,date}} initial={legacy} close={()=>openLegacy(undefined)}
+        save={saveRoutines} moved={kind=>confirm('Actividad guardada en '+names[kind]+'.')}/>
+    </Suspense>}
     {editing&&<EventEditor initial={editing.item} editing={editing.editing} connected={!!active?.grant} busy={google.saving}
       accounts={accounts.map(({key,email,primary,visible,color,provider,grant})=>({key,email,primary,visible,color,provider,connected:!!grant}))}
       accountKey={active?.key} accountEmail={active?.email} chooseAccount={chooseAccount} addAccount={addAccount}

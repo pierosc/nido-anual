@@ -114,7 +114,7 @@ export async function saveCalendarAlert(token:string,alert:CalendarAlert,signal:
     throw new CalendarError(400,'Revisa la fecha, la hora y la zona horaria del aviso.')
   if(days!==undefined&&(!Array.isArray(days)||!days.length||days.length>7||new Set(days).size!==days.length||
     [...days].some(day=>!Number.isInteger(day)||day<0||day>6)||!days.includes(from.getDay())))
-    throw new CalendarError(400,'Elige los días de la rutina e incluye el día de inicio.')
+    throw new CalendarError(400,'Elige los días del plan e incluye el día de inicio.')
   const body={
     id,summary,visibility:'private',transparency:'transparent',reminders:googleReminders(minutes),
     start:{dateTime:from.toISOString(),timeZone},end:{dateTime:to.toISOString(),timeZone},

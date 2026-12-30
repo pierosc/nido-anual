@@ -37,16 +37,16 @@ function heading(monday:string) {
   return short(monday)+(firstYear===lastYear?'':' '+firstYear)+' – '+short(sunday)+' '+lastYear
 }
 
-type Props={routines:Routine[],date:string,today:string,pick:(date:string)=>void}
+type Props={label:string,routines:Routine[],date:string,today:string,pick:(date:string)=>void}
 
-export function Week({routines,date,today,pick}:Props) {
+export function Week({label,routines,date,today,pick}:Props) {
   const monday=shiftDay(date,-((weekday(date)+6)%7))
-  return <section className="panel routine-week" aria-label="Calendario de rutinas">
+  return <section className="panel routine-week" aria-label={'Semana de '+label.toLowerCase()}>
     <div className="routine-week-heading">
       <h2 aria-live="polite"><CalendarDays size={20}/>{heading(monday)}</h2>
       <button className="btn subtle" onClick={()=>pick(today)}>Hoy</button>
-      <button className="icon-button" aria-label="Semana anterior" onClick={()=>pick(shiftDay(date,-7))}><ChevronLeft size={20}/></button>
-      <button className="icon-button" aria-label="Semana siguiente" onClick={()=>pick(shiftDay(date,7))}><ChevronRight size={20}/></button>
+      <button className="icon-button" aria-label="Semana anterior" disabled={shiftDay(date,-7)<'1000-01-01'} onClick={()=>pick(shiftDay(date,-7))}><ChevronLeft size={20}/></button>
+      <button className="icon-button" aria-label="Semana siguiente" disabled={shiftDay(date,7)>'9998-12-31'} onClick={()=>pick(shiftDay(date,7))}><ChevronRight size={20}/></button>
     </div>
     <div className="routine-days">
       {Array.from({length:7},(_,i)=>{
@@ -54,8 +54,8 @@ export function Week({routines,date,today,pick}:Props) {
         const list=routines.filter(r=>scheduled(r,key))
         const complete=list.length>0&&list.every(r=>r.done[key]?.length===r.steps.length)
         const name=dayNames[weekday(key)]
-        const summary=complete?'Todo completado':list.length===1?'1 rutina':list.length+' rutinas'
-        return <button key={key} aria-pressed={key===date} aria-current={key===today?'date':undefined}
+        const summary=complete?'Todo completado':list.length===1?'1 plan':list.length+' planes'
+        return <button key={key} disabled={key<'1000-01-01'||key>'9998-12-31'} aria-pressed={key===date} aria-current={key===today?'date':undefined}
           aria-label={name+' '+formatDay(key)+', '+summary} onClick={()=>pick(key)}>
           <span>{name.slice(0,3)}</span>
           <b>{Number(key.slice(8))}</b>

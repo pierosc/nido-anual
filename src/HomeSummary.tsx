@@ -15,7 +15,7 @@ import { SavingsSplit } from './SavingsSplit'
 import { Comparison } from './mail/Comparison'
 import { SharedDialog } from './Sharing'
 import type { BudgetState } from './useBook'
-import { dailyPlan } from './routines/model'
+import { dailyPlan, planLabels } from './routines/model'
 import { useToday } from './routines/Week'
 import { useDistribution, type DistributionPlan } from './useDistribution'
 import '../app/home.css'
@@ -23,7 +23,7 @@ import '../app/home.css'
 export type Period={month:number,annual:boolean}
 type Props={
   book:BudgetState, plans:Saved[], signedIn:boolean, period:Period, change:(next:Period)=>void,
-  edit:(month:number)=>void, routines:()=>void, open:(item:Saved)=>void, create:(kind?:Goal)=>void, goals:()=>void, budget:()=>void, guide:()=>void
+  edit:(month:number)=>void, exercise:()=>void, care:()=>void, open:(item:Saved)=>void, create:(kind?:Goal)=>void, goals:()=>void, budget:()=>void, guide:()=>void
 }
 
 function PeriodPicker({book,period,change}:Pick<Props,'book'|'period'|'change'>){
@@ -161,7 +161,7 @@ export function HomeSummary(props:Props){
   const summary=summarize(people)
   const plan=useDistribution(budget,summary,plans)
   const today=useToday()
-  const {count,done}=dailyPlan(book.record.routines??[],today)
+  const routines=book.record.routines??[]
   return <div className="home-summary">
     <div className="home-heading">
       <div className="home-title">
@@ -169,9 +169,14 @@ export function HomeSummary(props:Props){
         <div className="home-subheading">
           {people.length>1&&<span>Todas las personas</span>}
           {hasEntries&&<button className="text-button" onClick={view}>Ver mi presupuesto <ArrowRight size={15}/></button>}
-          {!!book.record.routines?.length&&<button className="text-button" onClick={props.routines}>
-            {count?'Rutinas de hoy · '+done+' de '+count+(count===1?' paso':' pasos'):'Ver mis rutinas'} <ArrowRight size={15}/>
-          </button>}
+          {(['exercise','care'] as const).map(kind=>{
+            const list=routines.filter(r=>r.kind===kind)
+            if(!list.length)return null
+            const {count,done}=dailyPlan(list,today)
+            return <button key={kind} className="text-button" onClick={props[kind]}>
+              {planLabels[kind]}{count?' hoy · '+done+' de '+count:''} <ArrowRight size={15}/>
+            </button>
+          })}
           {!signedIn&&<span>Solo en este navegador</span>}
         </div>
       </div>

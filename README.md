@@ -11,7 +11,7 @@ Nido organiza los ingresos y gastos de una o varias personas por año. Permite d
 - En **Reparto automático → Ajustar** puedes cambiar la distribución para todo el año. Por defecto, el 70 % va a metas, el 20 % al fondo de emergencia y el 10 % al ahorro libre. Primero se reserva una parte proporcional de los meses con saldo positivo para compensar los déficits del mismo año. El resto se distribuye cada mes. Las metas propias y compartidas aceptadas reciben partes iguales, hasta cubrir lo que falta. Si ya no quedan metas, el excedente va al ahorro libre. El reparto usa cotizaciones de referencia para las metas en otra moneda. Si falta una cotización, se avisa y puedes reintentar.
 - Mientras completas el presupuesto guiado, **Ajustar** muestra el efecto de los porcentajes y el paso de resumen incluye el plan anual por meta. Los cambios se guardan al pulsar **Guardar presupuesto**. El reparto es una proyección que no ejecuta transferencias ni cambia los ahorros o aportes de las simulaciones.
 - En **Apariencia** elige **Sistema**, **Claro** u **Oscuro** desde la portada o la barra superior. La preferencia se aplica a este navegador y, en modo Sistema, sigue los cambios del dispositivo.
-- Usa **Notificaciones** en la barra superior para elegir el aviso de las citas nuevas. La campana en **Mis rutinas** y **Pagos programados** permite reservar avisos en el celular mediante Google Calendar.
+- Usa **Notificaciones** en la barra superior para elegir el aviso de las citas nuevas. Usa la campana de cada plan en **Ejercicios**, **Cuidado corporal** o **Pagos programados** para activar avisos en el celular mediante Google Calendar.
 - **Crear presupuesto** abre un formulario con cinco pasos. Indica tus sueldos fijos, estima tus gastos del día a día, revisa los pagos fijos y anota los pagos con fecha. La boleta y **Tu mes** muestran el mismo mes. Selecciona otro para comparar los ingresos, los gastos y el saldo. El resumen muestra los doce meses y permite registrar el ahorro previo por separado. Al pulsar **Guardar presupuesto** se guardan todos los datos de la persona seleccionada en una sola operación. Si ya tienes datos, abre **Presupuesto guiado** para retomarlos. Puedes seguir usando el registro manual.
 - En **Ingresos** abre una tarjeta por trabajo con **Agregar sueldo**. Cada una tiene su nombre, moneda, importe bruto o neto y, cuando corresponde, su propia planilla. Pulsa **Utilidades**, **Bono**, **Comisión**, **Pago extra** u **Otro**. Indica el mes y el importe en la moneda del presupuesto. Con un sueldo bruto fijo puedes elegir **Bruto** o **Neto** en cada extra. **Pago extra** permite copiar el sueldo bruto o el neto de enero como referencia editable. Las gratificaciones configuradas en planilla ya están incluidas.
 - En **Movimientos** revisa, busca y edita los ingresos y gastos por persona, mes y tipo. En un ingreso puntual puedes seleccionar el trabajo asociado. Los ingresos antiguos sin un trabajo asignado se conservan. Para cobros variables usa **Ingreso freelance** al conocer el monto neto. Solo se contará en el mes elegido. Si eliminas un trabajo desde Movimientos, sus pagos puntuales quedan sin asociar. Al quitar la tarjeta en la guía se pide confirmación para retirar el trabajo junto con sus pagos.
@@ -35,15 +35,25 @@ Nido organiza los ingresos y gastos de una o varias personas por año. Permite d
 - Para tasas de ahorro y de aumento de precios se usan tasas efectivas anuales convertidas a mensuales. Los aportes se suman a fin de mes. El crédito se estima con el precio del mes de compra, descontando la inicial. Los gastos se suman al ahorro necesario y se pagan por separado.
 - El simulador usa cuotas mensuales vencidas, TEA fija y doce períodos iguales al año. Parte de un ejemplo editable del 8% a 20 años. Los seguros y cargos se modelan como importes mensuales constantes. La última cuota puede variar por redondeo. El cronograma se puede descargar en CSV. Consulta las [fórmulas de Banco Pichincha](https://www.pichincha.pe/sites/default/files/2026-03/Formulas-y-ejemplos-hipotecario-mi-vivienda%20v18.03.26.pdf#page=2) y la [guía de la SBS](https://www.sbs.gob.pe/usuarios/aprende-con-la-sbs/aprende-sobre-creditos). El resultado es una estimación y no representa una oferta bancaria.
 
-## Rutinas
+## Ejercicios
 
-Desde la portada o el menú lateral abre **Rutinas**. Pulsa **Nueva rutina** o elige una plantilla de ejercicio, cuidado facial o lectura. Cada rutina tiene un nombre, un ícono, una fecha de inicio, los días de la semana y una lista de pasos que puedes reordenar. La hora es opcional y sirve para ordenar la agenda, sin enviar notificaciones.
+- En **Agenda**, elige la fecha y pulsa **Nuevo entrenamiento**. También puedes adaptar una de las seis propuestas de **Plantillas**. Define los días, la hora y los ejercicios. Cada ejercicio admite series, repeticiones, peso en kg, minutos, descanso en segundos y una nota.
+- Marca los ejercicios que terminaste o usa **Series** para anotar los resultados reales. Puedes repetir una serie, modificar cada fila y guardar avances parciales. El temporizador permite pausar, cambiar la duración y reiniciar el descanso mientras tienes la sesión abierta.
+- En **Progreso**, filtra por ejercicio y revisa el historial por fecha. El gráfico muestra siete días y permite comparar ejercicios completados, series, repeticiones, peso máximo o tiempo. Una marca rápida conserva su valor de completado sin inventar medidas.
 
-Elige un día del calendario para marcar o desmarcar cada paso. Usa las flechas para cambiar de semana y **Hoy** para volver a la fecha local. Los días futuros permiten consultar los pasos. En Inicio puedes abrir tus rutinas y consultar el avance de hoy.
+## Cuidado corporal
 
-En **Mis rutinas** pulsa un nombre para ir a la próxima fecha programada o el lápiz para editar o eliminar la rutina. Los cambios se aplican a toda la serie. Renombrar o mover un paso conserva sus marcas y eliminarlo las borra. Puedes guardar hasta 100 rutinas con 30 pasos por rutina, dentro del espacio disponible.
+- En **Productos** registra la zona, marca y cantidad restante. Actualiza el porcentaje a mano. El filtro **Por reponer** incluye los productos al 20 % o menos. **Vencimientos** incluye los vencidos y los que vencen en los próximos 30 días. Si indicas el vencimiento y el plazo tras la apertura, se usa la fecha más cercana.
+- En **Agenda**, pulsa **Nuevo cuidado** o elige una de las siete propuestas de **Plantillas**. Personaliza los pasos, vincula tus productos y programa días y hora. Eliminar un producto quita su vínculo sin borrar el paso ni sus marcas.
+- En **Diario**, elige cómo te sentiste, registra sensaciones o escribe una nota. Pulsa **Guardar entrada** y usa el buscador del historial para volver a lo que anotaste.
 
-Las rutinas y su progreso son independientes del año del presupuesto. En modo invitado se guardan en este navegador. Con la sesión iniciada se sincronizan con la cuenta y se mantienen privadas al compartir una meta.
+### Tus planes y actividades anteriores
+
+En ambos módulos, elige el día para ver tus planes y marcar los pasos. Las fechas futuras son de consulta. Pulsa el nombre de un plan para ir a su próxima fecha, el lápiz para editarlo o el botón de copia para duplicarlo sin el historial. Renombrar o mover un paso conserva sus registros. Eliminar el paso los borra en todas las fechas. Puedes guardar hasta 100 planes y actividades en total con 30 pasos por plan, dentro del espacio disponible.
+
+Los antiguos planes de ejercicio y cuidado aparecen en su módulo con su historial y sus identificadores de aviso. Las demás categorías siguen en **Calendario → Actividades anteriores**. Abre una y elige **Editar actividad → Sección** para pasarla a Ejercicios o Cuidado corporal si corresponde.
+
+Estos datos son privados e independientes del año del presupuesto. Como invitado se guardan en tu navegador. Con la sesión iniciada se sincronizan con tu cuenta y se mantienen privados al compartir una meta.
 
 ## Alimentación
 
@@ -60,17 +70,17 @@ Abre **Notas → Nueva nota** y escribe un título o un texto. Puedes elegir un 
 
 ## Calendario
 
-Selecciona una fecha y pulsa **Nuevo evento**. Puedes reservar horas, marcar **Todo el día** o abarcar varias fechas. La agenda incluye las rutinas de ese día. Pulsa una para ver sus pasos o desactiva **Rutinas** para ocultarlas. Las notas y los eventos guardados en **Nido** son privados e independientes del presupuesto. Como invitado quedan en el navegador y con sesión se guardan en tu cuenta.
+Selecciona una fecha y pulsa **Nuevo evento**. Puedes reservar horas, marcar **Todo el día** o abarcar varias fechas. La agenda incluye los entrenamientos, cuidados y comidas de ese día. Pulsa un plan para abrir su sección o usa las casillas bajo el mes para ocultar cada categoría por separado. Las notas y los eventos guardados en **Nido** son privados e independientes del presupuesto. Como invitado quedan en el navegador y con sesión se guardan en tu cuenta.
 
 ### Notificaciones en el celular
 
 En el celular abre Google Calendar con la misma cuenta que usarás en Nido. Activa la sincronización y permite notificaciones en [Android](https://support.google.com/calendar/answer/37242?hl=es&co=GENIE.Platform%3DAndroid) o [iPhone](https://support.google.com/calendar/answer/37242?hl=es&co=GENIE.Platform%3DiOS). Una vez guardado el evento, Google gestiona el aviso aunque Nido esté cerrado.
 
 - **Citas de Google**. En **Notificaciones**, elige el valor inicial para citas nuevas en este navegador. Puedes cambiarlo en el editor de cada cita. Las citas anteriores mantienen sus avisos hasta que decidas modificarlos. Si hay varios avisos o incluyen un correo, el editor pide confirmación antes de sustituirlos. Los eventos guardados únicamente en Nido quedan fuera de Google.
-- **Rutinas**. Toca la campana en **Rutinas → Mis rutinas**. Elige la hora, la anticipación y el correo y pulsa **Activar aviso**. La serie semanal comienza en la primera fecha cuyo aviso todavía se puede recibir. Usa los días de la rutina y la zona horaria del dispositivo.
+- En **Ejercicios** o **Cuidado corporal** toca la campana junto al plan de tu agenda. Elige la hora, la anticipación y el correo y pulsa **Activar aviso**. La serie semanal comienza en la primera fecha cuyo aviso todavía se puede recibir. Usa los días del plan y la zona horaria del dispositivo.
 - **Pagos**. Pulsa la campana en **Inicio → Pagos programados** o en el calendario del presupuesto y configura el aviso para esa fecha. Si prefieres preparar el evento manualmente en Google Calendar, elige la opción al final del formulario y añade la notificación allí.
 
-Los avisos de rutinas y pagos crean eventos privados de 15 minutos, sin invitados y sin bloquear la agenda. Por defecto llevan un título genérico. Incluir el nombre es opcional. El importe y los pasos se quedan en Nido. Las copias se administran en Google Calendar y son independientes de los cambios o eliminaciones posteriores en Nido.
+Los avisos de planes y pagos crean eventos privados de 15 minutos, sin invitados y sin bloquear la agenda. Por defecto llevan un título genérico. Incluir el nombre es opcional. El importe y los pasos se quedan en Nido. Las copias se administran en Google Calendar y son independientes de los cambios o eliminaciones posteriores en Nido.
 
 ### Google Calendar
 
@@ -83,7 +93,7 @@ Los avisos de rutinas y pagos crean eventos privados de 15 minutos, sin invitado
 
 **Acceso temporal.** Como invitado o con la casilla desmarcada, vuelve a conectar al recargar, cerrar la página o vencer el permiso. Con sesión iniciada puedes pedir que el navegador recuerde solo la dirección de un correo adicional.
 
-Los eventos consultados en Google quedan en la memoria de la pestaña. Las notas, las rutinas sin aviso y los eventos que mantengas solo en Nido quedan fuera de Google. Si abres una copia de un evento local en Google Calendar mediante un enlace, la copia se guarda por separado. Puedes [revocar el permiso en Google](https://myaccount.google.com/connections) y consultar la [política de privacidad](https://pierosc.github.io/nido-anual/privacidad.html).
+Los eventos consultados en Google quedan en la memoria de la pestaña. Las notas, los planes sin aviso y los eventos que mantengas solo en Nido quedan fuera de Google. Si abres una copia de un evento local en Google Calendar mediante un enlace, la copia se guarda por separado. Puedes [revocar el permiso en Google](https://myaccount.google.com/connections) y consultar la [política de privacidad](https://pierosc.github.io/nido-anual/privacidad.html).
 
 ### Configuración de Google Calendar para el despliegue
 
