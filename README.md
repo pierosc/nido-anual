@@ -44,6 +44,28 @@ En **Mis rutinas** pulsa un nombre para ir a la próxima fecha programada o el l
 
 Las rutinas y su progreso son independientes del año del presupuesto. En modo invitado se guardan en este navegador. Con la sesión iniciada se sincronizan con la cuenta y se mantienen privadas al compartir una meta.
 
+## Notas
+
+Abre **Notas → Nueva nota** y escribe un título o un texto. Puedes elegir un color y fijar las notas que quieras ver primero. El buscador encuentra palabras en el título y el contenido aunque omitas las tildes. Abre una nota para modificarla o confirma su eliminación con la papelera.
+
+## Calendario
+
+Selecciona una fecha y pulsa **Nuevo evento**. Puedes reservar horas, marcar **Todo el día** o abarcar varias fechas. La agenda incluye las rutinas de ese día. Pulsa una para ver sus pasos o desactiva **Rutinas** para ocultarlas. Las notas y los eventos guardados en **Nido** son privados e independientes del presupuesto. Como invitado quedan en el navegador y con sesión se guardan en tu cuenta.
+
+### Google Calendar
+
+1. En **Calendario → Conectar Google Calendar → Continuar con Google**, selecciona la cuenta de Google y autoriza el acceso a sus eventos. Este permiso es independiente del inicio de sesión de Nido y del lector de correo.
+2. Al crear un evento, elige **Google Calendar** para guardarlo en el calendario principal de esa cuenta. Puedes modificar o eliminar eventos propios sencillos. Para gestionar invitaciones, series recurrentes o eventos especiales, ábrelos en Google Calendar.
+3. Nido consulta las fechas visibles al cambiar de mes, volver a la pestaña y cada minuto mientras el calendario está abierto y visible. También puedes pulsar **Sincronizar Google Calendar**. Si otro dispositivo modificó el evento durante una edición, vuelve a abrirlo para revisar la nueva versión.
+
+Las notas, las rutinas y los eventos de Nido quedan fuera de Google. Si abres una copia de un evento local en Google Calendar sin conectar la cuenta, la copia se guarda por separado. Nido mantiene el permiso temporal y los eventos consultados en memoria. Al recargar, cerrar la página o vencer el permiso, vuelve a conectar. Puedes [revocar el permiso en Google](https://myaccount.google.com/connections).
+
+### Configuración de Google Calendar para el despliegue
+
+Habilita la [API de Google Calendar](https://developers.google.com/workspace/calendar/api/quickstart/js) y configura un cliente OAuth web en Google Auth Platform. Registra el origen JavaScript del sitio sin ruta (para GitHub Pages, `https://pierosc.github.io`). Declara el [permiso de eventos de calendarios propios](https://developers.google.com/workspace/calendar/api/auth) `https://www.googleapis.com/auth/calendar.events.owned`. En modo de prueba añade las cuentas permitidas en **Público → Usuarios de prueba**.
+
+Define `VITE_CALENDAR_CLIENT_ID` con el identificador público del cliente antes de compilar. El [flujo de autorización de Google Identity Services](https://developers.google.com/identity/oauth2/web/guides/use-token-model) se ejecuta en el navegador. Nunca incluyas secretos del cliente en Vite ni en el repositorio.
+
 ## Lista de deseos
 
 En **Deseos** guarda productos que comprarías más adelante. Crea grupos y edita sus nombres e íconos con el lápiz. Al agregar un deseo o pegar una foto, se selecciona el grupo abierto. En «Todos los grupos» se sugiere el del último producto añadido. Puedes cambiarlo antes de guardar y añadir el precio, la moneda, un enlace y notas. Marca de una a tres estrellas en el formulario o al pie del producto. Los pendientes con más estrellas se muestran primero. Si vuelves a tocar la misma estrella, quitas la prioridad.

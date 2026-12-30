@@ -11,7 +11,7 @@ import { RoutineArt } from './RoutineArt'
 import { formatDay, useToday, Week } from './Week'
 import '../../app/routines.css'
 
-type Props={book:BudgetState,plans:Saved[],signedIn:boolean}
+type Props={book:BudgetState,plans:Saved[],signedIn:boolean,initialDate?:string}
 
 function Templates({choose}:{choose:(t:Template)=>void}) {
   return <div className="routine-templates">
@@ -98,9 +98,9 @@ function Agenda({routines,date,today,edit,toggle,pick}:{
   </div>
 }
 
-export function Routines({book,plans,signedIn}:Props) {
+export function Routines({book,plans,signedIn,initialDate}:Props) {
   const today=useToday()
-  const [selected,select]=useState('')
+  const [selected,select]=useState(initialDate===today?'':initialDate??'')
   const [editor,open]=useState<Routine|'templates'|null>(null)
   const [error,fail]=useState('')
   const routines=book.record.routines??[]

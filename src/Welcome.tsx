@@ -1,17 +1,17 @@
 import { Gallery } from './Gallery'
-import {ChartColumn,Target,ArrowRight,CircleHelp,Heart,CalendarCheck} from 'lucide-react'
+import {ChartColumn,Target,ArrowRight,CircleHelp,Heart,CalendarCheck,CalendarDays,StickyNote} from 'lucide-react'
 import { AccountMenu } from './Account'
 
-type Props={help:()=>void, budget:()=>void, create:()=>void, wishes:()=>void, routines:()=>void}
+type Props={help:()=>void, budget:()=>void, create:()=>void, wishes:()=>void, routines:()=>void, notes:()=>void, calendar:()=>void}
 
-export function Welcome({help,budget,create,wishes,routines}:Props){
+export function Welcome({help,budget,create,wishes,routines,notes,calendar}:Props){
   return <div className="welcome public-welcome">
     <section className="cover">
       <Gallery/>
       <div className="cover-copy">
         <div className="brand"><img src="./favicon.svg" width="36" height="36" alt=""/>Nido</div>
         <h1>Tu dinero en orden.<br/><em>Tus metas más cerca.</em></h1>
-        <p>Organiza tus ingresos y gastos del año. Calcula cuánto puedes ahorrar y cuándo llegarás a cada meta, por tu cuenta o en grupo.</p>
+        <p>Organiza tus ingresos, gastos y metas de ahorro. Planifica tus días con rutinas, notas y eventos en tu calendario.</p>
         <div className="cover-links">
           <AccountMenu/><button className="btn outline" onClick={help}><CircleHelp size={18}/>Cómo funciona</button>
         </div>
@@ -19,7 +19,7 @@ export function Welcome({help,budget,create,wishes,routines}:Props){
     </section>
     <section className="local-start">
       <h2>Prueba Nido sin cuenta</h2>
-      <p>Lo que guardes aquí solo estará disponible en este navegador.</p>
+      <p>Como invitado, tus datos de Nido se guardan en este navegador.</p>
       <div>
         <button aria-label="Crear presupuesto" onClick={budget}>
           <span className="shortcut-badge"><ChartColumn size={25}/></span>
@@ -39,6 +39,16 @@ export function Welcome({help,budget,create,wishes,routines}:Props){
         <button aria-label="Rutinas" onClick={routines}>
           <span className="shortcut-badge"><CalendarCheck size={24}/></span>
           <span><strong>Rutinas</strong>Planifica tu semana paso a paso.</span>
+          <ArrowRight size={19}/>
+        </button>
+        <button aria-label="Notas" onClick={notes}>
+          <span className="shortcut-badge"><StickyNote size={24}/></span>
+          <span><strong>Notas</strong>Guarda ideas y apuntes importantes.</span>
+          <ArrowRight size={19}/>
+        </button>
+        <button aria-label="Calendario" onClick={calendar}>
+          <span className="shortcut-badge"><CalendarDays size={24}/></span>
+          <span><strong>Calendario</strong>Organiza tus eventos y rutinas.</span>
           <ArrowRight size={19}/>
         </button>
       </div>

@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { CalendarCheck, ChartColumn, CircleHelp, Heart, House, Menu, PanelLeftClose, PanelLeftOpen, ReceiptText, Target, X } from 'lucide-react'
+import { CalendarCheck, CalendarDays, ChartColumn, CircleHelp, Heart, House, Menu, PanelLeftClose, PanelLeftOpen, ReceiptText, StickyNote, Target, X } from 'lucide-react'
 import { AccountMenu } from './Account'
 import '../app/sidebar.css'
 
@@ -10,6 +10,8 @@ const sections = [
   ['goals', 'Metas de ahorro', Target],
   ['wishes', 'Deseos', Heart],
   ['routines', 'Rutinas', CalendarCheck],
+  ['notes', 'Notas', StickyNote],
+  ['calendar', 'Calendario', CalendarDays],
 ] as const
 export type Section = typeof sections[number][0]
 type Props = {

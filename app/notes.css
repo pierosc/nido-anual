@@ -1,0 +1,115 @@
+[data-note="white"] {--paper:#fff;--edge:#dce3ed;--swatch:#fff}
+[data-note="yellow"] {--paper:#fff8dc;--edge:#f2df9f;--swatch:#ffe89c}
+[data-note="mint"] {--paper:#e3f8ef;--edge:#b8e7d5;--swatch:#a9ecd7}
+[data-note="sky"] {--paper:#e7f3ff;--edge:#c3dff9;--swatch:#b6dbff}
+[data-note="lavender"] {--paper:#f1ebff;--edge:#dbcef9;--swatch:#d9c9ff}
+[data-note="rose"] {--paper:#ffedf3;--edge:#f3ccdb;--swatch:#ffc6d9}
+
+.notes {padding-bottom:48px}
+.notes .intro {margin:32px 0 24px}
+.notes h1 {font-size:clamp(1.9rem,3vw,2.27rem)}
+.notes .intro p {font-size:.99rem}
+.notes .notice {margin:0 0 16px}
+.notes-search.control {border-color:var(--line);border-radius:13px;color:var(--muted);padding:0 10px 0 16px;height:50px}
+.notes-search.control:focus-within {border-color:#6993ff}
+.notes-search input {height:100%}
+.notes-section {margin-top:26px}
+.notes-section h2 {font-size:1.14rem;gap:9px;margin-bottom:14px}
+.notes-section h2 span {font:700 .85rem 'DM Sans Variable',sans-serif;color:var(--deep);background:var(--pale);border-radius:8px;padding:3px 7px}
+.notes-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr));gap:17px}
+.note-card {
+  display:flex;flex-direction:column;position:relative;min-width:0;min-height:186px;
+  background:var(--paper);border:1px solid var(--edge);border-radius:17px;
+  box-shadow:0 3px 9px #1c335007,0 1px 2px #1c335003;transition:box-shadow .16s,transform .16s
+}
+.note-card:has(.note-open:hover) {transform:translateY(-2px);box-shadow:0 6px 16px #25478512}
+.note-card .icon-button {color:#52617a}
+.note-card .icon-button:hover {background:#ffffffa8;color:var(--deep)}
+.note-card .note-pin {position:absolute;right:12px;top:12px}
+.note-pin[aria-pressed=true] {color:var(--deep)}
+.note-open {
+  flex:1 0 auto;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;
+  padding:19px 21px 12px;text-align:left;overflow-wrap:anywhere;
+  border-radius:17px;font-size:.96rem;font-weight:450;line-height:1.53;color:var(--base)
+}
+.note-open::after {content:'';position:absolute;inset:0;border-radius:17px}
+.note-open:hover {color:var(--base)}
+.note-open strong,.note-open span {display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.note-open strong {
+  color:var(--ink);font:760 1.09rem/1.38 var(--title);letter-spacing:-.35px;
+  margin-right:30px;-webkit-line-clamp:2
+}
+.note-open span {white-space:pre-wrap;-webkit-line-clamp:5}
+.note-open span:only-child {margin-right:30px;-webkit-line-clamp:6}
+.note-open strong+span {margin-top:9px}
+.note-foot {display:flex;align-items:center;gap:7px;padding:0 12px 10px 21px;color:#53627c;font-size:.8rem}
+.note-foot .icon-button {position:relative;margin-left:auto}
+.note-foot .icon-button:hover {color:#bc3548}
+
+.notes .notes-empty {
+  display:grid;justify-items:center;gap:10px;padding:clamp(35px,6vw,78px) 22px;text-align:center;
+  background:radial-gradient(ellipse at 50% 24%,#f4f7ff,transparent 60%),white
+}
+.notes-empty[role=status] {margin-top:20px}
+.notes-empty>svg {color:var(--blue);margin-bottom:5px}
+.notes-empty h2 {font-size:clamp(1.26rem,2vw,1.55rem);letter-spacing:-.7px}
+.notes-empty p {max-width:380px;color:var(--muted);font-size:.97rem;line-height:1.52}
+.notes-empty button {margin-top:10px}
+.notes-art {position:relative;width:162px;height:105px;margin-bottom:9px}
+.notes-art::before,.notes-art::after,.notes-art span {
+  content:'';position:absolute;width:76px;height:83px;border-radius:12px;box-shadow:0 4px 10px #263b7b14
+}
+.notes-art::before {background:#bcf1e5;left:20px;top:12px;transform:rotate(-15deg)}
+.notes-art::after {background:#e0d6ff;right:20px;top:9px;transform:rotate(14deg)}
+.notes-art span {
+  z-index:1;top:10px;left:43px;transform:rotate(-4deg);color:var(--blue);
+  background:linear-gradient(135deg,transparent 86%,#ecc261 86% 93%,transparent 93%),#ffedb5
+}
+.notes-art span::after {
+  content:'';display:block;width:48px;height:4px;background:#d0923b;border-radius:3px;margin:4px auto;
+  box-shadow:0 12px #e9b85c,0 24px #e9b85c
+}
+.notes-art span svg {transform:translateY(-5px)}
+.notes-art>svg {position:absolute;z-index:1;color:#547cef}
+.notes-art>svg:first-of-type {right:24px;bottom:12px;fill:#c4d9ff;transform:rotate(-8deg)}
+.notes-art>svg:last-child {left:0;top:0}
+
+dialog:has(.note-editor) {width:min(565px,94%);max-height:92dvh}
+.note-editor {display:grid;grid-template-columns:minmax(0,1fr);gap:17px}
+.note-editor .control {display:block;background:var(--paper);border-color:var(--edge)}
+.note-editor .control:focus {border-color:#6993ff}
+.note-editor textarea.control {margin-top:8px;line-height:1.55;font-weight:450;min-height:115px;max-height:42dvh}
+.note-editor .control::placeholder {color:#697891}
+.note-length {margin-top:-10px;text-align:right;color:var(--muted)}
+.note-options,.note-colors {display:flex;align-items:center}
+.note-options {justify-content:space-between;gap:12px;flex-wrap:wrap}
+.note-colors {gap:9px}
+.note-colors button {background:var(--swatch);border:1px solid #14244122;border-radius:50%;width:31px;height:31px;color:var(--ink)}
+.note-colors button:hover {border-color:var(--blue)}
+.note-colors button[aria-pressed=true] {box-shadow:0 0 0 2px white,0 0 0 4px var(--blue)}
+.note-editor .note-pin {border-radius:9px;min-height:37px;font-size:.89rem;padding:0 11px;color:var(--base)}
+.note-editor .note-pin:is(:hover,[aria-pressed=true]) {color:var(--deep);background:var(--pale)}
+.note-editor .actions {margin:0;padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:840px){
+  .notes .intro {margin-top:22px;flex-direction:row;align-items:center}
+  .notes-grid {gap:13px}
+}
+@media(max-width:610px){
+  .notes .intro {margin:20px 0 16px;display:grid;grid-template-columns:1fr auto;gap:6px}
+  .notes .intro>div {display:contents}
+  .notes .intro p {grid-area:2/1/3/-1;font-size:.92rem;margin:0}
+  .notes h1 {font-size:1.78rem}
+  .notes-section {margin-top:20px}
+  .notes-search.control {height:45px}
+  .note-card {min-height:145px}
+  .note-card .icon-button {height:36px;width:36px}
+  .note-open {padding:18px 17px 12px}
+  .note-foot {padding:0 10px 8px 17px}
+  .note-colors {gap:8px}
+  .note-colors button {width:30px;height:30px}
+  .note-editor .actions {gap:4px}
+}
+@media(max-width:380px){
+  .note-editor .actions .btn {font-size:.83rem;padding:0 10px}
+  .note-editor .actions svg {display:none}
+}

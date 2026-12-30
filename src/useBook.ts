@@ -1,19 +1,21 @@
 import {useState} from 'react'
 import {copyYear,summarize,type Budget} from './budget'
 import {example,type Draft} from './model'
+import {readNotes,type Note} from './notes/model'
+import {readEvents,type CalendarEvent} from './calendar/model'
 import {readRoutines,type Routine} from './routines/model'
 import type {Wishes} from './wishes/list'
 
 const storage='nido.annual.v1'
 const currentYear=new Date().getFullYear()
-export type Book={year:number;years:Record<string,Budget>;wishes?:Wishes;routines?:Routine[]}
+export type Book={year:number;years:Record<string,Budget>;wishes?:Wishes;routines?:Routine[];notes?:Note[];events?:CalendarEvent[]}
 const blank=(year:number,currency:string):Budget=>({year,currency,people:[{id:'tu',name:'Tú',entries:[],saved:0}]})
 function initial():Book{
   try {
     const saved=JSON.parse(localStorage.getItem(storage)||'null')
     if(saved?.years?.[saved.year]?.people?.length ||
       (Number.isInteger(saved?.year)&&saved.years&&Object.keys(saved.years).length===0&&
-        (saved.wishes||Array.isArray(saved.routines)))) return saved
+        (saved.wishes||Array.isArray(saved.routines)||Array.isArray(saved.notes)||Array.isArray(saved.events)))) return saved
   }catch{ /* el navegador puede bloquear datos locales */ }
   return {year:currentYear,years:{}}
 }
@@ -37,7 +39,12 @@ export function budgetGoal(b:Budget, selected:string, plan:Draft=example):Draft 
 export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Book)=>void){
   const [book,setBook]=useState<Book>(()=>{
     const saved:Book=cloud?source??{year:currentYear,years:{}}:initial()
-    return saved.routines===undefined?saved:{...saved,routines:readRoutines(saved.routines)}
+    return {
+      ...saved,
+      ...(saved.routines!==undefined&&{routines:readRoutines(saved.routines)}),
+      ...(saved.notes!==undefined&&{notes:readNotes(saved.notes)}),
+      ...(saved.events!==undefined&&{events:readEvents(saved.events)})
+    }
   })
   const [selected,select]=useState('')
   const [warning,warn]=useState(false)
@@ -63,7 +70,9 @@ export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Boo
   }
   const saveWishes=(wishes:Wishes)=>persist({...book,wishes})
   const saveRoutines=(routines:Routine[])=>persist({...book,routines})
-  return {budget,record:book,years:book.years,group,selected,select,commit,yearStart,clear,warning,saveWishes,saveRoutines}
+  const saveNotes=(notes:Note[])=>persist({...book,notes})
+  const saveEvents=(events:CalendarEvent[])=>persist({...book,events})
+  return {budget,record:book,saveNotes,saveEvents,years:book.years,group,selected,select,commit,yearStart,clear,warning,saveWishes,saveRoutines}
 }
 export type BudgetState=ReturnType<typeof useBook>
 

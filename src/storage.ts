@@ -8,8 +8,12 @@ export function storedWishes(list:Wishes){
 }
 
 export function canSaveRoutines(book:Book,plans:unknown[],routines:Routine[]) {
+  return canSaveSection(book,plans,'routines',routines)
+}
+
+export function canSaveSection<K extends 'routines'|'events'|'notes'>(book:Book,plans:unknown[],key:K,items:NonNullable<Book[K]>) {
   const wishes=book.wishes&&storedWishes(book.wishes)
-  return fitsBook({...book,wishes,routines},plans,routines,book.routines)
+  return fitsBook({...book,wishes,[key]:items},plans,items,book[key])
 }
 
 // La API permite 1 MiB. Dejamos margen para otros cambios del presupuesto

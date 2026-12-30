@@ -14,7 +14,7 @@ export function clientId(provider:Provider){
   return ids[provider]||''
 }
 
-type Grant={token:string,expires:number}
+export type Grant={token:string,expires:number}
 export type MailClient={authorize:()=>Promise<Grant>,close:()=>void}
 
 type GoogleResult={access_token?:string,expires_in:number,scope:string,error?:string}
@@ -28,8 +28,9 @@ function googleAccounts(){
   return (window as Window&{google?:{accounts?:{oauth2?:GoogleAccounts}}}).google?.accounts?.oauth2
 }
 
-async function googleClient(id:string):Promise<MailClient>{
-  const scope='https://www.googleapis.com/auth/gmail.readonly'
+export async function googleClient(id:string,service:'gmail'|'calendar'):Promise<MailClient>{
+  if(!validClient('gmail',id))throw Error('Identificador de aplicación no válido.')
+  const scope='https://www.googleapis.com/auth/'+(service==='calendar'?'calendar.events.owned':'gmail.readonly')
   if(!googleAccounts())await new Promise<void>((ok,fail)=>{
     const script=document.createElement('script')
     const timer=window.setTimeout(()=>{script.remove();fail()},15000)
@@ -40,14 +41,14 @@ async function googleClient(id:string):Promise<MailClient>{
     document.head.appendChild(script)
   })
   const google=googleAccounts()
-  if(!google)throw Error('No se cargó el acceso a Gmail.')
+  if(!google)throw Error('No se cargó el acceso a Google.')
   return {
     authorize:()=>new Promise<Grant>((resolve,reject)=>{
       const client=google.initTokenClient({
         client_id:id,scope,include_granted_scopes:false,prompt:'select_account',
         callback:result=>{
           if(result.error||!result.access_token||!result.scope?.split(' ').includes(scope)||!(result.expires_in>0)){
-            reject(new Error('No se concedió lectura de Gmail.'))
+            reject(new Error('Google no concedió el permiso solicitado.'))
             return
           }
           resolve({token:result.access_token,expires:Date.now()+result.expires_in*1000})
@@ -62,7 +63,7 @@ async function googleClient(id:string):Promise<MailClient>{
 
 export async function prepare(provider:Provider,id:string):Promise<MailClient>{
   if(!validClient(provider,id))throw Error('Identificador de aplicación no válido.')
-  if(provider==='gmail')return googleClient(id)
+  if(provider==='gmail')return googleClient(id,'gmail')
   const {PublicClientApplication}=await import('@azure/msal-browser')
   const app=new PublicClientApplication({
     auth:{clientId:id,authority:'https://login.microsoftonline.com/common',redirectUri:callback},

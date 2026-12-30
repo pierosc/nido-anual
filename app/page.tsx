@@ -13,6 +13,10 @@ import { readWishes } from '../src/wishes/list'
 import { HomeSummary, type Period } from '../src/HomeSummary'
 import { Sidebar, type Section } from '../src/Sidebar'
 import { Routines } from '../src/routines/Routines'
+import { Notes } from '../src/notes/Notes'
+import { Calendar } from '../src/calendar/Calendar'
+import { useCalendarAccess } from '../src/calendar/Access'
+import { canSaveSection } from '../src/storage'
 import { Welcome } from '../src/Welcome'
 import { useBook, budgetGoal } from '../src/useBook'
 import { convertBudget } from '../src/budget'
@@ -27,7 +31,7 @@ import './welcome.css'
 const storageKey='nido.savings.v1'
 type Modal = 'help'|'remove'|'sync'|'leave'|'unshare'|null
 type Page = Section|'editor'|'guide'
-type Destination = {page:'home'|'goals'|'budget'|'wishes'|'routines',manual?:boolean}|{page:'movements',month?:number}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
+type Destination = {page:Exclude<Section,'movements'|'routines'>,manual?:boolean}|{page:'routines',date?:string}|{page:'movements',month?:number}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
 
 function readGoals():Saved[] {
   try{
@@ -46,6 +50,8 @@ function Workspace(){
   const [afterUnshare,continueSave]=useState<{to:Destination,invite:boolean}>()
   const where=account.signedIn?'tu cuenta':'este navegador'
   const [screen,view]=useState<Page>('home')
+  const calendarAccess=useCalendarAccess()
+  const [routineDate,setRoutineDate]=useState<string>()
   // Esta copia solo vive en la pestaña y pertenece a la sesión actual.
   const [trash,setTrash]=useState<TrashEntry[]>([])
   const [wishGroup,setWishGroup]=useState('')
@@ -107,6 +113,7 @@ function Workspace(){
     report('')
     rateFail(false)
     markDirty(false)
+    setRoutineDate(to.page==='routines'?to.date:undefined)
     focusLedger(to.page==='movements'?to.month:undefined)
     if(to.page==='editor'){
       const initial={...empty(book.budget.currency),kind:to.kind||'Casa' as Goal}
@@ -206,21 +213,34 @@ function Workspace(){
     report('Aportes calculados con el saldo mensual medio de '+book.budget.year+'.')
   }
   const welcome=screen==='home'&&!account.signedIn&&!existing&&!plans.length&&Object.keys(book.years).length<=1
-    &&!book.record.routines?.length
+    &&!book.record.routines?.length&&!book.record.notes?.length&&!book.record.events?.length&&!calendarAccess.grant
   const section=screen==='editor'?'goals':screen==='guide'?'budget':screen
   const currencyControl=<Choice label="Moneda" className="currency" options={currencyOptions.map(c=>[c,c+' · '+(c==='CLF'?'Unidad de fomento':new Intl.DisplayNames(['es'],{type:'currency'}).of(c))])}
     value={cur} onSelect={next=>changeCurrency(next)}><Globe2 size={20}/><span>Moneda</span>{cur}</Choice>
   return <>
     <div className={welcome?undefined:'workspace'}>
       {!welcome&&<Sidebar active={section} visit={page=>visit({page})} busy={converting}
-        currency={screen!=='routines'&&currencyControl} help={()=>show('help')}
+        currency={screen!=='routines'&&screen!=='notes'&&screen!=='calendar'&&currencyControl} help={()=>show('help')}
         pending={network.incoming.some(i=>i.status==='pending')}/>}
       <main className="wrap" inert={converting}>
-        {welcome?<Welcome help={()=>show('help')} budget={budget} create={()=>create()} wishes={()=>visit({page:'wishes'})} routines={routines}/>:
+        {welcome?<Welcome help={()=>show('help')} budget={budget} create={()=>create()} wishes={()=>visit({page:'wishes'})} routines={routines}
+          notes={()=>visit({page:'notes'})} calendar={()=>visit({page:'calendar'})}/>:
           screen==='home'&&<HomeSummary book={book} plans={plans} routines={routines} signedIn={account.signedIn} period={period} change={setPeriod}
             open={open} create={create} goals={goals} budget={budget} guide={()=>visit({page:'guide'})}
             edit={month=>{book.select('');visit({page:'movements',month})}}/>}
-        {screen==='routines'&&<Routines book={book} plans={plans} signedIn={account.signedIn}/>}
+        {screen==='routines'&&<Routines book={book} plans={plans} signedIn={account.signedIn} initialDate={routineDate}/>}
+        {screen==='notes'&&<Notes notes={book.record.notes??[]} warning={book.warning} save={notes=>{
+          if(account.signedIn&&!canSaveSection(book.record,plans,'notes',notes))return false
+          book.saveNotes(notes)
+          return true
+        }}/>}
+        {screen==='calendar'&&<Calendar events={book.record.events??[]} routines={book.record.routines??[]}
+          access={calendarAccess} openRoutines={date=>visit({page:'routines',date})} warning={book.warning}
+          save={events=>{
+            if(account.signedIn&&!canSaveSection(book.record,plans,'events',events))return false
+            book.saveEvents(events)
+            return true
+          }}/>}
         {screen==='wishes'&&<WishList book={book} plans={plans} currency={cur} trash={trash} setTrash={setTrash}
           groupId={wishGroup} choose={setWishGroup}/>}
         {screen==='guide'&&<BudgetGuide plans={plans} ref={guideForm} key={guide.person+':'+guide.year}
@@ -276,6 +296,11 @@ function Workspace(){
       <h3>Planifica pagos con fecha</h3>
       <p>En «Con fecha», pulsa + junto a Cumpleaños, Mantenimiento u otra categoría. Indica la fecha, el monto y la frecuencia. Pulsa «Listo» para cerrar la fila. Puedes añadir varios pagos por categoría y revisarlos en el calendario. Al crear otro año, elige «Solo pagos programados» para llevar únicamente los que se repiten.</p>
       <p>Pulsa la campana junto a un pago en Inicio o en el calendario del presupuesto. Elige la hora y abre Google Calendar. Allí añade una notificación y guarda el evento. Cada fecha se agrega por separado.</p>
+      <h3>Guarda tus notas</h3>
+      <p>En Notas puedes guardar un título, un texto o ambos. Elige un color, fija los apuntes importantes y encuentra cualquier nota con el buscador.</p>
+      <h3>Consulta tu calendario</h3>
+      <p>Elige un día y pulsa «Nuevo evento». Puedes definir horarios o marcar «Todo el día». Abre un evento para cambiarlo o eliminarlo. Las rutinas se muestran en sus días programados y se pueden ocultar.</p>
+      <p>Conecta Google Calendar para ver tu calendario principal. Al crear un evento elige dónde guardarlo. Google Calendar sincroniza los cambios de los eventos de Google mientras estés conectado. Los eventos de Nido permanecen separados. Al recargar o vencer el permiso tendrás que volver a conectar.</p>
       <h3>Organiza tus rutinas</h3>
       <p>En Rutinas, elige una plantilla o pulsa «Nueva rutina». Indica en qué días se repite y añade los pasos. Puedes anotar la hora como referencia. Elige un día de la semana para ver lo que toca y marcar cada paso. Los avances se guardan por fecha, independientemente del presupuesto.</p>
       <h3>Guarda lo que te gustaría comprar</h3>
@@ -306,7 +331,7 @@ function Workspace(){
       <h3>Calcula el plazo</h3>
       <p>«Calcular mi plazo» encuentra el primer mes en que alcanzas la meta con tus aportes. «Calcular mi aporte» usa la fecha elegida y reparte el aporte necesario en partes iguales, ajustando los centavos. Las tasas anuales se aplican con capitalización mensual. La proyección se limita a 100 años.</p>
       <h3>Accede desde otros dispositivos</h3>
-      <p>Entra con Google para sincronizar tus presupuestos, metas, deseos y rutinas. Los datos de invitado se guardan en este navegador y quedan separados de tu cuenta. El texto de los anuncios se procesa en tu dispositivo. Si importas un enlace, se envía al servidor la URL pública.</p>
+      <p>Entra con Google para sincronizar tus presupuestos, metas, deseos, rutinas, notas y eventos de Nido. Los datos de invitado se guardan en este navegador y quedan separados de tu cuenta. El texto de los anuncios se procesa en tu dispositivo. Si importas un enlace, se envía al servidor la URL pública.</p>
       <div className="actions"><button className="btn primary" onClick={close}>Entendido</button></div>
     </Dialog>}
     {modal==='leave'&&<Dialog title="Tienes cambios sin guardar" close={close}>
