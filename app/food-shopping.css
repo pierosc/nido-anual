@@ -1,0 +1,105 @@
+.food-buy {
+  display:grid;grid-template-columns:minmax(0,2fr) minmax(255px,1fr);
+  align-items:start;gap:20px
+}
+.food-buy-header,.food-buy-progress,.food-buy-row,.food-buy-check,.food-buy-tools,.food-buy-totals>div {
+  display:flex;align-items:center
+}
+.food-buy-header,.food-buy-progress,.food-buy-totals>div {justify-content:space-between;gap:12px;flex-wrap:wrap}
+.food-buy-header .btn {min-height:40px;padding:0 14px;font-size:.89rem;gap:6px}
+.food-buy-progress {margin-top:16px;font-size:.9rem;color:var(--base)}
+.food-buy-progress button {font-size:.86rem;gap:6px}
+:is(.food-progress,.food-buy-progress) progress {
+  width:100%;height:7px;border:0;border-radius:8px;overflow:hidden;
+  appearance:none;background:var(--neutral-hover,#ecf0f7);color:#1aa887
+}
+:is(.food-progress,.food-buy-progress) progress::-webkit-progress-bar {background:var(--neutral-hover,#ecf0f7)}
+:is(.food-progress,.food-buy-progress) progress::-webkit-progress-value {background:#1aa887;border-radius:8px}
+:is(.food-progress,.food-buy-progress) progress::-moz-progress-bar {background:#1aa887;border-radius:8px}
+.food-buy-group {margin-top:25px}
+.food-buy-group h3 {font-size:.93rem;color:var(--muted);margin-bottom:4px}
+.food-buy-stock {margin-top:15px}
+.food-buy-row {gap:12px;min-height:60px}
+.food-buy-row+.food-buy-row {border-top:1px solid var(--line)}
+.food-buy-check {cursor:pointer;flex:auto;min-width:0;gap:14px;min-height:60px}
+.food-buy-check input {
+  appearance:none;display:grid;place-items:center;flex:none;cursor:pointer;width:21px;height:21px;
+  border:1.5px solid var(--subtle-text,#8294ac);border-radius:6px;margin:0;background:var(--surface)
+}
+.food-buy-check input:checked {background:var(--action);border-color:var(--action)}
+.food-buy-check input:checked::after {
+  content:'';width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)
+}
+.food-buy-check input:focus-visible {outline:2px solid var(--blue);outline-offset:3px}
+.food-buy-check:hover strong {color:var(--blue)}
+.food-buy-content {min-width:0;flex:auto;padding:12px 0;overflow-wrap:anywhere}
+.food-buy-content strong {display:block;color:var(--ink);font-size:1rem;font-weight:670}
+.food-buy-content small {
+  display:flex;align-items:center;gap:5px;margin-top:3px;color:var(--muted);
+  font-size:.84rem;font-weight:470;line-height:1.4
+}
+.food-buy-check .food-buy-deduct {color:var(--teal-text,#137461)}
+.food-buy-check input:checked~.food-buy-content strong {color:var(--muted);text-decoration:line-through}
+.food-buy-amount {
+  background:var(--bg);border-radius:7px;padding:5px 9px;overflow-wrap:anywhere;text-align:right;
+  color:var(--base);font-size:.86rem;font-weight:660;flex:none;max-width:45%;font-variant-numeric:tabular-nums
+}
+.food-buy-check input:checked~.food-buy-amount {color:var(--teal-text,#0e6b58);background:var(--teal-surface,#e2f8ef)}
+.food-buy-tools {flex:none;gap:1px}
+.food-buy-tools .icon-button {width:34px;height:36px}
+.food-buy-art {width:146px;max-width:70%;height:auto}
+.food-buy-empty {padding:28px 0 18px;text-align:center;display:grid;justify-items:center;gap:10px}
+.food-buy-empty h3 {font-size:1.12rem;letter-spacing:-.35px}
+.food-buy-empty p,.food-buy-info p {font-size:.92rem;line-height:1.5;color:var(--muted);max-width:390px}
+.food-buy-empty button {margin-top:6px}
+.food-buy-info h2 {font-size:1.1rem;gap:10px}
+.food-buy-info .tile {color:var(--teal-text,#137461);background:var(--teal-surface,#ddf8ed)}
+.food-buy-totals {
+  display:grid;gap:10px;padding:18px 0;margin-bottom:15px;border-bottom:1px solid var(--line);
+  font-size:.91rem;color:var(--base);font-weight:550
+}
+.food-buy-totals>div {flex-wrap:nowrap}
+.food-buy-totals strong {font-size:1.02rem}
+.food-buy-info .text-button {margin-top:14px}
+.food-buy [data-due=over] {color:var(--red-text,#b03745)}
+.food-buy [data-due=soon] {color:var(--orange-text,#96550f)}
+.food-buy-form {display:grid;gap:16px}
+.food-buy-form>div:not(.actions) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.food-buy-form label {min-width:0}
+.food-buy-form .control {min-width:0;padding:0 10px}
+.food-buy-form span {color:var(--muted);font-weight:500}
+.modal-inner .food-buy-form p {margin:0;font-size:.9rem}
+.modal-inner .food-buy-error {color:var(--red-text,#b03745);font-size:.9rem}
+.modal-inner .food-buy-form .actions {margin-top:4px}
+@media(max-width:840px){
+  .food-buy {grid-template-columns:minmax(0,1fr);gap:14px}
+  .food-buy-info p {max-width:none}
+  .food-buy-info .text-button {margin-top:6px}
+  .food-buy-totals {padding:12px 0;gap:6px;margin-bottom:11px}
+}
+@media(max-width:580px){
+  .food-buy-row,.food-buy-check {gap:9px}
+  .food-buy-progress {gap:5px 10px}
+  .food-buy-header h2 {font-size:1.11rem}
+  .food-buy-empty {padding-top:18px}
+  .food-buy-content strong {font-size:.95rem}
+  .food-buy-content small {font-size:.81rem}
+  .food-buy-amount {font-size:.81rem;padding:4px 6px}
+  .food-buy-stock .food-buy-row,.food-buy-group .food-buy-row:has(.food-buy-tools) {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:5px;row-gap:0;min-height:69px;padding-block:10px
+  }
+  .food-buy-stock .food-buy-content,.food-buy-row:has(.food-buy-tools) .food-buy-content {padding:0}
+  .food-buy-stock .food-buy-amount {margin-top:5px;place-self:start;max-width:100%}
+  .food-buy-tools {grid-row:1/3;grid-column:2}
+  .food-buy-row:has(.food-buy-tools) .food-buy-check {display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:4px;min-height:0}
+  .food-buy-row:has(.food-buy-tools) .food-buy-check input {grid-row:1/3}
+  .food-buy-row:has(.food-buy-tools) .food-buy-check .food-buy-amount {grid-column:2;place-self:start;max-width:100%}
+}
+@media(forced-colors:active){
+  .food-buy-check input {appearance:auto}
+  .food-buy-check input:checked::after {content:none}
+}
+@media(max-width:420px){
+  .food-buy-header .btn {width:100%}
+  .food-buy-progress button {margin-top:-5px}
+}

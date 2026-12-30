@@ -11,7 +11,7 @@ export function canSaveRoutines(book:Book,plans:unknown[],routines:Routine[]) {
   return canSaveSection(book,plans,'routines',routines)
 }
 
-export function canSaveSection<K extends 'routines'|'events'|'notes'>(book:Book,plans:unknown[],key:K,items:NonNullable<Book[K]>) {
+export function canSaveSection<K extends 'routines'|'events'|'notes'|'food'>(book:Book,plans:unknown[],key:K,items:NonNullable<Book[K]>) {
   const wishes=book.wishes&&storedWishes(book.wishes)
   return fitsBook({...book,wishes,[key]:items},plans,items,book[key])
 }

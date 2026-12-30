@@ -31,10 +31,20 @@
 .local-start button:nth-child(3) .shortcut-badge{color:var(--pink-text,#c44273);background:var(--pink-surface,#ffebf3)}
 .local-start button:nth-child(4) .shortcut-badge{color:var(--violet-text,#8050c7);background:var(--violet-surface,#f0eaff)}
 .local-start button:nth-child(5) .shortcut-badge{color:var(--yellow-text,#ae650b);background:var(--yellow-surface,#fff1d6)}
+.local-start button:nth-child(6) .shortcut-badge{color:var(--orange-text,#ad5116);background:var(--orange-surface,#ffebdb)}
 .local-start button:last-child .shortcut-badge{color:var(--sky-text,#146fae);background:var(--sky-surface,#e1f4ff)}
 .local-start button>span+span{font-size:.9rem;color:var(--subtle-text,#63738c);font-weight:450}
 .local-start strong{display:block;color:var(--ink);font:760 1.04rem var(--title);letter-spacing:-.5px;margin-bottom:5px}
 .local-start button>svg{margin-left:auto;color:var(--blue)}
+@media(min-width:1141px){
+ .local-start>div{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .local-start button{grid-column:span 2}
+ .local-start button:nth-child(-n+2){grid-column:span 3}
+ .local-start button:nth-last-child(-n+2){grid-column:span 3}
+}
+@media(min-width:611px) and (max-width:1140px){
+ .local-start button:last-child{grid-column:1/-1}
+}
 .picture.on-road{background-image:url('/ruta.webp');background-position:85% center;background-size:cover}
 .picture.coast{background-image:url('/portada-ilustrada.webp');background-position:center;background-size:cover}
 @media(max-width:1140px){

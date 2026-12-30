@@ -1,4 +1,5 @@
 import { shiftDay, weekday, scheduled, type Routine } from '../routines/model'
+import { slots, type Meal } from '../food/types'
 import { onDay, type CalendarEvent, type GoogleEvent } from './model'
 
 export function moveMonth(date:string,offset:number) {
@@ -19,10 +20,10 @@ export function calendarGrid(date:string) {
 }
 
 type Slot={key:string,title:string,time:string}&(
-  {source:'nido',event:CalendarEvent}|{source:'google',event:GoogleEvent}|{source:'routine',routine:Routine}
+  {source:'nido',event:CalendarEvent}|{source:'google',event:GoogleEvent}|{source:'routine',routine:Routine}|{source:'food',meal:Meal}
 )
 
-export function dayItems(date:string,events:CalendarEvent[],remote:GoogleEvent[],routines:Routine[]):Slot[] {
+export function dayItems(date:string,events:CalendarEvent[],remote:GoogleEvent[],routines:Routine[],meals:Meal[]=[]):Slot[] {
   const items:Slot[]=[]
   const slot=(event:CalendarEvent)=>({
     title:event.title,time:event.allDay||event.start.slice(0,10)<date?'':event.start.slice(11)
@@ -33,10 +34,14 @@ export function dayItems(date:string,events:CalendarEvent[],remote:GoogleEvent[]
     items.push({key:'g-'+JSON.stringify([event.accountKey,event.id]),...slot(event),source:'google',event})
   for(const routine of routines)if(scheduled(routine,date))
     items.push({key:'r-'+routine.id,title:routine.name,time:routine.time,source:'routine',routine})
-  return items.sort((a,b)=>a.time.localeCompare(b.time)||a.title.localeCompare(b.title,'es'))
+  items.sort((a,b)=>a.time.localeCompare(b.time)||a.title.localeCompare(b.title,'es'))
+  for(const meal of meals.filter(m=>m.date===date).sort((a,b)=>slots.indexOf(a.slot)-slots.indexOf(b.slot)))
+    items.push({key:'f-'+meal.id,title:meal.dish.name,time:'',source:'food',meal})
+  return items
 }
 
 export function timeLabel(item:Slot,date:string) {
+  if(item.source==='food')return item.meal.slot
   if(item.source==='routine')return item.time||'Sin hora fija'
   const {allDay,start,end}=item.event
   if(allDay)return 'Todo el día'

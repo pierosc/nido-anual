@@ -1,11 +1,11 @@
 import { ThemeChoice } from './Theme'
 import { Gallery } from './Gallery'
-import {ChartColumn,Target,ArrowRight,CircleHelp,Heart,CalendarCheck,CalendarDays,ShieldCheck,StickyNote} from 'lucide-react'
+import {ChartColumn,Target,ArrowRight,CircleHelp,Heart,CalendarCheck,CalendarDays,ShieldCheck,StickyNote,Utensils} from 'lucide-react'
 import { AccountMenu } from './Account'
 
-type Props={help:()=>void, budget:()=>void, create:()=>void, wishes:()=>void, routines:()=>void, notes:()=>void, calendar:()=>void}
+type Props={help:()=>void, budget:()=>void, create:()=>void, wishes:()=>void, routines:()=>void, food:()=>void, notes:()=>void, calendar:()=>void}
 
-export function Welcome({help,budget,create,wishes,routines,notes,calendar}:Props){
+export function Welcome({help,budget,create,wishes,routines,food,notes,calendar}:Props){
   return <div className="welcome public-welcome">
     <section className="cover">
       <Gallery/>
@@ -15,7 +15,7 @@ export function Welcome({help,budget,create,wishes,routines,notes,calendar}:Prop
           <ThemeChoice/>
         </div>
         <h1>Tu dinero en orden.<br/><em>Tus metas más cerca.</em></h1>
-        <p>Organiza tus ingresos, gastos y metas de ahorro. Planifica tus días con rutinas, notas y eventos en tu calendario.</p>
+        <p>Organiza tus ingresos, gastos y metas de ahorro. Planifica tus comidas, rutinas y citas de la semana.</p>
         <div className="cover-links">
           <AccountMenu/><button className="btn outline" onClick={help}><CircleHelp size={18}/>Cómo funciona</button>
         </div>
@@ -43,6 +43,11 @@ export function Welcome({help,budget,create,wishes,routines,notes,calendar}:Prop
         <button aria-label="Rutinas" onClick={routines}>
           <span className="shortcut-badge"><CalendarCheck size={24}/></span>
           <span><strong>Rutinas</strong>Planifica tu semana paso a paso.</span>
+          <ArrowRight size={19}/>
+        </button>
+        <button aria-label="Alimentación" onClick={food}>
+          <span className="shortcut-badge"><Utensils size={24}/></span>
+          <span><strong>Alimentación</strong>Planifica tu menú y arma la lista de compras.</span>
           <ArrowRight size={19}/>
         </button>
         <button aria-label="Notas" onClick={notes}>

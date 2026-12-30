@@ -1,6 +1,8 @@
 import {useState} from 'react'
 import {copyYear,summarize,type Budget} from './budget'
 import {example,type Draft} from './model'
+import {readFood} from './food/model'
+import type {Food} from './food/types'
 import {readNotes,type Note} from './notes/model'
 import {readEvents,type CalendarEvent} from './calendar/model'
 import {readRoutines,type Routine} from './routines/model'
@@ -8,14 +10,14 @@ import type {Wishes} from './wishes/list'
 
 const storage='nido.annual.v1'
 const currentYear=new Date().getFullYear()
-export type Book={year:number;years:Record<string,Budget>;wishes?:Wishes;routines?:Routine[];notes?:Note[];events?:CalendarEvent[]}
+export type Book={year:number;years:Record<string,Budget>;wishes?:Wishes;routines?:Routine[];notes?:Note[];events?:CalendarEvent[];food?:Food}
 const blank=(year:number,currency:string):Budget=>({year,currency,people:[{id:'tu',name:'Tú',entries:[],saved:0}]})
 function initial():Book{
   try {
     const saved=JSON.parse(localStorage.getItem(storage)||'null')
     if(saved?.years?.[saved.year]?.people?.length ||
       (Number.isInteger(saved?.year)&&saved.years&&Object.keys(saved.years).length===0&&
-        (saved.wishes||Array.isArray(saved.routines)||Array.isArray(saved.notes)||Array.isArray(saved.events)))) return saved
+        (saved.wishes||saved.food||Array.isArray(saved.routines)||Array.isArray(saved.notes)||Array.isArray(saved.events)))) return saved
   }catch{ /* el navegador puede bloquear datos locales */ }
   return {year:currentYear,years:{}}
 }
@@ -41,6 +43,7 @@ export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Boo
     const saved:Book=cloud?source??{year:currentYear,years:{}}:initial()
     return {
       ...saved,
+      ...(saved.food!==undefined&&{food:readFood(saved.food)}),
       ...(saved.routines!==undefined&&{routines:readRoutines(saved.routines)}),
       ...(saved.notes!==undefined&&{notes:readNotes(saved.notes)}),
       ...(saved.events!==undefined&&{events:readEvents(saved.events)})
@@ -71,8 +74,9 @@ export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Boo
   const saveWishes=(wishes:Wishes)=>persist({...book,wishes})
   const saveRoutines=(routines:Routine[])=>persist({...book,routines})
   const saveNotes=(notes:Note[])=>persist({...book,notes})
+  const saveFood=(food:Food)=>persist({...book,food})
   const saveEvents=(events:CalendarEvent[])=>persist({...book,events})
-  return {budget,record:book,saveNotes,saveEvents,years:book.years,group,selected,select,commit,yearStart,clear,warning,saveWishes,saveRoutines}
+  return {budget,record:book,saveFood,saveNotes,saveEvents,years:book.years,group,selected,select,commit,yearStart,clear,warning,saveWishes,saveRoutines}
 }
 export type BudgetState=ReturnType<typeof useBook>
 

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, MailPlus, MapPin, Plus } from 'lucide-react'
 import { formatDay, useToday } from '../routines/Week'
+import type { Meal } from '../food/types'
+import { servingsText } from '../food/model'
 import type { Routine } from '../routines/model'
 import { dayNames, week } from '../routines/plans'
 import { ConnectCalendar, type CalendarAccess } from './Access'
@@ -13,6 +15,7 @@ import '../../app/agenda.css'
 
 type Props={
   events:CalendarEvent[], save:(events:CalendarEvent[])=>boolean, warning:boolean,
+  meals:Meal[], openFood:(date:string)=>void,
   routines:Routine[], openRoutines:(date:string)=>void, access:CalendarAccess,
 }
 type Edit={item:CalendarEvent|GoogleEvent,editing:boolean,accountKey?:string}
@@ -22,15 +25,16 @@ const label=(key:string,format:Intl.DateTimeFormat)=>{
   const text=format.format(new Date(key))
   return text[0].toUpperCase()+text.slice(1)
 }
-const names={nido:'Nido',google:'Google Calendar',routine:'Rutina'}
+const names={nido:'Nido',google:'Google Calendar',routine:'Rutina',food:'Alimentación'}
 const storageError='No hay espacio suficiente para guardar el evento. Acorta la descripción o elimina eventos que ya no necesites.'
 
-export function Calendar({events,save,warning,routines,openRoutines,access}:Props){
+export function Calendar({events,save,warning,routines,openRoutines,access,meals,openFood}:Props){
   const today=useToday()
   const [selected,select]=useState('')
   const [editing,edit]=useState<Edit>()
   const [connecting,connect]=useState<{key?:string,adding:boolean}>()
   const [error,fail]=useState('')
+  const [showFood,setShowFood]=useState(true)
   const [showRoutines,show]=useState(true)
   const [confirmation,confirm]=useState('')
   useEffect(()=>{
@@ -54,7 +58,7 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
     fail('')
     edit(current=>current&&!('etag' in current.item)?{...current,accountKey:key}:current)
   }
-  const entries=(key:string)=>dayItems(key,events,google.events,showRoutines?routines:[])
+  const entries=(key:string)=>dayItems(key,events,google.events,showRoutines?routines:[],showFood?meals:[])
   const agenda=entries(date)
   const pick=(key:string)=>select(key===today?'':key)
   function close(){
@@ -133,6 +137,9 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
           {visible.map(a=><span key={a.key} data-agenda="google" data-cal-color={a.color} title={a.email}>
             {visible.length===1?'Google Calendar':a.email}
           </span>)}
+          {!!meals.length&&<label data-agenda="food">
+            <input type="checkbox" checked={showFood} onChange={e=>setShowFood(e.target.checked)}/>Comidas
+          </label>}
           {!!routines.length&&<label data-agenda="routine">
             <input type="checkbox" checked={showRoutines} onChange={e=>show(e.target.checked)}/>Rutinas
           </label>}
@@ -150,13 +157,13 @@ export function Calendar({events,save,warning,routines,openRoutines,access}:Prop
           <h3>{google.reading||access.mode==='loading'||accounts.some(a=>a.renewing)?'Buscando eventos…':'Sin actividades'}</h3>
           <button className="text-button" onClick={create}>Crear evento <ChevronRight size={16}/></button>
         </div>:agenda.map(item=><button key={item.key} data-agenda={item.source} data-cal-color={accountFor(item)?.color} className="agenda-item"
-          aria-label={'Abrir '+item.title} onClick={()=>item.source==='routine'?openRoutines(date):edit({item:item.event,editing:true,
+          aria-label={'Abrir '+item.title} onClick={()=>item.source==='routine'?openRoutines(date):item.source==='food'?openFood(date):edit({item:item.event,editing:true,
             accountKey:item.source==='google'?item.event.accountKey:preferred?.key})}>
           <span>
             <small>{timeLabel(item,date)}</small>
             <strong>{item.title}</strong>
-            {item.source!=='routine'&&item.event.location&&<small className="agenda-place"><MapPin size={13}/>{item.event.location}</small>}
-            <small>{accountFor(item)?.email??names[item.source]}{item.source==='routine'&&' · '+(item.routine.done[date]?.length??0)+' de '+item.routine.steps.length+' pasos'}</small>
+            {'event' in item&&item.event.location&&<small className="agenda-place"><MapPin size={13}/>{item.event.location}</small>}
+            <small>{accountFor(item)?.email??names[item.source]}{item.source==='food'&&' · '+servingsText(item.meal.servings)}{item.source==='routine'&&' · '+(item.routine.done[date]?.length??0)+' de '+item.routine.steps.length+' pasos'}</small>
           </span>
           <ChevronRight size={16}/>
         </button>)}

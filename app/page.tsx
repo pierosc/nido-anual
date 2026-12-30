@@ -1,5 +1,5 @@
 import { fxFactor, loadRates, type FxRates } from '../src/exchange'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Check, CircleAlert, Globe2, LoaderCircle, X } from 'lucide-react'
 import { Accounts, useAccount } from '../src/Account'
 import { MailSession } from '../src/mail/Session'
@@ -12,6 +12,7 @@ import { readWishes } from '../src/wishes/list'
 import { HomeSummary, type Period } from '../src/HomeSummary'
 import { Sidebar, type Section } from '../src/Sidebar'
 import { Routines } from '../src/routines/Routines'
+import { hasFood } from '../src/food/model'
 import { Notes } from '../src/notes/Notes'
 import { Calendar } from '../src/calendar/Calendar'
 import { CalendarContext, useCalendarAccess } from '../src/calendar/Access'
@@ -27,10 +28,11 @@ import { Choice, Dialog } from '../src/controls'
 import { GoalWizard } from '../src/GoalWizard'
 import './welcome.css'
 
+const FoodPlanner=lazy(()=>import('../src/food/FoodPlanner'))
 const storageKey='nido.savings.v1'
 type Modal = 'help'|'remove'|'sync'|'leave'|'unshare'|null
 type Page = Section|'editor'|'guide'
-type Destination = {page:Exclude<Section,'movements'|'routines'>,manual?:boolean}|{page:'routines',date?:string}|{page:'movements',month?:number}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
+type Destination = {page:Exclude<Section,'movements'|'routines'|'food'>,manual?:boolean}|{page:'routines'|'food',date?:string}|{page:'movements',month?:number}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
 
 function readGoals():Saved[] {
   try{
@@ -50,7 +52,7 @@ function Workspace(){
   const where=account.signedIn?'tu cuenta':'este navegador'
   const [screen,view]=useState<Page>('home')
   const calendarAccess=useCalendarAccess()
-  const [routineDate,setRoutineDate]=useState<string>()
+  const [sectionDate,setSectionDate]=useState<string>()
   // Esta copia solo vive en la pestaña y pertenece a la sesión actual.
   const [trash,setTrash]=useState<TrashEntry[]>([])
   const [wishGroup,setWishGroup]=useState('')
@@ -111,7 +113,7 @@ function Workspace(){
     report('')
     rateFail(false)
     markDirty(false)
-    setRoutineDate(to.page==='routines'?to.date:undefined)
+    setSectionDate(to.page==='routines'||to.page==='food'?to.date:undefined)
     focusLedger(to.page==='movements'?to.month:undefined)
     if(to.page==='editor'){
       const initial={...empty(book.budget.currency),kind:to.kind||'Casa' as Goal}
@@ -211,7 +213,7 @@ function Workspace(){
     report('Aportes calculados con el saldo mensual medio de '+book.budget.year+'.')
   }
   const welcome=screen==='home'&&!account.signedIn&&!existing&&!plans.length&&Object.keys(book.years).length<=1
-    &&!book.record.routines?.length&&!book.record.notes?.length&&!book.record.events?.length&&!calendarAccess.accounts.length
+    &&!hasFood(book.record.food)&&!book.record.routines?.length&&!book.record.notes?.length&&!book.record.events?.length&&!calendarAccess.accounts.length
   const section=screen==='editor'?'goals':screen==='guide'?'budget':screen
   const currencyControl=<Choice label="Moneda" className="currency" options={currencyOptions}
     value={cur} onSelect={next=>changeCurrency(next)}><Globe2 size={20}/><span>Moneda</span><strong>{cur}</strong></Choice>
@@ -222,17 +224,25 @@ function Workspace(){
         pending={network.incoming.some(i=>i.status==='pending')}/>}
       <main className="wrap" inert={converting}>
         {welcome?<Welcome help={()=>show('help')} budget={budget} create={()=>create()} wishes={()=>visit({page:'wishes'})} routines={routines}
-          notes={()=>visit({page:'notes'})} calendar={()=>visit({page:'calendar'})}/>:
+          food={()=>visit({page:'food'})} notes={()=>visit({page:'notes'})} calendar={()=>visit({page:'calendar'})}/>:
           screen==='home'&&<HomeSummary book={book} plans={plans} routines={routines} signedIn={account.signedIn} period={period} change={setPeriod}
             open={open} create={create} goals={goals} budget={budget} guide={()=>visit({page:'guide'})}
             edit={month=>{book.select('');visit({page:'movements',month})}}/>}
-        {screen==='routines'&&<Routines book={book} plans={plans} signedIn={account.signedIn} initialDate={routineDate}/>}
+        {screen==='routines'&&<Routines book={book} plans={plans} signedIn={account.signedIn} initialDate={sectionDate}/>}
+        {screen==='food'&&<Suspense fallback={<p className="notice" role="status">Cargando alimentación…</p>}>
+          <FoodPlanner food={book.record.food} warning={book.warning} initialDate={sectionDate} save={food=>{
+            if(account.signedIn&&!canSaveSection(book.record,plans,'food',food))return false
+            book.saveFood(food)
+            return true
+          }}/>
+        </Suspense>}
         {screen==='notes'&&<Notes notes={book.record.notes??[]} warning={book.warning} save={notes=>{
           if(account.signedIn&&!canSaveSection(book.record,plans,'notes',notes))return false
           book.saveNotes(notes)
           return true
         }}/>}
         {screen==='calendar'&&<Calendar key={calendarAccess.owner} events={book.record.events??[]} routines={book.record.routines??[]}
+          meals={book.record.food?.meals??[]} openFood={date=>visit({page:'food',date})}
           access={calendarAccess} openRoutines={date=>visit({page:'routines',date})} warning={book.warning}
           save={events=>{
             if(account.signedIn&&!canSaveSection(book.record,plans,'events',events))return false
@@ -296,6 +306,9 @@ function Workspace(){
       <p>Pulsa la campana junto a un pago en Inicio o en el calendario del presupuesto. Elige la cuenta, la hora y el aviso. Cada fecha se agrega por separado a Google Calendar y el monto queda en Nido.</p>
       <h3>Apariencia y notificaciones</h3>
       <p>Abre «Apariencia» en la barra superior para elegir Claro, Oscuro o Sistema. En «Notificaciones» configura el aviso que prefieres para las citas nuevas. En «Mis rutinas» la campana crea una serie semanal. Puedes cambiar o eliminar los avisos en Google Calendar. Para recibirlos en tu celular, permite las notificaciones de Google Calendar con esa cuenta.</p>
+      <h3>Planifica tus comidas</h3>
+      <p>En «Alimentación», elige un día del menú y añade un plato libre o una receta. Ajusta las porciones para calcular cuánto necesitas. Puedes ver las comidas en el calendario de Nido sin enviarlas a Google.</p>
+      <p>«Compras» reúne los ingredientes de la semana y descuenta lo que tienes en «Despensa». Usa los mismos nombres y unidades compatibles. También puedes agregar otros productos. Marcar una compra sirve para seguir tu avance en la tienda. Registra por separado lo que guardas en la despensa.</p>
       <h3>Guarda tus notas</h3>
       <p>En Notas puedes guardar un título, un texto o ambos. Elige un color, fija los apuntes importantes y encuentra cualquier nota con el buscador.</p>
       <h3>Consulta tu calendario</h3>

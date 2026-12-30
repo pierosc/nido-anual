@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { NotificationSettings } from './calendar/NotificationSettings'
-import { Bell, CalendarCheck, CalendarDays, ChartColumn, CircleHelp, Heart, House, Menu, PanelLeftClose, PanelLeftOpen, ReceiptText, StickyNote, Target, X } from 'lucide-react'
+import { Bell, CalendarCheck, CalendarDays, ChartColumn, CircleHelp, Heart, House, Menu, PanelLeftClose, PanelLeftOpen, ReceiptText, StickyNote, Target, Utensils, X } from 'lucide-react'
 import { ThemeChoice } from './Theme'
 import { AccountMenu } from './Account'
 import '../app/sidebar.css'
@@ -13,6 +13,7 @@ const sections = [
   ['goals', 'Metas de ahorro', Target],
   ['wishes', 'Deseos', Heart],
   ['routines', 'Rutinas', CalendarCheck],
+  ['food', 'Alimentación', Utensils],
   ['notes', 'Notas', StickyNote],
   ['calendar', 'Calendario', CalendarDays],
 ] as const

@@ -45,6 +45,15 @@ En **Mis rutinas** pulsa un nombre para ir a la próxima fecha programada o el l
 
 Las rutinas y su progreso son independientes del año del presupuesto. En modo invitado se guardan en este navegador. Con la sesión iniciada se sincronizan con la cuenta y se mantienen privadas al compartir una meta.
 
+## Alimentación
+
+- En **Menú**, elige un día y añade un desayuno, almuerzo, cena o merienda. Puedes anotar solo el nombre del plato o incluir ingredientes para calcular las compras. Cambia a **Semana** para ver los siete días. **Repetir semana anterior** completa únicamente los horarios libres.
+- En **Recetas**, busca por plato o ingrediente. Puedes guardar tus propias recetas o adaptar las seis ideas de Nido. Pulsa **Al menú** y ajusta las porciones. Cada comida conserva la receta que elegiste aunque luego edites o borres el original.
+- En **Compras**, Nido suma los ingredientes de la semana según las porciones y resta lo disponible en la despensa. Usa el mismo nombre de producto y unidades compatibles, como gramos y kilos. Puedes añadir extras a cada semana, marcar lo que ya compraste y copiar los pendientes.
+- En **Despensa**, apunta lo que tienes y, si quieres, su vencimiento. El cálculo de cada semana usa primero los productos que vencen antes y excluye los vencidos para hoy o para el día del plato. Actualiza las existencias a mano después de comprar o cocinar.
+
+Como invitado guardas estos datos en tu navegador. Con la sesión iniciada se guardan en tu cuenta, independientemente del año del presupuesto. En **Calendario** puedes abrir las comidas de un día u ocultarlas con la casilla **Comidas**. Se quedan en Nido y no se envían a Google Calendar.
+
 ## Notas
 
 Abre **Notas → Nueva nota** y escribe un título o un texto. Puedes elegir un color y fijar las notas que quieras ver primero. El buscador encuentra palabras en el título y el contenido aunque omitas las tildes. Abre una nota para modificarla o confirma su eliminación con la papelera.

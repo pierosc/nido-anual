@@ -57,6 +57,7 @@
 [data-cal-color="3"] {--tag:var(--sky-text,#08637d);--tint:var(--sky-surface,#d6f3fb)}
 [data-cal-color="4"] {--tag:var(--olive-text,#656817);--tint:var(--olive-surface,#f2f3d0)}
 [data-cal-color="5"] {--tag:var(--red-text,#ab3532);--tint:var(--red-surface,#ffe5df)}
+[data-agenda=food] {--tag:var(--orange-text,#a64b14);--tint:var(--orange-surface,#ffe8d6)}
 [data-agenda=routine] {--tag:var(--violet-text,#7144b0);--tint:var(--violet-surface,#eee5ff)}
 .agenda-chips span {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--tint);
   color:var(--tag);border-radius:5px;padding:3px 5px;font-weight:600;font-size:.75rem;line-height:1.25}
