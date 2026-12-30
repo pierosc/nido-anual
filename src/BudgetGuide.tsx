@@ -46,7 +46,7 @@ function entryLabel(e:Entry){
 
 export type GuideCurrency={hasAmounts:boolean,convert:(to:string,rate:number,quotes?:FxRates)=>void}
 type Props={
-  ref:Ref<GuideCurrency>, signedIn:boolean, plans:Saved[],
+  ref:Ref<GuideCurrency>, plans:Saved[],
   budget:Budget, person:Member, home:()=>void, close:()=>void, save:(next:Budget)=>void, mark:()=>void,
   onPerson:(id:string)=>void, onYear:(year:number)=>void, years:number[]
 }
@@ -132,7 +132,7 @@ function Review({currency,person,totals,draft,entries,edit,month,selectMonth}:Pr
   </>
 }
 
-export function BudgetGuide({ref,signedIn,plans,budget:initial,person,mark,save,home,close,onPerson,onYear,years}:Props){
+export function BudgetGuide({ref,plans,budget:initial,person,mark,save,home,close,onPerson,onYear,years}:Props){
   const [budget,setBudget]=useState(initial)
   const [draft,setDraft]=useState(()=>beginGuide(person,budget.year))
   const currency=budget.currency
@@ -192,8 +192,7 @@ export function BudgetGuide({ref,signedIn,plans,budget:initial,person,mark,save,
   }
   return <div className="budget-guide">
     <div className="guide-options">
-      {signedIn?<button className="text-button" onClick={blank?home:close}><ArrowLeft size={16}/>{blank?'Volver al inicio':'Volver al presupuesto'}</button>:
-        <strong>Presupuesto guiado</strong>}
+      <button className="text-button" onClick={blank?home:close}><ArrowLeft size={16}/>{blank?'Volver al inicio':'Volver al presupuesto'}</button>
       <div>
         {budget.people.length>1&&<Choice label="Persona del presupuesto guiado" value={person.id}
           options={budget.people.map(p=>[p.id,p.name])} onSelect={onPerson}>

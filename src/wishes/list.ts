@@ -1,4 +1,5 @@
 import { currencyList, money } from '../model.ts'
+import { fitsBook, storedWishes } from '../storage'
 
 export type WishGroup={id:string,name:string,icon:string}
 export type Wish={
@@ -120,12 +121,7 @@ export function pendingTotal(items:Wish[]){
   return Array.from(totals,([currency,value])=>priceLabel({currency,price:value/100})).join(' + ')
 }
 
-// Calcula el tamaño persistente. En una cuenta solo queda la referencia a cada foto.
 export function canSaveWishes(next:Wishes,previous:Wishes|undefined,book:object,plans:unknown[],signedIn=false){
-  const size=(value:unknown)=>new TextEncoder().encode(JSON.stringify(value)).length
-  const stored=(list:Wishes)=>signedIn?{...list,items:list.items.map(i=>i.photo
-    ? {...i,photo:undefined,photoKey:'0'.repeat(36)}:i)}:list
-  const wishes=stored(next)
-  if(previous&&size(wishes)<=size(stored(previous)))return true
-  return size({revision:2147483647,data:{book:{...book,wishes},plans}})<=900*1024
+  const wishes=signedIn?storedWishes(next):next
+  return fitsBook({...book,wishes},plans,wishes,signedIn&&previous?storedWishes(previous):previous)
 }

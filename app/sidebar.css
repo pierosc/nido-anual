@@ -1,0 +1,85 @@
+.workspace {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+.sidebar {
+  position:sticky;top:0;z-index:3;width:clamp(220px,17vw,244px);height:100dvh;
+  overflow:auto;scrollbar-width:thin;background:#fff;border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:24px 16px 20px;gap:30px
+}
+.side-brand,.side-tools,.side-account {display:flex;align-items:center}
+.side-brand {justify-content:space-between;gap:8px;padding:0 5px 0 9px}
+.side-brand .brand {font-size:1.72rem}
+.side-brand button:not(.brand) {width:34px;height:36px;border-radius:9px;color:var(--muted)}
+.side-brand button:not(.brand):hover {color:var(--blue);background:var(--bg)}
+.sidebar nav {display:grid;gap:5px}
+.sidebar nav button,.sidebar .side-help,.sidebar .currency {
+  position:relative;justify-content:flex-start;gap:13px;width:100%;min-height:46px;
+  font-size:.94rem;color:#50607a;font-weight:600;border-radius:11px;padding:0 14px
+}
+.sidebar nav button:hover,.sidebar .side-help:hover,.sidebar .currency:hover {background:var(--bg);color:var(--blue)}
+.sidebar nav button[aria-current] {background:var(--pale);color:var(--deep);font-weight:720}
+.sidebar nav button[aria-current] svg {stroke-width:2.3}
+.sidebar nav button.personal {margin-top:25px}
+.sidebar nav button.personal::before {
+  content:'';position:absolute;left:12px;right:12px;top:-16px;height:1px;background:var(--line)
+}
+.sidebar .pending-dot {right:6px;top:9px}
+.side-tools {flex-direction:column;align-items:stretch;margin-top:auto;gap:3px}
+.sidebar .currency {font-size:.85rem;gap:5px}
+.sidebar .currency span {margin:0 auto 0 8px;font-size:.94rem}
+.side-account {margin-top:12px;padding:18px 6px 0;border-top:1px solid var(--line)}
+.side-account .account-menu {width:100%;justify-content:space-between;flex-direction:row-reverse;padding:0 6px}
+.side-account .account-state,.side-account .account-warning {gap:7px}
+.side-account .account-guest,.side-account .account-login {width:100%;height:42px}
+.side-open {display:none}
+.side-drawer {margin:0;width:min(286px,88%);height:100dvh;max-height:none;border-radius:0 20px 20px 0}
+.side-drawer>div {padding:20px 16px;display:flex;flex-direction:column;gap:26px;min-height:100%}
+.side-drawer .side-help {margin-top:auto}
+@media(min-width:961px){
+  .workspace>main.wrap {width:min(1190px,94%)}
+  .sidebar {container-type:inline-size}
+  .sidebar.compact {width:80px}
+  @container (width < 100px) {
+    .sidebar>.side-brand,.side-tools .account-menu {flex-direction:column;gap:16px;padding-inline:0}
+    .sidebar>.side-brand .brand span,.sidebar>nav button span,.side-tools .side-help span,
+    .side-tools .currency span,.side-tools .currency svg,.side-account :is(.account-guest,.account-login,.account-warning)>span,
+    .side-tools .account-state span {display:none}
+    .sidebar>nav button,.side-tools .side-help,.side-tools .currency {justify-content:center;padding:0}
+    .side-account,.side-account .account-guest,.side-account .account-login {padding-inline:0}
+  }
+}
+@media(max-width:1219px) {
+  .side-toggle {display:none}
+  .side-open {display:inline-flex}
+}
+@media(min-width:961px) and (max-width:1219px) {
+  .sidebar {width:80px}
+  .sidebar>.side-brand .side-open {order:1}
+}
+@media(max-width:960px) {
+  .workspace {display:block}
+  .sidebar {
+    position:relative;flex-direction:row;align-items:center;justify-content:space-between;
+    border:0;border-bottom:1px solid var(--line);width:auto;height:auto;overflow:visible;
+    padding:10px 3.5%;gap:8px
+  }
+  .sidebar>nav,.side-tools .side-help,.side-tools .currency span {display:none}
+  .sidebar>.side-brand {padding:0}
+  .sidebar>.side-brand .brand {font-size:1.46rem;gap:6px}
+  .sidebar>.side-brand img {width:30px;height:30px}
+  .side-tools {flex-direction:row;align-items:center;gap:12px;margin:0}
+  .side-tools .currency {width:auto;padding:0 4px;gap:5px;min-height:38px}
+  .side-account {border:0;margin:0;padding:0}
+  .side-account .account-menu {flex-direction:row;padding:0}
+  .side-account .account-guest,.side-account .account-login {height:38px}
+}
+@media(max-width:540px){
+  .side-tools {gap:7px}
+  .side-account .account-state span,.side-account .account-warning span {display:none}
+  .side-account .account-menu {gap:8px}
+  .side-account .account-login,.side-account .account-guest {font-size:.81rem;padding:0 9px;gap:4px}
+}
+@media(max-width:410px){
+  .side-tools .currency svg:first-child,.side-account .account-login svg,.side-account .account-guest span {display:none}
+}
+@media(max-width:355px){
+  .sidebar>.side-brand .brand span {display:none}
+}

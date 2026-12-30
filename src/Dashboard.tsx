@@ -1,6 +1,6 @@
 import { Gallery } from './Gallery'
 import { useRef, useState } from 'react'
-import { CalendarDays, ChevronLeft, Download, ListChecks, Minus, Plus, ReceiptText, RotateCcw, Users } from 'lucide-react'
+import { CalendarDays, Download, ListChecks, Minus, Plus, RotateCcw, Users } from 'lucide-react'
 import { Choice, Dialog } from './controls'
 import { type BudgetState } from './useBook'
 import { Bars, Distribution, Highlights } from './Overview'
@@ -12,10 +12,10 @@ import '../app/budget.css'
 
 type Props={
   book:BudgetState, ledgerMonth?:number, startGoal:()=>void, cloud:boolean, guide:()=>void,
-  movements:boolean, switchPage:()=>void
+  movements:boolean
 }
 
-export function Dashboard({book,startGoal,cloud,guide,ledgerMonth,movements,switchPage}:Props){
+export function Dashboard({book,startGoal,cloud,guide,ledgerMonth,movements}:Props){
   const [nextYear,setYear]=useState<number|null>(null)
   const [reset,ask]=useState(false)
   const [action,setAction]=useState<LedgerAction>(null)
@@ -42,7 +42,6 @@ export function Dashboard({book,startGoal,cloud,guide,ledgerMonth,movements,swit
       <div><h1>{movements?'Movimientos':'Presupuesto anual'}</h1>
         {movements?<div className="movements-note">
           <span>Ingresos y gastos de {year} · {currency}</span>
-          {!cloud&&<button className="text-button" onClick={switchPage}><ChevronLeft size={16}/>Volver al presupuesto</button>}
         </div>:<div className="year-actions">
           <span>{cloud?'Presupuesto de tu cuenta':'Solo en este navegador'}</span>
           {hasData && <button onClick={()=>ask(true)}><RotateCcw size={14}/>Reiniciar año</button>}
@@ -59,10 +58,7 @@ export function Dashboard({book,startGoal,cloud,guide,ledgerMonth,movements,swit
         </Choice>}
         {movements?<div className="movements-add">
           <button className="btn primary" onClick={()=>activity.current?.manual()}><Plus size={18}/>Registrar movimiento real</button>
-        </div>:<>
-          <button className="btn primary" onClick={guide}><ListChecks size={19}/>Presupuesto guiado</button>
-          {!cloud&&<button className="btn subtle" onClick={switchPage}><ReceiptText size={18}/>Movimientos</button>}
-        </>}
+        </div>:<button className="btn primary" onClick={guide}><ListChecks size={19}/>Presupuesto guiado</button>}
       </div>
     </div>
     {book.warning&&<p className="notice">El navegador bloqueó el guardado. Descarga tu presupuesto antes de salir.</p>}

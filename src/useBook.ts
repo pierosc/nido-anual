@@ -1,17 +1,19 @@
 import {useState} from 'react'
 import {copyYear,summarize,type Budget} from './budget'
 import {example,type Draft} from './model'
+import {readRoutines,type Routine} from './routines/model'
 import type {Wishes} from './wishes/list'
 
 const storage='nido.annual.v1'
 const currentYear=new Date().getFullYear()
-export type Book={year:number;years:Record<string,Budget>;wishes?:Wishes}
+export type Book={year:number;years:Record<string,Budget>;wishes?:Wishes;routines?:Routine[]}
 const blank=(year:number,currency:string):Budget=>({year,currency,people:[{id:'tu',name:'Tú',entries:[],saved:0}]})
 function initial():Book{
   try {
     const saved=JSON.parse(localStorage.getItem(storage)||'null')
     if(saved?.years?.[saved.year]?.people?.length ||
-      (Number.isInteger(saved?.year)&&saved.years&&Object.keys(saved.years).length===0&&saved.wishes)) return saved
+      (Number.isInteger(saved?.year)&&saved.years&&Object.keys(saved.years).length===0&&
+        (saved.wishes||Array.isArray(saved.routines)))) return saved
   }catch{ /* el navegador puede bloquear datos locales */ }
   return {year:currentYear,years:{}}
 }
@@ -33,7 +35,10 @@ export function budgetGoal(b:Budget, selected:string, plan:Draft=example):Draft 
 }
 
 export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Book)=>void){
-  const [book,setBook]=useState<Book>(()=>cloud?source??{year:currentYear,years:{}}:initial())
+  const [book,setBook]=useState<Book>(()=>{
+    const saved:Book=cloud?source??{year:currentYear,years:{}}:initial()
+    return saved.routines===undefined?saved:{...saved,routines:readRoutines(saved.routines)}
+  })
   const [selected,select]=useState('')
   const [warning,warn]=useState(false)
   const budget=book.years[book.year]??blank(book.year,'PEN')
@@ -57,7 +62,8 @@ export function useBook(cloud: boolean, source:Book|undefined, send:(updated:Boo
     commit(blank(budget.year,budget.currency))
   }
   const saveWishes=(wishes:Wishes)=>persist({...book,wishes})
-  return {budget,record:book,years:book.years,group,selected,select,commit,yearStart,clear,warning,saveWishes}
+  const saveRoutines=(routines:Routine[])=>persist({...book,routines})
+  return {budget,record:book,years:book.years,group,selected,select,commit,yearStart,clear,warning,saveWishes,saveRoutines}
 }
 export type BudgetState=ReturnType<typeof useBook>
 

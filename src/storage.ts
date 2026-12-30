@@ -1,0 +1,22 @@
+import type { Wishes } from './wishes/list'
+import type { Book } from './useBook'
+import type { Routine } from './routines/model'
+
+// En una cuenta solo queda la referencia a cada foto.
+export function storedWishes(list:Wishes){
+  return {...list,items:list.items.map(i=>i.photo?{...i,photo:undefined,photoKey:'0'.repeat(36)}:i)}
+}
+
+export function canSaveRoutines(book:Book,plans:unknown[],routines:Routine[]) {
+  const wishes=book.wishes&&storedWishes(book.wishes)
+  return fitsBook({...book,wishes,routines},plans,routines,book.routines)
+}
+
+// La API permite 1 MiB. Dejamos margen para otros cambios del presupuesto
+// y siempre permitimos operaciones que liberen espacio.
+const size=(value:unknown)=>new TextEncoder().encode(JSON.stringify(value)).length
+
+export function fitsBook(book:object, plans:unknown[], next:unknown, previous:unknown) {
+  if(previous && size(next)<=size(previous))return true
+  return size({revision:2147483647,data:{book,plans}})<=900*1024
+}

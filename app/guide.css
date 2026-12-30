@@ -192,6 +192,3 @@
 @media(max-width:335px){
   .guide-fixed-name label{font-size:.79rem;letter-spacing:-.18px}
 }
-@media(min-width:1051px) and (max-width:1200px){
-  .annual-header:has(.annual-actions .btn.subtle){flex-wrap:wrap}
-}

@@ -6,6 +6,7 @@ import { generateKeyPair, SignJWT, exportJWK, createLocalJWKSet } from 'jose'
 import { makeApi, clerkVerifier } from './index.mjs'
 import { exampleBudget } from '../src/budget.ts'
 import { example } from '../src/model.ts'
+import { toggleStep } from '../src/routines/model.ts'
 
 const issuer='https://example.clerk.accounts.dev'
 const origin='https://pierosc.github.io'
@@ -190,6 +191,30 @@ test('dos sesiones reemplazan la misma foto y el conflicto solo retira la subida
   const persisted=await (await send('GET','/state',owner)).json()
   assert.equal(persisted.revision,2)
   assert.deepEqual(persisted.data.book.wishes.items,[{id:'a',photoKey:key}])
+})
+
+test('guarda rutinas sin presupuesto y actualiza sus pasos sin alterar el presupuesto, las metas ni los deseos',async()=>{
+  const token=await signed('user_routines')
+  const routine={
+    id:'piel',name:'Cuidado facial',kind:'care',start:'2026-12-30',days:[1,3,5],time:'21:00',
+    steps:[{id:'a',name:'Limpiar'},{id:'b',name:'Hidratar'}],done:{},
+  }
+  async function roundTrip(revision,payload){
+    const response=await send('PUT','/state',token,{revision,data:payload})
+    assert.equal(response.status,200)
+    assert.deepEqual(await response.json(),{revision:revision+1})
+    const state=await (await send('GET','/state',token)).json()
+    assert.deepEqual(state,{revision:revision+1,data:payload})
+    return state.data
+  }
+  const first=await roundTrip(0,{book:{year:2026,years:{},routines:[routine]},plans:[]})
+  const combined=structuredClone(data)
+  combined.book.wishes={groups:[{id:'casa',name:'Casa',icon:'🏠'}],items:[]}
+  combined.book.routines=[toggleStep(first.book.routines[0],'2026-12-30','a')]
+  const saved=await roundTrip(1,combined)
+  saved.book.routines=[toggleStep(saved.book.routines[0],'2027-01-01','b')]
+  const updated=await roundTrip(2,saved)
+  assert.deepEqual(updated.book.routines[0].done,{'2026-12-30':['a'],'2027-01-01':['b']})
 })
 
 test('guarda y recupera periodos de gastos mensuales junto con los movimientos anteriores',async()=>{

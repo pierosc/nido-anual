@@ -13,32 +13,3 @@
 .account-state>.spin {color:var(--blue)}
 .account-warning {color:#b44124;min-height:36px}
 .account-warning:hover {color:#972912}
-.top-inner:has(.account-menu,.account-guest,.account-login) .tools {gap:14px}
-@media(max-width:1140px) {
-  .account-state span,.account-warning span {display:none}
-  .top-inner:has(.account-menu,.account-guest,.account-login) .help span {display:none}
-}
-@media(max-width:945px) {
-  .account-guest,.account-login {width:36px;height:36px;padding:0}
-  .account-guest span,.account-login span {display:none}
-  .top-inner:has(.account-menu,.account-guest,.account-login) .tools {gap:11px}
-  .account-menu {gap:8px}
-}
-@media(max-width:610px) and (min-width:440px) {
-  .account-guest,.account-login {width:auto;padding:0 12px}
-  .account-guest span,.account-login span {display:inline}
-}
-@media(max-width:375px) {
-  .top-inner:has(.account-menu,.account-guest,.account-login) .tools {gap:8px}
-}
-@media(max-width:840px){
-  .account-login{width:auto;min-width:62px;padding:0 10px}
-  .account-login span{display:inline;font-size:.81rem}
-}
-@media(max-width:410px){
-  .account-login svg,.tools .currency svg:first-child{display:none}
-  .account-login{height:34px}
-}
-@media(max-width:355px){
-  .tools .help{display:none}
-}

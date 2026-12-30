@@ -77,10 +77,8 @@
 .home-start>div:last-child{flex-wrap:wrap;gap:12px 20px}
 .home-title{display:flex;align-items:center;flex-wrap:wrap;gap:0 16px}
 .home-title .home-subheading{flex-basis:100%}
-.home-heading:has(.account-login,.account-guest){flex-wrap:wrap}
 @media(max-width:610px){
   .home-title{gap:3px 12px;flex:1}
-  .home-title:has(.account-login,.account-guest) h1{font-size:1.38rem}
   .home-title .home-subheading{font-size:.82rem}
 }
 @media(max-width:1150px){

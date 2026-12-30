@@ -1,7 +1,6 @@
 .wishes{padding-bottom:50px}
 .wishes .intro,.wish-tools,.wish-toolbar,.wish-card-actions,.wish-filters,.wish-notice,.wish-label,.wish-check,.wish-cost,.wish-preview>div,.wish-settings>p,.wish-description>div,.wish-states{display:flex;align-items:center;gap:10px}
 .wishes .intro{flex-wrap:wrap;gap:16px}
-.guest-back+.wishes .intro{margin-top:18px}
 .wishes .intro p{font-size:.98rem}
 .wish-paste-tip{display:block;margin-top:4px;color:var(--muted);font-size:.83rem}
 .wish-tools .btn.outline{background:white;border:1px solid #d8e1f3;color:var(--blue)}

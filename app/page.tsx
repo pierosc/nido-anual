@@ -1,8 +1,8 @@
 import { fxFactor, loadRates, type FxRates } from '../src/exchange'
 import { salaryCurrencies } from '../src/salaryMoney'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChartColumn, Check, ChevronLeft, CircleAlert, CircleHelp, Globe2, Heart, House, LoaderCircle, ReceiptText, Target, X } from 'lucide-react'
-import { Accounts, AccountMenu, useAccount } from '../src/Account'
+import { useEffect, useRef, useState } from 'react'
+import { Check, CircleAlert, Globe2, LoaderCircle, X } from 'lucide-react'
+import { Accounts, useAccount } from '../src/Account'
 import { MailSession } from '../src/mail/Session'
 import { BudgetGuide, type GuideCurrency } from '../src/BudgetGuide'
 import { Dashboard } from '../src/Dashboard'
@@ -11,6 +11,8 @@ import { WishList } from '../src/wishes/WishList'
 import type { TrashEntry } from '../src/wishes/trash'
 import { readWishes } from '../src/wishes/list'
 import { HomeSummary, type Period } from '../src/HomeSummary'
+import { Sidebar, type Section } from '../src/Sidebar'
+import { Routines } from '../src/routines/Routines'
 import { Welcome } from '../src/Welcome'
 import { useBook, budgetGoal } from '../src/useBook'
 import { convertBudget } from '../src/budget'
@@ -24,8 +26,8 @@ import './welcome.css'
 
 const storageKey='nido.savings.v1'
 type Modal = 'help'|'remove'|'sync'|'leave'|'unshare'|null
-type Page = 'home'|'budget'|'movements'|'goals'|'editor'|'guide'|'wishes'
-type Destination = {page:'home'|'goals'|'budget'|'wishes',manual?:boolean}|{page:'movements',month?:number}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
+type Page = Section|'editor'|'guide'
+type Destination = {page:'home'|'goals'|'budget'|'wishes'|'routines',manual?:boolean}|{page:'movements',month?:number}|{page:'guide',person?:string,year?:number}|{page:'editor',item?:Saved,kind?:Goal,withBudget?:boolean}
 
 function readGoals():Saved[] {
   try{
@@ -127,7 +129,7 @@ function Workspace(){
   const create=(kind?:Goal)=>visit({page:'editor',kind})
   const open=(item:Saved)=>visit({page:'editor',item})
   const goals=()=>visit({page:'goals'})
-  const wishes=()=>visit({page:'wishes'})
+  const routines=()=>visit({page:'routines'})
   const budget=()=>visit({page:'budget'})
   function store(next:Saved[]){
     try{
@@ -203,74 +205,51 @@ function Workspace(){
     close()
     report('Aportes calculados con el saldo mensual medio de '+book.budget.year+'.')
   }
-  const tab=(page:Exclude<Page,'editor'|'guide'>,label:string,icon:ReactNode)=>{
-    const selected=page===screen||page==='goals'&&screen==='editor'||page==='budget'&&screen==='guide'
-    return <button className={selected?'active':''} aria-label={label} aria-current={selected?'page':undefined} onClick={()=>visit({page})}>{icon}{page==='goals'?<span>Metas<span className="nav-goals-long"> de ahorro</span></span>:label}
-      {page==='goals'&&network.incoming.some(i=>i.status==='pending')&&<span className="pending-dot" title="Invitaciones pendientes" aria-hidden="true"/>}
-    </button>
-  }
-
+  const welcome=screen==='home'&&!account.signedIn&&!existing&&!plans.length&&Object.keys(book.years).length<=1
+    &&!book.record.routines?.length
+  const section=screen==='editor'?'goals':screen==='guide'?'budget':screen
   const currencyControl=<Choice label="Moneda" className="currency" options={currencyOptions.map(c=>[c,c+' · '+(c==='CLF'?'Unidad de fomento':new Intl.DisplayNames(['es'],{type:'currency'}).of(c))])}
-    value={cur} onSelect={next=>changeCurrency(next)}><Globe2 size={18}/>{cur}</Choice>
+    value={cur} onSelect={next=>changeCurrency(next)}><Globe2 size={20}/><span>Moneda</span>{cur}</Choice>
   return <>
-    {account.signedIn&&<header inert={converting} className={'topbar '+(screen==='home'?'home-bar':'')}>
-      <div className="wrap top-inner">
-        <button className="brand" onClick={()=>visit({page:'home'})} aria-label="Nido, volver al inicio"><img src="./favicon.svg" width="38" height="38" alt=""/>Nido</button>
-        <nav className="ledger-nav" aria-label="Principal">
-          {tab('home','Inicio',<House/>)}
-          {tab('budget','Presupuesto',<ChartColumn/>)}
-          {tab('movements','Movimientos',<ReceiptText/>)}
-          {tab('goals','Metas de ahorro',<Target/>)}
-          {tab('wishes','Deseos',<Heart/>)}
-        </nav>
-        <div className="tools">
-          <button className="help" aria-label="Cómo funciona" onClick={()=>show('help')}><CircleHelp size={19}/><span>Cómo funciona</span></button>
-          {currencyControl}
-          <AccountMenu/>
-        </div>
-      </div>
-    </header>}
-    <main className="wrap" inert={converting}>
-      {!account.signedIn&&screen!=='home'&&<header className="guest-back" aria-label="Barra de la aplicación">
-        {screen==='guide'&&existing?
-          <button className="text-button" onClick={()=>visit({page:'budget',manual:true})}><ChevronLeft size={17}/>Volver al presupuesto</button>:
-          <button className="text-button" onClick={()=>visit({page:'home'})}><ChevronLeft size={17}/>Volver al inicio</button>}
-        {currencyControl}
-      </header>}
-      {screen==='home'&&(account.signedIn||existing||plans.length||Object.keys(book.years).length>1?
-        <HomeSummary book={book} plans={plans} signedIn={account.signedIn} period={period} change={setPeriod} wishes={wishes}
-          open={open} create={create} goals={goals} budget={budget} guide={()=>visit({page:'guide'})}
-          help={()=>show('help')} edit={month=>{book.select('');visit({page:'movements',month})}}/>:
-        <Welcome help={()=>show('help')} budget={budget} create={()=>create()} wishes={wishes}/>)}
-      {screen==='wishes'&&<WishList book={book} plans={plans} currency={cur} trash={trash} setTrash={setTrash}
-        groupId={wishGroup} choose={setWishGroup}/>}
-      {screen==='guide'&&<BudgetGuide plans={plans} ref={guideForm} signedIn={account.signedIn} key={guide.person+':'+guide.year}
-        budget={{...book.budget,year:guide.year,...(book.budget.year!==guide.year?{actuals:undefined,ignoredMail:undefined}:{})}} person={book.budget.people.find(m=>m.id===guide.person)??book.budget.people[0]}
-        home={()=>visit({page:'home'})} close={()=>visit({page:'budget',manual:true})} mark={()=>markDirty(true)}
-        years={Array.from({length:21},(_,i)=>book.budget.year-10+i).filter(y=>y===book.budget.year||!book.years[y])}
-        onYear={year=>visit({page:'guide',year,person:guide.person})}
-        onPerson={person=>visit({page:'guide',person,year:guide.year})}
-        save={next=>{
-          book.commit(next)
-          if(book.selected)book.select(guide.person)
-          go({page:'budget',manual:true})
-          report(account.signedIn?'Presupuesto actualizado.':'Presupuesto guardado en este navegador.')
-        }}/>}
-      {(screen==='budget'||screen==='movements')&&<Dashboard key={screen} book={book} movements={screen==='movements'}
-        switchPage={()=>visit(screen==='movements'?{page:'budget',manual:true}:{page:'movements'})}
-        ledgerMonth={ledgerMonth} guide={()=>visit({page:'guide'})} startGoal={()=>visit({page:'editor',withBudget:true})} cloud={account.signedIn}/>}
-      {screen==='goals'&&<Goals plans={plans} share={share} open={open} create={()=>create()} cloud={account.signedIn}
-        remove={item=>{setToDelete(item);show('remove')}}/>}
-      {screen==='editor'&&active&&network.error&&<div className="sharing-error" role="alert">
-        No se pudieron actualizar los aportes compartidos. <button className="text-button" onClick={network.refresh}>Reintentar</button>
-      </div>}
-      {screen==='editor'&&<GoalWizard key={version} plan={p} active={active} preselected={preselected}
-        team={team} invite={network.enabled?()=>active&&!dirty?share(active):save(false,{page:'goals'},true):undefined}
-        inviteNeedsSave={!active||dirty} title={title} rename={v=>{rename(v);markDirty(true)}} patch={patch} result={r} canSave={canSave}
-        plans={plans} open={open} goals={goals} create={()=>create()} save={save} error={error}
-        onListing={listing=>changeCurrency(listing.currency,listing)}
-        help={()=>show('help')} budgetYear={hasBudget?book.budget.year:undefined} sync={()=>show('sync')}/>}
-    </main>
+    <div className={welcome?undefined:'workspace'}>
+      {!welcome&&<Sidebar active={section} visit={page=>visit({page})} busy={converting}
+        currency={screen!=='routines'&&currencyControl} help={()=>show('help')}
+        pending={network.incoming.some(i=>i.status==='pending')}/>}
+      <main className="wrap" inert={converting}>
+        {welcome?<Welcome help={()=>show('help')} budget={budget} create={()=>create()} wishes={()=>visit({page:'wishes'})} routines={routines}/>:
+          screen==='home'&&<HomeSummary book={book} plans={plans} routines={routines} signedIn={account.signedIn} period={period} change={setPeriod}
+            open={open} create={create} goals={goals} budget={budget} guide={()=>visit({page:'guide'})}
+            edit={month=>{book.select('');visit({page:'movements',month})}}/>}
+        {screen==='routines'&&<Routines book={book} plans={plans} signedIn={account.signedIn}/>}
+        {screen==='wishes'&&<WishList book={book} plans={plans} currency={cur} trash={trash} setTrash={setTrash}
+          groupId={wishGroup} choose={setWishGroup}/>}
+        {screen==='guide'&&<BudgetGuide plans={plans} ref={guideForm} key={guide.person+':'+guide.year}
+          budget={{...book.budget,year:guide.year,...(book.budget.year!==guide.year?{actuals:undefined,ignoredMail:undefined}:{})}} person={book.budget.people.find(m=>m.id===guide.person)??book.budget.people[0]}
+          home={()=>visit({page:'home'})} close={()=>visit({page:'budget',manual:true})} mark={()=>markDirty(true)}
+          years={Array.from({length:21},(_,i)=>book.budget.year-10+i).filter(y=>y===book.budget.year||!book.years[y])}
+          onYear={year=>visit({page:'guide',year,person:guide.person})}
+          onPerson={person=>visit({page:'guide',person,year:guide.year})}
+          save={next=>{
+            book.commit(next)
+            if(book.selected)book.select(guide.person)
+            go({page:'budget',manual:true})
+            report(account.signedIn?'Presupuesto actualizado.':'Presupuesto guardado en este navegador.')
+          }}/>}
+        {(screen==='budget'||screen==='movements')&&<Dashboard key={screen} book={book} movements={screen==='movements'}
+          ledgerMonth={ledgerMonth} guide={()=>visit({page:'guide'})} startGoal={()=>visit({page:'editor',withBudget:true})} cloud={account.signedIn}/>}
+        {screen==='goals'&&<Goals plans={plans} share={share} open={open} create={()=>create()} cloud={account.signedIn}
+          remove={item=>{setToDelete(item);show('remove')}}/>}
+        {screen==='editor'&&active&&network.error&&<div className="sharing-error" role="alert">
+          No se pudieron actualizar los aportes compartidos. <button className="text-button" onClick={network.refresh}>Reintentar</button>
+        </div>}
+        {screen==='editor'&&<GoalWizard key={version} plan={p} active={active} preselected={preselected}
+          team={team} invite={network.enabled?()=>active&&!dirty?share(active):save(false,{page:'goals'},true):undefined}
+          inviteNeedsSave={!active||dirty} title={title} rename={v=>{rename(v);markDirty(true)}} patch={patch} result={r} canSave={canSave}
+          plans={plans} open={open} goals={goals} create={()=>create()} save={save} error={error}
+          onListing={listing=>changeCurrency(listing.currency,listing)}
+          help={()=>show('help')} budgetYear={hasBudget?book.budget.year:undefined} sync={()=>show('sync')}/>}
+      </main>
+    </div>
     {sharing&&<InviteDialog item={sharing} close={()=>share(null)}/>}
     {modal==='unshare'&&afterUnshare&&<Dialog title="¿Dejar de compartir la meta?" close={close}>
       <p>Al guardar {p.initialReady?'la inicial como cubierta':'la nueva moneda'} se retirarán las invitaciones y los aportes de las cuentas vinculadas. Para mantener la meta original, puedes guardar una copia en el resumen.</p>
@@ -290,13 +269,15 @@ function Workspace(){
       <h3>Consulta tu resumen</h3>
       <p>En Inicio usa las flechas para cambiar de mes o elige «Anual». El saldo incluye a todas las personas del presupuesto. La barra azul refleja tus ahorros registrados hasta hoy. El tramo verde muestra cuánto alcanzarías al añadir el reparto previsto desde enero hasta el mes elegido.</p>
       <h3>Organiza tu año</h3>
-      <p>Usa «Presupuesto guiado» para completar tus ingresos, gastos diarios, pagos fijos y programados de una sola vez. Cambia la moneda del presupuesto desde la barra superior. Los importes del año se convierten automáticamente. Ajusta los días por semana de cada gasto. El equivalente mensual usa 52 semanas repartidas en 12 meses. Revisa el resumen y pulsa «Guardar presupuesto».</p>
+      <p>Usa «Presupuesto guiado» para completar tus ingresos, gastos diarios, pagos fijos y programados de una sola vez. Cambia la moneda del presupuesto en el menú lateral o junto al logo en el celular. Los importes del año se convierten automáticamente. Ajusta los días por semana de cada gasto. El equivalente mensual usa 52 semanas repartidas en 12 meses. Revisa el resumen y pulsa «Guardar presupuesto».</p>
       <p>En Presupuesto puedes registrar ingresos y gastos por persona. En Pagos fijos, usa el botón + de cualquier categoría para añadir gastos como una suscripción o el pago de la universidad. Puedes definir en qué meses se cobran. El saldo de cada mes ya descuenta esos pagos y los gastos puntuales.</p>
       <h3>Revisa tus movimientos</h3>
       <p>En «Movimientos» puedes buscar, editar y eliminar registros. Filtra por año, persona, tipo y mes. Si haces trabajos freelance, pulsa «Ingreso freelance» cuando sepas el monto neto. Elige el mes en que lo cobraste y solo se sumará a ese mes.</p>
       <h3>Planifica pagos con fecha</h3>
       <p>En «Con fecha», pulsa + junto a Cumpleaños, Mantenimiento u otra categoría. Indica la fecha, el monto y la frecuencia. Pulsa «Listo» para cerrar la fila. Puedes añadir varios pagos por categoría y revisarlos en el calendario. Al crear otro año, elige «Solo pagos programados» para llevar únicamente los que se repiten.</p>
       <p>Pulsa la campana junto a un pago en Inicio o en el calendario del presupuesto. Elige la hora y abre Google Calendar. Allí añade una notificación y guarda el evento. Cada fecha se agrega por separado.</p>
+      <h3>Organiza tus rutinas</h3>
+      <p>En Rutinas, elige una plantilla o pulsa «Nueva rutina». Indica en qué días se repite y añade los pasos. Puedes anotar la hora como referencia. Elige un día de la semana para ver lo que toca y marcar cada paso. Los avances se guardan por fecha, independientemente del presupuesto.</p>
       <h3>Guarda lo que te gustaría comprar</h3>
       <p>En Deseos, abre un grupo y pega una foto o agrega un producto por nombre. El formulario selecciona ese grupo. Puedes marcar de una a tres estrellas al crear o editar un deseo y también desde su tarjeta. Toca la misma estrella para quitar la prioridad.</p>
       <p>Usa el lápiz para editar un grupo o producto y el cesto para eliminarlo. Podrás restaurarlo en «Papelera» hasta que recargues o cierres la pestaña.</p>
@@ -325,7 +306,7 @@ function Workspace(){
       <h3>Calcula el plazo</h3>
       <p>«Calcular mi plazo» encuentra el primer mes en que alcanzas la meta con tus aportes. «Calcular mi aporte» usa la fecha elegida y reparte el aporte necesario en partes iguales, ajustando los centavos. Las tasas anuales se aplican con capitalización mensual. La proyección se limita a 100 años.</p>
       <h3>Accede desde otros dispositivos</h3>
-      <p>Entra con Google para sincronizar tus presupuestos y metas. Los datos de invitado se guardan en este navegador y quedan separados de tu cuenta. El texto de los anuncios se procesa en tu dispositivo. Si importas un enlace, se envía al servidor la URL pública.</p>
+      <p>Entra con Google para sincronizar tus presupuestos, metas, deseos y rutinas. Los datos de invitado se guardan en este navegador y quedan separados de tu cuenta. El texto de los anuncios se procesa en tu dispositivo. Si importas un enlace, se envía al servidor la URL pública.</p>
       <div className="actions"><button className="btn primary" onClick={close}>Entendido</button></div>
     </Dialog>}
     {modal==='leave'&&<Dialog title="Tienes cambios sin guardar" close={close}>

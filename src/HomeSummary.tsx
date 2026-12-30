@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { ArrowDownLeft, ArrowRight, ArrowUpRight, BellPlus, CalendarDays, ChartColumn, ChevronLeft, ChevronRight, Plus, Target } from 'lucide-react'
-import { AccountMenu } from './Account'
 import { appliesIn, monthNames, occurrences, summarize, type Budget } from './budget'
 import { CalendarReminder } from './CalendarReminder'
 import { Choice } from './controls'
@@ -16,13 +15,15 @@ import { SavingsSplit } from './SavingsSplit'
 import { Comparison } from './mail/Comparison'
 import { SharedDialog } from './Sharing'
 import type { BudgetState } from './useBook'
+import { dailyPlan } from './routines/model'
+import { useToday } from './routines/Week'
 import { useDistribution, type DistributionPlan } from './useDistribution'
 import '../app/home.css'
 
 export type Period={month:number,annual:boolean}
 type Props={
-  book:BudgetState, plans:Saved[], signedIn:boolean, period:Period, change:(next:Period)=>void, wishes:()=>void,
-  edit:(month:number)=>void, help:()=>void, open:(item:Saved)=>void, create:(kind?:Goal)=>void, goals:()=>void, budget:()=>void, guide:()=>void
+  book:BudgetState, plans:Saved[], signedIn:boolean, period:Period, change:(next:Period)=>void,
+  edit:(month:number)=>void, routines:()=>void, open:(item:Saved)=>void, create:(kind?:Goal)=>void, goals:()=>void, budget:()=>void, guide:()=>void
 }
 
 function PeriodPicker({book,period,change}:Pick<Props,'book'|'period'|'change'>){
@@ -159,16 +160,19 @@ export function HomeSummary(props:Props){
   const month=period.annual?undefined:period.month
   const summary=summarize(people)
   const plan=useDistribution(budget,summary,plans)
+  const today=useToday()
+  const {count,done}=dailyPlan(book.record.routines??[],today)
   return <div className="home-summary">
     <div className="home-heading">
       <div className="home-title">
         <h1>Resumen {month?'mensual':'anual'}</h1>
-        {!signedIn&&<AccountMenu/>}
         <div className="home-subheading">
           {people.length>1&&<span>Todas las personas</span>}
           {hasEntries&&<button className="text-button" onClick={view}>Ver mi presupuesto <ArrowRight size={15}/></button>}
-          {!signedIn&&<><button className="text-button" aria-label="Deseos" onClick={props.wishes}>Lista de deseos <ArrowRight size={15}/></button><span>Solo en este navegador</span>
-            <button className="text-button" onClick={props.help}>Cómo funciona</button></>}
+          {!!book.record.routines?.length&&<button className="text-button" onClick={props.routines}>
+            {count?'Rutinas de hoy · '+done+' de '+count+(count===1?' paso':' pasos'):'Ver mis rutinas'} <ArrowRight size={15}/>
+          </button>}
+          {!signedIn&&<span>Solo en este navegador</span>}
         </div>
       </div>
       <PeriodPicker {...props}/>
